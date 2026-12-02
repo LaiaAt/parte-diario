@@ -366,7 +366,7 @@ header>span{gap:6px!important;min-width:0}
     <input id="clNueva" type="text" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Ej: Obra#2026/xy" maxlength="40">
     <label for="clRep" style="font-weight:700">Escríbala otra vez</label>
     <input id="clRep" type="text" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="La misma llave" maxlength="40">
-    <div class="clReg">Mínimo 8 caracteres. Puede usar letras, números y símbolos. Ej: / & % ( ) # @</div>
+    <div class="clReg">Mínimo 8 caracteres. Puede usar letras, números y símbolos. Ej: / & % ( ) # @<br>La llave de administrador se renueva cada 6 meses.</div>
     <button id="clGuardar" style="width:100%">Guardar mi nueva llave</button>
     <div id="clMsg" class="msg"></div>
   </div>
@@ -562,7 +562,7 @@ async function guardarNuevaLlave() {
     const af = $('acFrame'); if (af) { af.remove(); ACINI = false; } // Acero se vuelve a abrir con la llave nueva
     if (D) D.cambiarLlave = false;
     $('cambioLlave').hidden = true; b.disabled = false; b.textContent = 'Guardar mi nueva llave';
-    banner('✔ Llave nueva guardada. Úsela desde ahora para entrar a las aplicaciones.', 'ok');
+    banner('✔ Llave nueva guardada. Úsela desde ahora para entrar a las aplicaciones.' + (r.vence ? ' Vence el ' + fmtF(r.vence) + '.' : ''), 'ok');
     cargar(false).catch(() => {});
   } catch (e) { m.textContent = 'No se pudo conectar. Intente de nuevo.'; b.disabled = false; b.textContent = 'Guardar mi nueva llave'; }
 }
