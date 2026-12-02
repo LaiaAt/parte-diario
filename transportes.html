@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a7f2e">
+<link rel="manifest" href="manifest-transportes.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Transportes">
+<link rel="icon" href="icon-192.png">
+<title>Registro de transportes</title>
+<style>
+:root{--ink:#14202b;--hv:#0a7f2e;--navy:#1f2d3d;--paper:#eef0f2;--line:#c9d0d6;--ok:#1f7a3d;--err:#b3261e;--mut:#51606d}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--paper);color:var(--ink);font-size:19px;padding-bottom:30px}
+.ib{width:38px;height:38px;min-height:0;min-width:0;padding:0;margin:0;border-radius:10px;border:0;background:rgba(0,0,0,.28);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;box-shadow:none}.ib:active{background:rgba(0,0,0,.5)}.ib svg{width:20px;height:20px}.ib[hidden]{display:none}
+header{background:var(--hv);color:#fff;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:4px solid var(--navy)}
+header .logo{height:38px;width:auto;background:#fff;border-radius:6px;padding:2px 4px}
+header h1{font-size:18px;margin:0;flex:1}
+input.lista{background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><path d='M3 5l5 6 5-6z' fill='%23555'/></svg>") no-repeat right 12px center;padding-right:36px;cursor:pointer}
+#red{font-size:13px;font-weight:700;text-align:right;line-height:1.3}#red .pen{display:inline-block;margin-top:3px;background:#f59e0b;color:#1f2937;border-radius:10px;padding:2px 9px}
+.marca{display:block;max-width:240px;width:70%;margin:4px auto 10px}
+main{max-width:640px;margin:auto;padding:14px}
+h2{font-size:20px;margin:6px 0 4px}
+.guia{margin:0 0 12px;color:var(--mut);font-size:15px}
+.card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1;min-width:120px}
+label{font-size:16px;color:var(--mut);display:block;margin-bottom:3px}
+input,select{width:100%;padding:14px;font-size:20px;border:1px solid #8794a0;border-radius:6px;background:#fff;color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--hv);outline-offset:1px}
+button{padding:16px 16px;min-height:56px;font-size:19px;font-weight:700;border:0;border-radius:6px;background:var(--ink);color:#fff;width:100%}
+button.sec{background:#fff;color:#12202b;border:2px solid #12202b}
+button.reenv{width:auto;display:inline-flex;align-items:center;gap:6px;background:#12202b;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:16px;font-weight:700}
+button.link{background:none;color:var(--ink);text-decoration:underline;width:auto;padding:4px;font-weight:400;font-size:15px}
+.chk{display:flex;align-items:center;gap:10px;font-size:18px;color:var(--ink);margin:0;font-weight:700}
+.chk input{width:28px;height:28px}
+.malcampo{border:3px solid #b00020!important;background:#fff0f0!important}.malmsg{color:#b00020;font-weight:700;margin-top:4px}
+.aviso{padding:10px 12px;border-radius:6px;margin:0 0 12px;font-size:16px;border:1px solid var(--line);background:#fff}
+.aviso.ok{border-color:var(--ok);color:var(--ok)}.aviso.err{border-color:var(--err);color:var(--err)}
+.off{opacity:.5}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{width:auto;min-width:64px;padding:10px 12px;background:#fff;color:var(--ink);border:2px solid var(--ink);font-weight:600}
+.chip.on{background:var(--ink);color:#fff}
+.total{margin-top:10px;font-size:19px;font-weight:700}
+.n{display:inline-block;background:var(--hv);color:#fff;border-radius:50%;width:30px;height:30px;line-height:30px;text-align:center;font-weight:800;margin-right:6px}
+.fotos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fotos img{width:100%;border-radius:4px;display:block}
+.prob{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:6px 0;color:var(--err);font-size:16px}
+.prob button{width:auto;padding:8px 12px;font-size:15px}
+small{color:var(--mut)}
+#barra{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:10px}
+#barra button{flex:1}
+.err-c input,.err-c select{border:3px solid var(--err);background:#fdecea}
+.err-c label{color:var(--err);font-weight:700}
+.err-c .chip{border-color:var(--err)}
+.card.err-c{border:3px solid var(--err);background:#fdecea}
+.msgerr{color:var(--err);font-weight:700;display:block;margin-top:3px}
+.req{color:var(--err)}
+.li{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+.li b{display:block}
+.tag{font-size:12px;color:#fff;background:var(--mut);border-radius:4px;padding:2px 6px;margin-left:6px}
+.tag.hoy{background:var(--ok)}.tag.pend{background:#b36b00}
+.li button{width:auto;padding:10px 12px;font-size:15px}
+button.verde{background:var(--hv)}
+button.grande{background:var(--hv);font-size:24px;padding:22px 16px;min-height:76px;border-radius:12px;box-shadow:0 3px 0 #06551e}
+button.rojo{background:#fff;color:var(--err);border:2px solid var(--err)}
+h3{font-size:21px;margin:0 0 10px}
+.paso{border-left:6px solid var(--hv)}
+input.placa{font-size:32px;font-weight:800;text-align:center;letter-spacing:3px;text-transform:uppercase}
+input.cant{font-size:28px;font-weight:800;text-align:center}
+.resumen{background:#e8f5ec;border:2px solid var(--ok);border-radius:8px;padding:10px 12px;margin-top:8px;font-size:18px}
+details.mas{background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:12px}
+details.mas summary{font-size:19px;font-weight:700;cursor:pointer;padding:6px 0}
+.viaje{background:#fff;border:1px solid var(--line);border-left:6px solid var(--hv);border-radius:8px;padding:12px;margin-bottom:10px}
+.viaje.falta{border-left-color:#b36b00}
+.viaje .t{font-size:22px;font-weight:800}
+.viaje .s{font-size:16px;color:var(--mut);margin:2px 0 8px}
+.viaje .bs{display:flex;gap:8px;flex-wrap:wrap}
+.viaje .bs>*{flex:1;min-width:110px}
+.viaje .bs button{padding:12px 10px;font-size:17px;min-height:48px}
+.viaje.v2{padding:10px 12px}
+.viaje.s-verde{border-left-color:#1b8a3a}.viaje.s-naranja{border-left-color:#e67700;background:#fff8ef}.viaje.s-rojo{border-left-color:#b3261e;background:#fff3f2}.viaje.s-rojo .m3,.viaje.s-rojo .alb{text-decoration:line-through;color:#8a8a8a}.viaje.s-gris{border-left-color:#8a97a6}
+.tag.sem{color:#fff}.tag.sem.s-verde{background:#1b8a3a}.tag.sem.s-naranja{background:#e67700}.tag.sem.s-rojo{background:#b3261e}.tag.sem.s-gris{background:#8a97a6}
+.semd{border-radius:8px;padding:6px 10px;margin:4px 0 8px;font-size:14px;font-weight:600}.semd.s-naranja{background:#ffe8cc;color:#7a3e00}.semd.s-rojo{background:#fdecea;color:#8a1c14}
+.avof{border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:15px;font-weight:600;display:flex;gap:10px;align-items:flex-start}.avof.verde{background:#e3f4e8;border:2px solid #1b8a3a;color:#0f4d22}.avof.rojo{background:#fdecea;border:2px solid #b3261e;color:#8a1c14}.avof button{flex:0 0 auto;width:auto;padding:6px 12px;font-size:14px;margin:0}
+.v2 .h1{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.v2 .nn{background:#12202b;color:#fff;border-radius:6px;padding:1px 8px;font-weight:800;font-size:16px}
+.v2 .pl{font-size:22px;font-weight:800;letter-spacing:.5px}
+.v2 .chips{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;min-width:0;justify-content:flex-end}.v2 .chips .tag{margin:0;font-size:12px;padding:3px 8px;border-radius:999px;font-weight:700}
+.v2 .h2{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:6px}
+.v2 .alb{font-size:19px;font-weight:800;color:#12202b}.v2 .m3{font-size:20px;font-weight:800;color:var(--hv);white-space:nowrap}
+.v2 .h3{font-size:14px;color:var(--mut);margin:2px 0 8px;line-height:1.35}
+.v2 .avm{background:#fdecea;color:#8a1c14;border-radius:8px;padding:6px 10px;margin:-2px 0 8px;font-weight:700;font-size:14px}
+.v2 .acts{display:flex;gap:6px}
+.v2 .acts>span{display:contents}
+.v2 .acts button{flex:1 1 0;min-width:0;margin:0;display:block;text-align:center;white-space:pre-line;line-height:1.25;font-size:13px;font-weight:700;padding:6px 2px;min-height:56px;border-radius:10px}.v2 .acts button::first-line{font-size:22px;line-height:1.15}
+.v2 .acts .mas3{flex:0 0 46px;font-size:24px;padding:0}
+.hecho{font-size:64px;text-align:center;margin:0}
+.gr{display:flex;flex-direction:column;gap:10px}
+[hidden]{display:none!important}
+#cargando{position:fixed;inset:0;z-index:9999;background:rgba(18,32,43,.55);display:flex;align-items:center;justify-content:center;padding:24px}
+#cargando .caja{background:#fff;border-radius:12px;padding:22px 26px;text-align:center;max-width:320px;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+#cargando .caja b{display:block;font-size:19px;margin-top:12px;color:#12202b}
+#cargando .caja small{display:block;color:#5b6b78;margin-top:4px;font-size:14px}
+.rueda{width:46px;height:46px;margin:0 auto;border:5px solid #d6dde3;border-top-color:#12202b;border-radius:50%;animation:giro .8s linear infinite}
+@keyframes giro{to{transform:rotate(360deg)}}
+#bgpill{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9000;background:#12202b;color:#fff;border-radius:20px;padding:8px 16px;font-size:14px;display:flex;align-items:center;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+#bgpill .rueda{width:16px;height:16px;border-width:3px;margin:0;border-color:#ffffff55;border-top-color:#fff}
+.bs{display:flex;gap:8px;flex-wrap:wrap}
+.bs button{flex:1;min-width:130px}
+.fotos>div{position:relative}
+.fotos .x{position:absolute;top:4px;right:4px;width:auto;min-height:0;padding:4px 12px;font-size:18px;border-radius:20px}
+.sub{color:var(--mut);font-size:15px;margin:-4px 0 10px}
+#form label{font-size:18px;font-weight:700}#form input,#form select{font-size:20px;padding:14px}#form .card h3{font-size:22px}#form .grande{font-size:24px;padding:20px}
+.dosbtn{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}.dosbtn button{margin:0!important;padding:14px 4px!important;font-size:18px!important}
+.viaje .fila1{flex-wrap:nowrap}.viaje .fila1>button{flex:1 1 0;min-width:0;margin:0}.viaje .fila1>.mas3{flex:0 0 60px;font-size:26px;font-weight:800;padding:0}
+</style>
+</head>
+<body>
+<header><img class="logo" src="logo_ccsn.png" alt="Consorcio Constructor Sabana Norte"><h1>Registro de transportes</h1><span style="display:flex;align-items:center;gap:10px"><span id="red"></span><button type="button" id="recargar" class="ib" title="Recargar" aria-label="Recargar" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button type="button" id="salirTop" class="ib" hidden title="Cerrar sesión" aria-label="Cerrar sesión" onclick="cerrarSesion()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></span></header>
+<main>
+  <div id="aviso" class="aviso" hidden></div>
+  <div id="cargando" hidden role="alert" aria-live="assertive"><div class="caja"><div class="rueda"></div><b id="cargTxt">Cargando datos…</b><small>Espera un momento</small></div></div>
+  <div id="bgpill" hidden role="status"><span class="rueda"></span><span>Actualizando datos…</span></div>
+  <section id="login" class="card" hidden>
+    <img class="marca" src="logo.png" alt="Consorcio Constructor Sabana Norte">
+    <label for="llave" style="font-size:20px;color:var(--ink)">🔑 Escribe tu llave</label>
+    <input id="llave" type="text" autocapitalize="characters" autocomplete="off">
+    <div class="row"><button id="btnIngresar" class="grande">Entrar</button></div>
+    <p><small>La primera vez necesitas señal. Después funciona sin internet.</small></p>
+  </section>
+  <section id="inicio" hidden></section>
+  <section id="anteriores" hidden></section>
+  <section id="dia" hidden></section>
+  <section id="pendientes" hidden></section>
+  <section id="form" hidden></section>
+  <section id="listo" hidden></section>
+  <section id="visor" hidden></section>
+</main>
+<datalist id="dl-placa"></datalist><datalist id="dl-material"></datalist><datalist id="dl-origen"></datalist><datalist id="dl-destino"></datalist><datalist id="dl-centro"></datalist><datalist id="dl-tipo"></datalist><datalist id="dl-empresa"></datalist>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="pdf_tr.js"></script>
+<script>
+function jpg1MB(cv, q) { var d = cv.toDataURL('image/jpeg', q); while (d.length > 1250000 && q > 0.35) { q -= 0.1; d = cv.toDataURL('image/jpeg', q); } if (d.length > 1250000) { var c2 = document.createElement('canvas'); c2.width = Math.round(cv.width * 0.7); c2.height = Math.round(cv.height * 0.7); c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height); return jpg1MB(c2, 0.6); } return d; } // toda foto queda < 1 MB
+'use strict';
+const API = 'https://script.google.com/macros/s/AKfycbz6LjPHWbh_vLcYhwSvYFp8tMN737nX-hJUPiX6vOvLb_3tEAyH9zeCC_4pqNSPRz9O1w/exec';
+const $ = id => document.getElementById(id);
+const hoy = () => new Date().toLocaleDateString('sv-SE');
+const hm = () => new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+const sumDias = (f, n) => { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE'); };
+const fmtF = f => { const p = String(f).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : f; };
+const num = v => { const x = Number(String(v === undefined || v === null ? '' : v).trim().replace(',', '.')); return (String(v).trim() === '' || !isFinite(x)) ? NaN : x; };
+const r2 = x => Math.round(x * 100) / 100;
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in (props || {})) {
+    const v = props[k];
+    if (k === 'class') e.className = v;
+    else if (k.slice(0, 2) === 'on') e[k] = v;
+    else if (k === 'value') e.value = v;
+    else if (v !== false && v !== null && v !== undefined) e.setAttribute(k, v);
+  }
+  kids.flat().forEach(c => { if (c === null || c === undefined || c === false) return; e.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c))); });
+  return e;
+}
+let tCarga = null;
+function carga(t) { // ventana superpuesta "cargando": bloquea toques mientras se espera; se quita sola a los 60 s por seguridad
+  clearTimeout(tCarga); const c = $('cargando'); if (!c) return;
+  if (t) { $('cargTxt').textContent = t.replace(/…$/, '') + '…'; c.hidden = false; tCarga = setTimeout(() => { c.hidden = true; }, 60000); } else c.hidden = true;
+}
+let bgN = 0;
+function actualizando(on) { bgN = Math.max(0, bgN + (on ? 1 : -1)); const b = $('bgpill'); if (b) b.hidden = bgN === 0; } // aviso pequeño que no bloquea (datos en segundo plano)
+function aviso(t, c, quieto) {
+  const a = $('aviso'); const espera = !!t && !c && /…$/.test(t); // "Entrando…", "Generando planilla…" abren la ventana de carga
+  a.textContent = espera ? '' : (t || ''); a.className = 'aviso ' + (c || ''); a.hidden = !t || espera; carga(espera ? t : '');
+  if (t && !quieto) window.scrollTo(0, 0);
+}
+function pantalla(id) { $('salirTop').hidden = id === 'login' || !user; ['login', 'inicio', 'anteriores', 'dia', 'pendientes', 'form', 'listo', 'visor'].forEach(i => $(i).hidden = i !== id); window.scrollTo(0, 0); }
+
+/* ---------- almacenamiento en el telefono ---------- */
+const kv = (() => {
+  let dbp;
+  const open = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('transportes', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  const tx = async (modo, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('kv', modo); const rq = fn(t.objectStore('kv')); t.oncomplete = () => res(rq && rq.result); t.onerror = () => rej(t.error); }); };
+  const LS = 'tr_user';
+  const lsGet = () => { try { return JSON.parse(localStorage.getItem(LS)); } catch (e) { return null; } };
+  const lsSet = v => { try { if (v == null) localStorage.removeItem(LS); else localStorage.setItem(LS, JSON.stringify(v)); } catch (e) {} };
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  return {
+    get: async k => { let v; try { v = await tx('readonly', s => s.get(k)); } catch (e) { if (k !== 'user') throw e; } if (k === 'user' && !v) { v = lsGet(); if (v) { try { await tx('readwrite', s => s.put(v, k)); } catch (e) {} } } return v; },
+    set: async (k, v) => { if (k === 'user') lsSet(v); return tx('readwrite', s => s.put(v, k)); },
+    limpiar: async () => tx('readwrite', st => st.clear()),
+    del: async k => { if (k === 'user') lsSet(null); return tx('readwrite', s => s.delete(k)); }
+  };
+})();
+
+async function api(d, ms) {
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), ms || 60000);
+  try { const r = await fetch(API, { method: 'POST', body: JSON.stringify(d), signal: ctrl.signal }); return await r.json(); } finally { clearTimeout(t); }
+}
+
+/* ---------- estado ---------- */
+let user = null, DATOS = { volquetas: [], catalogos: { MATERIAL: [], ORIGEN: [], DESTINO: [], CENTRO_COSTOS: [] }, planillas: [] }, VIAJES = [], COLA = [];
+let sincronizando = false, otraVez = false;
+let GEN = 0;
+const guardarViajes = () => { GEN++; return kv.set('viajes_' + user.llave, VIAJES); };
+const guardarCola = () => kv.set('cola', COLA);
+const guardarDatos = () => kv.set('datos', DATOS);
+const fuera = v => !!v.rechazado || v.estado === 'ANULADO'; // rechazado por la oficina: no suma ni se edita
+const cuenta = v => !fuera(v) && !v.bloqueado && !v.revision; // solo los viajes en VERDE (o sin enviar) suman en conteos, m³ y planillas
+const puedeEditar = v => !fuera(v) && (v.fecha >= sumDias(hoy(), -2) || v.registrado === hoy()); // hoy y los 2 días anteriores
+const puedeRecibo = v => fuera(v) ? false : v.tiene_recibo ? hoy() <= sumDias(v.fecha, 1) : true; // sin foto: se puede completar en cualquier fecha
+// semáforo de cada reporte: verde = OK · naranja = en revisión de la oficina · rojo = rechazado por la oficina · gris = aún sin enviar
+function semaforo(v) {
+  const op = COLA.find(o => o.cod === v.cod && o.error);
+  if (fuera(v)) return { c: 'rojo', t: '🔴 Rechazado', d: v.rechazado || ('La oficina anuló este viaje' + (v.motivo_anulado ? ': ' + v.motivo_anulado : '') + '.') + ' No suma.' };
+  if (v.bloqueado || (op && /ya fue registrado|dos veces/i.test(op.error))) return { c: 'naranja', t: '🟠 En revisión', d: 'El albarán N° ' + (v.n_valera || '—') + ' ya lo había registrado otra persona. La oficina decide cuál queda. Mientras tanto no suma.' };
+  if (v.revision) return { c: 'naranja', t: '🟠 En revisión', d: v.revision + ' Mientras tanto no suma.' };
+  if (op) return { c: 'rojo', t: '🔴 No aceptado', d: 'La oficina no aceptó el envío: ' + op.error };
+  if (v.nuevo || COLA.some(o => o.cod === v.cod)) return { c: 'gris', t: '⚪ Sin enviar', d: '' };
+  return { c: 'verde', t: '🟢 OK', d: '' };
+}
+const leyendaSem = () => h('div', { style: 'font-size:13px;color:#5b6b78;margin:-4px 0 8px;display:flex;gap:10px;flex-wrap:wrap' }, h('span', {}, '🟢 OK'), h('span', {}, '🟠 En revisión oficina'), h('span', {}, '🔴 Rechazado'), h('span', {}, '⚪ Sin enviar'));
+
+const ALF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function nuevoCod() {
+  const a = new Uint8Array(5); crypto.getRandomValues(a);
+  let s = ''; a.forEach(b => s += ALF[b % 32]);
+  const cod = 'VT-' + hoy().slice(2).replace(/-/g, '') + '-' + s;
+  return VIAJES.some(v => v.cod === cod) ? nuevoCod() : cod;
+}
+
+/* ---------- ingreso ---------- */
+async function cargarLocal() {
+  try { if (localStorage.getItem('tr_reset') !== 'v51') { await kv.limpiar(); await kv.set('user', user); localStorage.setItem('tr_reset', 'v51'); } } catch (e) {} // limpieza única: borra viajes/cola de pruebas guardados en el celular
+  const d = await kv.get('datos'); if (d) DATOS = d;
+  aplicarSitios();
+  VIAJES = (await kv.get('viajes_' + user.llave)) || [];
+  COLA = (await kv.get('cola')) || []; AVISOS = (await kv.get('avisos')) || [];
+  { const lim = sumDias(hoy(), -15), pend = new Set(COLA.map(o => o.cod)); VIAJES = VIAJES.filter(v => repDe(v) >= lim || v.fecha >= lim || !v.tiene_recibo || pend.has(v.cod)); } // el celular guarda hoy y los 15 días anteriores
+}
+try { if (navigator.onLine) fetch(API, { method: 'POST', body: JSON.stringify({ accion: 'ping' }) }).catch(() => {}); } catch (e) {} // despierta el servidor mientras se escribe la llave
+async function ingresar() {
+  const l = $('llave').value.trim();
+  if (!l) { aviso('Escribe tu llave.', 'err'); return; }
+  if (!navigator.onLine) { aviso('La primera vez necesitas señal.', 'err'); return; }
+  aviso('Entrando…');
+  try {
+    const r = await api({ accion: 'validar', llave: l, app: 'transportes' }, 30000);
+    if (!r.ok) { aviso(r.admin ? 'Las llaves de administrador no registran viajes. Usa el dashboard.' : (r.mensaje || 'Llave no válida'), 'err'); return; }
+    user = { llave: r.llave, nombre: r.nombre }; ULT_REF = 0;
+    await kv.set('user', user);
+    await cargarLocal();
+    aviso('');
+    abrirInicio();
+    sincronizar();
+  } catch (e) { aviso('No se pudo conectar. Intenta de nuevo.', 'err'); }
+}
+async function aplicarServidor(r) {
+  DATOS = { volquetas: r.volquetas || [], catalogos: r.catalogos || DATOS.catalogos, planillas: r.planillas || [], sitios: r.sitios || DATOS.sitios || [], ufs: r.ufs || DATOS.ufs || [], dist: r.dist || DATOS.dist || [], maquinas: r.maquinas || DATOS.maquinas || [] };
+  aplicarSitios();
+  await guardarDatos();
+  const srv = new Set((r.viajes || []).map(v => v.cod)), desc = new Set(r.descartados || []);
+  for (const c of desc) if (VIAJES.some(v => v.cod === c && !v.rechazado)) await quitarDescartado(c);
+  AVISOS = r.avisos || []; await kv.set('avisos', AVISOS);
+  const hechos = COLA.filter(o => o.t === 'g' && o.error && srv.has(o.cod)); // el administrador ya lo guardó desde el Dashboard
+  if (hechos.length) { const cs = new Set(hechos.map(o => o.cod)), conFoto = new Set(hechos.filter(o => o.fotoBloq).map(o => o.cod)); COLA = COLA.filter(o => !(cs.has(o.cod) && (o.t === 'g' || conFoto.has(o.cod)))); COLA.forEach(o => { if (cs.has(o.cod)) delete o.error; }); await guardarCola(); }
+  const pend = new Set(COLA.filter(o => o.llave === user.llave).map(o => o.cod));
+  const locales = VIAJES.filter(v => pend.has(v.cod) || (v.rechazado && !srv.has(v.cod)));
+  const nuevos = (r.viajes || []).filter(v => !pend.has(v.cod)).map(v => Object.assign(v, { llave: user.llave }));
+  VIAJES = nuevos.concat(locales);
+  await guardarViajes();
+}
+let ULT_REF = 0; // evita pedir al servidor la lista completa cada vez que se abre el inicio (máx. 1 vez cada 45 s)
+async function refrescar(forzar) {
+  if (!user || !navigator.onLine || sincronizando || COLA.some(o => !o.error)) return;
+  if (!forzar && Date.now() - ULT_REF < 45000) return;
+  const g = GEN;
+  try {
+    actualizando(true);
+    const r = await api({ accion: 'tr_ingresar', llave: user.llave }, 20000).finally(() => actualizando(false));
+    if (g !== GEN || sincronizando || COLA.some(o => !o.error)) return;
+    if (r.ok) { ULT_REF = Date.now(); await aplicarServidor(r); if (!$('inicio').hidden) pintarInicio(); else if (!$('dia').hidden && diaActual) abrirDia(diaActual); }
+    else if (/no v[aá]lida/i.test(r.mensaje || '')) { await cerrarSesion(r.mensaje); }
+  } catch (e) {}
+}
+async function cerrarSesion(msg) {
+  if (!msg && COLA.length && !confirm('Hay ' + COLA.length + ' cambio(s) sin enviar. Se enviarán cuando haya señal. ¿Cerrar sesión?')) return;
+  await kv.del('user'); user = null; VIAJES = [];
+  $('llave').value = ''; pantalla('login'); aviso(msg || '', msg ? 'err' : '');
+}
+
+/* ---------- inicio ---------- */
+let diaActual = null;
+let enPend = false;
+function volver() { if (enPend) abrirPend(); else if (diaActual) abrirDia(diaActual); else abrirInicio(); }
+function abrirInicio() { diaActual = null; enPend = false; aviso(''); pintarInicio(); pantalla('inicio'); refrescar(); }
+function ultimoViaje() { return VIAJES.slice().sort((a, b) => (b.fecha + (b.hora_salida || '') + b.cod).localeCompare(a.fecha + (a.hora_salida || '') + a.cod))[0]; }
+const listaPend = () => VIAJES.filter(v => cuenta(v) && v.fecha < hoy() && !v.tiene_recibo && puedeRecibo(v)).sort((a, b) => a.fecha.localeCompare(b.fecha) || consecDe(a) - consecDe(b));
+function abrirPend() {
+  diaActual = null; enPend = true; aviso('');
+  const P = $('pendientes'); P.textContent = '';
+  P.appendChild(h('button', { class: 'sec', style: 'font-size:20px;padding:14px;background:#12202b;color:#fff;border:0;margin-bottom:12px', onclick: abrirInicio }, '← VOLVER AL INICIO'));
+  P.appendChild(h('h3', {}, '⚠️ Pendientes: albaranes sin foto'));
+  const L = listaPend();
+  if (!L.length) P.appendChild(h('div', { class: 'card' }, '✅ No tienes pendientes.'));
+  else P.appendChild(h('div', { style: 'background:#fde8e8;border:3px solid #b00000;border-radius:8px;padding:10px 12px;margin-bottom:8px;font-weight:800;color:#7a0000;font-size:18px' }, 'OJO: tienes ' + L.length + ' registro(s) sin foto del albarán. Sube la foto de cada uno para liberarlo.'));
+  L.forEach(v => { P.appendChild(h('small', { style: 'font-weight:700' }, fmtF(v.fecha))); P.appendChild(filaViaje(v, true)); });
+  pantalla('pendientes');
+}
+function pintarInicio() {
+  const B = $('inicio'); B.textContent = '';
+  const hoyV = VIAJES.filter(v => repDe(v) === hoy()).sort((a, b) => consecDe(a) - consecDe(b) || a.cod.localeCompare(b.cod));
+  const hoyC = hoyV.filter(cuenta), vol = hoyC.reduce((s, v) => s + volV(v), 0);
+  B.appendChild(h('div', { style: 'margin:0 0 12px' }, h('div', { style: 'font-size:24px;font-weight:800' }, '👋 Hola, ' + user.nombre), h('small', {}, fmtF(hoy()))));
+  const nLleg = hoyC.filter(v => v.mov === 'RECIBE').length, nSal = hoyC.length - nLleg;
+  avisosOficina(B);
+  B.appendChild(h('div', { style: 'display:flex;gap:8px;margin-bottom:12px' }, tile('📥', nLleg, 'Llegaron a la obra', '#0d3b66'), tile('📤', nSal, 'Salieron de la obra', '#1b5e20')));
+  B.appendChild(h('div', { class: 'gr', style: 'margin-bottom:14px' },
+    h('button', { class: 'grande', onclick: () => abrirForm(null) }, '➕ NUEVO VIAJE'),
+    listaPend().length ? h('button', { style: 'background:#b00000;color:#fff;border:0;font-size:20px;font-weight:800', onclick: abrirPend }, '⚠️ PENDIENTES (' + listaPend().length + ')') : null,
+    ultimoViaje() ? h('button', { class: 'sec', onclick: () => abrirForm(null, ultimoViaje()) }, '🔁 Repetir el último viaje (' + ultimoViaje().placa + ')') : null));
+  // recibos pendientes de ayer
+  B.appendChild(h('h3', { style: 'margin-top:14px' }, 'Viajes de hoy' + (hoyC.length ? ' · ' + hoyC.length + ' · ' + r2(vol) + ' m³' : '')));
+  if (!hoyV.length) B.appendChild(h('div', { class: 'card' }, 'Aún no hay viajes hoy. Toca el botón verde para empezar.'));
+  hoyV.slice().reverse().forEach(v => B.appendChild(filaViaje(v)));
+  if (hoyV.length) B.appendChild(h('button', { class: 'sec', style: 'margin-bottom:14px', onclick: () => planilla(hoy()) }, '📄 Planilla de hoy'));
+  if (VIAJES.some(v => v.fecha !== hoy())) B.appendChild(h('button', { class: 'sec', style: 'margin-bottom:6px', onclick: abrirAnteriores }, '📅 Días anteriores'));
+}
+
+const tile = (ico, n, t, col) => h('div', { style: 'flex:1;background:#fff;border:2px solid ' + col + ';border-radius:8px;text-align:center;padding:10px 4px' }, h('div', { style: 'font-size:30px;font-weight:800;color:' + col }, ico + ' ' + n), h('div', { style: 'font-size:16px;font-weight:700;color:#12202b' }, t));
+function resumenDia(vs) {
+  const c = vs.filter(cuenta), nE = c.filter(v => v.mov === 'RECIBE').length, nS = c.length - nE;
+  return h('div', { style: 'display:flex;gap:8px;margin-bottom:12px' }, tile('📥', nE, 'Entraron', '#0d3b66'), tile('📤', nS, 'Salieron', '#1b5e20'), tile('🚛', c.length, 'Total viajes', '#12202b'));
+}
+function abrirAnteriores() {
+  diaActual = null; enPend = false; aviso('');
+  const A = $('anteriores'); A.textContent = '';
+  A.appendChild(h('button', { class: 'sec', style: 'font-size:20px;padding:14px;background:#12202b;color:#fff;border:0;margin-bottom:12px', onclick: abrirInicio }, '← VOLVER AL INICIO'));
+  A.appendChild(h('h3', {}, 'Días anteriores'));
+  const dias = {}; VIAJES.forEach(v => { if (repDe(v) !== hoy()) (dias[repDe(v)] = dias[repDe(v)] || []).push(v); });
+  const ks = Object.keys(dias).sort().reverse();
+  if (!ks.length) A.appendChild(h('div', { class: 'card' }, 'No hay días anteriores.'));
+  const card = h('div', { class: 'card' });
+  ks.forEach(f => {
+    const vs = dias[f], v2 = vs.reduce((s, v) => s + volV(v), 0);
+    card.appendChild(h('div', { class: 'li' }, h('div', {}, h('b', {}, fmtF(f)), h('small', {}, vs.length + ' viaje(s) · ' + r2(v2) + ' m³')),
+      h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, h('button', { onclick: () => abrirDia(f) }, 'Abrir'), h('button', { class: 'sec', onclick: () => planilla(f) }, '📄 Planilla'))));
+  });
+  if (ks.length) A.appendChild(card);
+  pantalla('anteriores');
+}
+/* ---------- dia anterior: lista de viajes ---------- */
+function abrirDia(f) {
+  diaActual = f; enPend = false; aviso('');
+  const D = $('dia'); D.textContent = '';
+  const vs = VIAJES.filter(v => repDe(v) === f).sort((a, b) => consecDe(a) - consecDe(b) || a.cod.localeCompare(b.cod));
+  D.appendChild(h('div', { class: 'gr', style: 'margin-bottom:12px' }, h('button', { class: 'sec', style: 'font-size:20px;padding:14px;background:#12202b;color:#fff;border:0;box-shadow:0 2px 6px rgba(0,0,0,.35)', onclick: abrirAnteriores }, '← VOLVER A DÍAS ANTERIORES'),
+    h('h3', { style: 'margin:6px 0 0' }, fmtF(f) + (f === hoy() ? ' (hoy)' : '')),
+    h('small', {}, VIAJES.some(v => repDe(v) === f && !v.tiene_recibo) ? 'Este día ya cerró. Aún puedes subir la foto del recibo.' : 'Este día ya cerró.'),
+    h('button', { class: 'verde', onclick: () => planilla(f) }, '📄 Planilla del día')));
+  if (vs.length) D.appendChild(resumenDia(vs));
+  if (!vs.length) D.appendChild(h('div', { class: 'card' }, 'No hay viajes este día.'));
+  vs.slice().reverse().forEach(v => D.appendChild(filaViaje(v)));
+  pantalla('dia');
+}
+function filaViaje(v, solo) {
+  const op = COLA.find(o => o.cod === v.cod && o.error);
+  const pend = COLA.some(o => o.cod === v.cod && !o.error);
+  const falta = !v.tiene_recibo && puedeRecibo(v);
+  const mas = h('div', { class: 'bs', hidden: true, style: 'margin-top:8px' });
+  const bs = h('div', { class: 'acts' });
+  if (falta && !v.tiene_recibo) bs.appendChild(selectorFotos({ camara: '📷\nRecibo', galeria: '🖼\nGalería', clase: 'verde', alAgregar: f => fotoRecibo(v, f) }));
+  if (v.tiene_recibo) bs.appendChild(h('button', { class: 'sec', onclick: () => verFoto(v, 'recibo') }, '🧾\nAlbarán'));
+  if (v.tiene_carga) bs.appendChild(h('button', { class: 'sec', onclick: () => verFoto(v, 'carga') }, '🚛\nVolqueta'));
+  if (puedeEditar(v)) {
+    mas.appendChild(h('button', { class: 'sec', onclick: () => abrirForm(v) }, '✏️ Corregir')); if (v.fecha === hoy() || v.registrado === hoy()) mas.appendChild(h('button', { class: 'rojo', onclick: () => eliminar(v) }, '🗑 Borrar viaje'));
+    const bm = h('button', { class: 'sec mas3', onclick: () => { mas.hidden = !mas.hidden; bm.textContent = mas.hidden ? '⋯' : '▲'; } }, '⋯');
+    bs.appendChild(bm);
+  }
+  if (solo) return h('div', { class: 'viaje falta' },
+    h('div', { class: 't' }, h('span', { style: 'background:#12202b;color:#fff;border-radius:6px;padding:1px 8px;margin-right:6px' }, 'N° ' + consecDe(v)), v.placa),
+    v.n_valera ? h('div', { style: 'font-size:20px;font-weight:800;margin:4px 0 8px' }, '🧾 Albarán N° ' + v.n_valera) : null,
+    h('div', { class: 'dosbtn' }, selectorFotos({ camara: '📷 Foto del albarán', galeria: '🖼 Galería', clase: 'verde', alAgregar: f => fotoRecibo(v, f) })));
+  const sinMat = !String(v.material || '').trim() && v.estado !== 'ANULADO', sm = semaforo(v);
+  return h('div', { class: 'viaje v2 s-' + sm.c },
+    h('div', { class: 'h1' }, h('span', { class: 'nn' }, 'N° ' + consecDe(v)), h('span', { class: 'pl' }, v.placa),
+      h('span', { class: 'chips' }, h('span', { class: 'tag sem s-' + sm.c }, sm.t), fuera(v) ? null : v.tiene_recibo ? h('span', { class: 'tag hoy' }, '✔ Recibo') : h('span', { class: 'tag pend' }, 'Falta recibo'),  sinMat ? h('span', { class: 'tag pend', style: 'background:#b3261e' }, '⚠ Falta material') : null)),
+    h('div', { class: 'h2' }, h('span', { class: 'alb' }, v.n_valera ? '🧾 Albarán ' + v.n_valera : 'Sin N° de albarán'), h('span', { class: 'm3' }, r2(volV(v)) + ' m³')),
+    h('div', { class: 'h3' }, (v.mov === 'RECIBE' ? '📥 ' : '') + (v.material || '(sin material)') + ' · ' + oriV(v) + ' → ' + desV(v) + (v.hora_salida ? ' · ' + v.hora_salida : '') + (v.turno === 'NOCHE' ? ' · 🌙' : '')),
+    sm.d ? h('div', { class: 'semd s-' + sm.c }, sm.d) : null,
+    sinMat && !fuera(v) ? h('div', { class: 'avm' }, puedeEditar(v) ? 'Toca ⋯ y luego ✏️ Corregir para elegir el material.' : 'Avísale al administrador.') : null,
+    bs, mas,
+    alertasCampo(v.alertas) ? h('small', { style: 'color:#b36b00;display:block;margin-top:6px' }, '⚠ ' + alertasCampo(v.alertas)) : null,
+    op ? h('div', { style: 'color:#b3261e;margin-top:6px;font-size:14px' }, sm.c === 'naranja' ? '' : '⚠ ' + op.error,
+      h('div', { style: 'display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap' },
+        h('button', { class: 'reenv', onclick: () => reenviarOp(op) }, icoReenviar(), ' Reenviar'),
+        h('button', { class: 'link', onclick: () => quitarOp(op) }, 'Descartar cambio'))) : null);
+}
+function icoReenviar() { const d = document.createElement('span'); d.style.cssText = 'display:inline-flex;vertical-align:middle'; d.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 0-13.7-5.6L4 8.7"/><path d="M4 4v4.7h4.7"/><path d="M4 12a8 8 0 0 0 13.7 5.6L20 15.3"/><path d="M20 20v-4.7h-4.7"/></svg>'; return d; }
+// vuelve a enviar un viaje que la oficina rechazó (por ejemplo, un albarán repetido ya corregido); recibe un número de reporte nuevo
+async function reenviarOp(op) {
+  const v = VIAJES.find(x => x.cod === op.cod);
+  if (v) { if (v.bloqueado) { v.consec = siguienteConsec(repDe(v), v.usuario); v.bloqueado = false; if (op.viaje) op.viaje.consec = v.consec; } await guardarViajes(); }
+  delete op.error; COLA.forEach(o => { if (o.t === 'r' && o.cod === op.cod) delete o.error; }); await guardarCola();
+  if (!navigator.onLine) aviso('Sin señal: se enviará cuando haya internet.');
+  sincronizar();
+  if (diaActual) abrirDia(diaActual); else if (enPend) abrirPend(); else pintarInicio();
+}
+// sube a la oficina las fotos del viaje que no se aceptó por albarán repetido (no cuenta como viaje: es para que el administrador compare los dos albaranes)
+// el administrador decidió que este viaje era el mismo que ya estaba registrado: se quita del celular
+async function quitarDescartado(cod) {
+  COLA = COLA.filter(o => o.cod !== cod);
+  const v = VIAJES.find(x => x.cod === cod); if (v) { v.bloqueado = false; v.nuevo = false; v.rechazado = 'La oficina revisó el albarán N° ' + (v.n_valera || '—') + ': era el mismo viaje que ya estaba registrado. Este no se guardó y no suma.'; }
+  await kv.del('f_' + cod + '_c'); await kv.del('f_' + cod + '_r'); await guardarCola(); await guardarViajes();
+}
+// avisos de la oficina (cómo se resolvió cada caso): se muestran arriba en el inicio hasta que el usuario toque "Entendido"
+let AVISOS = [];
+function avisosOficina(B) {
+  AVISOS.forEach(a => B.appendChild(h('div', { class: 'avof ' + (a.color === 'rojo' ? 'rojo' : 'verde') }, h('span', { style: 'flex:1' }, (a.color === 'rojo' ? '🔴 ' : '🟢 ') + '📣 ' + a.msg),
+    h('button', { class: 'sec', onclick: async () => { AVISOS = AVISOS.filter(x => x.id !== a.id); await kv.set('avisos', AVISOS); pintarInicio(); try { await api({ accion: 'tr_aviso_leido', llave: user.llave, ids: [a.id] }); } catch (e) {} } }, 'Entendido'))));
+}
+async function subirBloq(op) {
+  if (op.fotoBloq) return;
+  try {
+    const v = op.viaje || {}, rec = asArr(await kv.get('f_' + op.cod + '_r')), car = asArr(await kv.get('f_' + op.cod + '_c'));
+    const r = await api({ accion: 'tr_bloq_foto', llave: op.llave, viaje: Object.assign({}, v, { cod: op.cod, nuevo: undefined, llave: undefined, bloqueado: undefined, recibo_local: undefined, ed: op.ed }), recibo: rec, carga: car });
+    if (r && r.ok) { op.fotoBloq = true; await guardarCola(); }
+  } catch (e) {}
+}
+async function quitarOp(op) { COLA = COLA.filter(o => o !== op); await guardarCola(); if (op.t === 'g' && op.viaje && op.viaje.nuevo) { VIAJES = VIAJES.filter(v => v.cod !== op.cod); await guardarViajes(); } volver(); }
+
+/* ---------- fotos ---------- */
+function comprimir(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.round(img.naturalWidth * k), hh = Math.round(img.naturalHeight * k);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = hh; cv.getContext('2d').drawImage(img, 0, 0, w, hh);
+      URL.revokeObjectURL(url); res(jpg1MB(cv, 0.6));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('foto')); };
+    img.src = url;
+  });
+}
+function botonFoto(texto, alAgregar, clase) {
+  const inp = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  inp.setAttribute('capture', 'environment');
+  inp.onchange = async () => { const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return; try { alAgregar(await comprimir(f)); } catch (e) { aviso('No se pudo leer la foto.', 'err'); } };
+  return h('span', { style: 'display:inline-block' }, inp, h('button', { class: clase || 'sec', type: 'button', onclick: () => inp.click() }, texto));
+}
+async function fotoRecibo(v, data, quedarse) {
+  const pendiente = COLA.some(o => o.t === 'r' && o.cod === v.cod);
+  const previas = pendiente ? asArr(await kv.get('f_' + v.cod + '_r')) : [];
+  await kv.set('f_' + v.cod + '_r', previas.concat(asArr(data)).slice(0, 10));
+  v.tiene_recibo = true; v.recibo_local = true; v.estado = 'CON FOTO';
+  COLA = COLA.filter(o => !(o.t === 'r' && o.cod === v.cod));
+  COLA.push({ id: Date.now() + Math.random(), t: 'r', llave: user.llave, cod: v.cod });
+  await guardarViajes(); await guardarCola();
+  if (!quedarse) volver(); aviso('✔ Foto del recibo guardada.', 'ok'); sincronizar();
+}
+async function verFoto(v, cual) {
+  // La foto se abre ENCIMA de la pantalla actual (sin cambiar de pantalla ni mover la lista): al cerrar vuelves al mismo lugar.
+  const V = $('visor'); V.textContent = '';
+  V.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(18,32,43,.96);overflow:auto;padding:12px;-webkit-overflow-scrolling:touch';
+  const cerrar = () => { V.hidden = true; V.textContent = ''; document.body.style.overflow = ''; };
+  const cuerpo = h('div', {}, h('p', { style: 'color:#fff;font-size:18px;text-align:center;margin-top:30px' }, 'Abriendo…'));
+  V.appendChild(h('div', { style: 'max-width:640px;margin:0 auto' },
+    h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;background:#12202b;padding:8px 0;color:#fff;font-weight:700' }, h('span', {}, (cual === 'carga' ? '🚛 Volqueta' : '🧾 Albarán') + ' · N° ' + consecDe(v) + ' · ' + v.placa), h('button', { class: 'verde', style: 'width:auto;padding:8px 18px', onclick: cerrar }, '✕ Cerrar')), cuerpo));
+  V.hidden = false; V.scrollTop = 0; document.body.style.overflow = 'hidden';
+  const msg = t => { cuerpo.textContent = ''; cuerpo.appendChild(h('p', { style: 'color:#ffb4b4;font-size:18px;text-align:center;margin-top:30px' }, t)); };
+  let datas = asArr(await kv.get('f_' + v.cod + '_' + (cual === 'carga' ? 'c' : 'r')));
+  if (!datas.length) {
+    if (!navigator.onLine) { msg('Para ver esta foto necesitas señal.'); return; }
+    try { const r = await api({ accion: 'tr_foto', llave: user.llave, cod: v.cod, cual: cual }); if (!r.ok) { msg(r.mensaje || 'No se pudo abrir.'); return; } datas = r.datas || (r.data ? [r.data] : []); }
+    catch (e) { msg('No se pudo abrir. Intenta de nuevo.'); return; }
+  }
+  if (V.hidden) return;
+  cuerpo.textContent = '';
+  if (!datas.length) { msg('No hay foto guardada.'); return; }
+  datas.forEach(d => cuerpo.appendChild(h('img', { src: d, style: 'width:100%;margin-top:8px;border-radius:6px;background:#fff' })));
+}
+
+/* ---------- formulario de viaje ---------- */
+let editandoCod = null, fotoCargaNueva = [], fotoReciboNueva = [];
+// Tipos de volqueta y volumen sugerido (m³ sueltos). Se puede escribir otro tipo y corregir el volumen.
+const TIPOS_VOL = [{ n: 'SENCILLA', m3: 7 }, { n: 'DOBLETROQUE', m3: 15 }, { n: 'ARTICULADA', m3: 24 }];
+const tipoDe = t => {
+  const k = String(t || '').toUpperCase().replace(/[^A-Z]/g, ''); if (k.length < 3) return null;
+  if (/^DOBLE|^TROQUE|^DT/.test(k)) return TIPOS_VOL[1];
+  return TIPOS_VOL.find(x => x.n.indexOf(k) === 0) || null;
+};
+function llenarListas() {
+  const lst = (id, arr) => { const e = $(id); e.textContent = ''; (arr || []).forEach(x => e.appendChild(h('option', { value: x }))); };
+  lst('dl-placa', DATOS.volquetas.map(x => x.placa));
+  lst('dl-tipo', TIPOS_VOL.map(t => t.n)); lst('dl-empresa', Array.from(new Set(DATOS.volquetas.map(x => x.empresa).filter(Boolean))).sort());
+  lst('dl-material', DATOS.catalogos.MATERIAL); lst('dl-origen', DATOS.catalogos.ORIGEN); lst('dl-destino', DATOS.catalogos.DESTINO); lst('dl-centro', DATOS.catalogos.CENTRO_COSTOS);
+}
+const volV = v => (num(v.vol_albaran) > 0 ? num(v.vol_albaran) : (num(v.cant) || 0));
+// N° consecutivo del viaje en el día (el que se escribe en el albarán de papel). Los viajes viejos sin número se numeran por orden de registro.
+// El parte de cada día se arma por la FECHA DE REPORTE (la del día en que salió el viaje): si el administrador corrige la fecha, el viaje sigue en su parte original y no mueve la numeración de ningún día.
+const repDe = v => v.fecha_reporte || v.fecha;
+const delDia = (fecha, nombre) => VIAJES.filter(x => !x.bloqueado && !x.rechazado && repDe(x) === fecha && (!nombre || x.usuario === nombre));
+function consecDe(v) {
+  if (v.bloqueado || v.rechazado) return '—';
+  if (Number(v.consec) > 0) return Number(v.consec);
+  const L = delDia(v.fecha, v.usuario).filter(x => !(Number(x.consec) > 0)).sort((a, b) => String(a.creado || a.registrado || '').localeCompare(String(b.creado || b.registrado || '')) || String(a.hora_salida || '').localeCompare(String(b.hora_salida || '')));
+  return Math.max(1, L.findIndex(x => x.cod === v.cod) + 1);
+}
+function siguienteConsec(fecha, nombre) {
+  const L = delDia(fecha, nombre); let mx = L.filter(x => !(Number(x.consec) > 0)).length;
+  L.forEach(x => { if (Number(x.consec) > mx) mx = Number(x.consec); });
+  return mx + 1;
+}
+const alertasCampo = a => String(a || '').split('; ').filter(x => x && !/capacidad|nominal|tolva|cantidad mayor|carga por encima|por validar|placa nueva/i.test(x)).join('; ');
+const asArr = x => Array.isArray(x) ? x : (x ? [x] : []);
+const MATERIALES_BASE = ['Material de excavación', 'Escombro', 'Material de relleno seleccionado', 'Recebo', 'Subbase granular', 'Base granular tipo A', 'Base granular tipo B', 'Base granular tipo C', 'Base PA', 'Rajón', 'Rajoncillo', 'Arena', 'Arena de trituración', 'Arena de peña', 'Gravilla', 'Triturado', 'Mezcla asfáltica', 'Descapote', 'RCD (demolición)'];
+function listaMateriales() {
+  const out = MATERIALES_BASE.slice();
+  ((DATOS.catalogos && DATOS.catalogos.MATERIAL) || []).forEach(m => { if (m && !out.some(x => x.toUpperCase() === String(m).toUpperCase())) out.push(m); });
+  return out;
+}
+function setMaterial(val, r) {
+  const sel = r ? r.sel : $('materialSel'), inp = r ? r.inp : $('material'), wrap = r ? r.wrap : $('materialOtro');
+  const m = listaMateriales().find(x => x.toUpperCase() === String(val || '').toUpperCase());
+  if (m) { sel.value = m; inp.value = m; wrap.hidden = true; }
+  else if (val) { sel.value = '__otro'; inp.value = val; wrap.hidden = false; }
+  else { sel.value = ''; inp.value = ''; wrap.hidden = true; }
+}
+function campoMaterial(valor) {
+  const sel = h('select', { id: 'materialSel' }, h('option', { value: '' }, '— Elige el material —'), listaMateriales().map(m => h('option', { value: m }, m)), h('option', { value: '__otro' }, '✏️ Otro (escribir)'));
+  const inp = h('input', { id: 'material', type: 'text', autocomplete: 'off', placeholder: 'Escribe el material', value: valor });
+  const otro = h('div', { id: 'materialOtro', style: 'margin-top:8px', hidden: true }, inp);
+  sel.onchange = () => { if (sel.value === '__otro') { inp.value = ''; otro.hidden = false; inp.focus(); } else { inp.value = sel.value; otro.hidden = true; } alertaForm(); };
+  inp.oninput = alertaForm;
+  const w = h('div', { id: 'c_material' }, h('label', { for: 'materialSel' }, 'Material'), sel, otro);
+  setMaterial(valor, { sel: sel, inp: inp, wrap: otro });
+  return w;
+}
+let SITIOS = [
+  { n: 'DISPOAMBIENTAL', t: ['EXC'], d: 'solo descapote' },
+  { n: 'Arenas y gravas Villamaría', t: ['RCD'], d: 'excavación, demolición, escombros y demás residuos (no descapote)' },
+  { n: 'Reciclados Industriales de Colombia', t: ['RCD'], d: 'excavación, demolición, escombros y demás residuos (no descapote)' },
+  { n: 'MINERSA', t: ['RCD'], d: 'excavación, demolición, escombros y demás residuos (no descapote)' },
+  { n: 'VECOAGREINT', t: ['RCD'], d: 'excavación, demolición, escombros y demás residuos (no descapote)' }];
+function aplicarSitios() {
+  if (DATOS.sitios && DATOS.sitios.length) SITIOS = DATOS.sitios.map(x => ({ n: x.n, t: x.t && x.t.length ? x.t : ['EXC', 'RCD'], d: x.d || '', lat: x.lat, lon: x.lon }));
+}
+function tipoResiduo(m) {
+  const t = String(m || '').toUpperCase();
+  if (/DESCAPOTE/.test(t)) return 'EXC';
+  if (/ESCOMBRO|RCD|DEMOLICI|EXCAVA|LIMO|ARCILLA|TIERRA NEGRA/.test(t)) return 'RCD';
+  return '';
+}
+function alertaSitio(mat, dest) {
+  const tr = tipoResiduo(mat), d = String(dest || '').trim().toUpperCase();
+  const si = SITIOS.find(x => x.n.toUpperCase() === d);
+  if (si) return (tr && si.t.indexOf(tr) < 0) ? si.n + ' NO recibe ' + (tr === 'RCD' ? 'excavación, demolición ni escombros (solo descapote)' : 'descapote (solo va a DISPOAMBIENTAL)') + '. Recibe: ' + si.d + '.' : '';
+  return tr && d ? 'Sitio de disposición NO autorizado: ' + dest : '';
+}
+function setDestino(val, r) {
+  const sel = r ? r.sel : $('destinoSel'), inp = r ? r.inp : $('destino'), wrap = r ? r.wrap : $('destinoOtro');
+  const m = SITIOS.find(x => x.n.toUpperCase() === String(val || '').toUpperCase());
+  if (m) { sel.value = m.n; inp.value = m.n; wrap.hidden = true; }
+  else if (val) { sel.value = '__otro'; inp.value = val; wrap.hidden = false; }
+  else { sel.value = ''; inp.value = ''; wrap.hidden = true; }
+}
+function campoDestino(valor) {
+  const sel = h('select', { id: 'destinoSel' }, h('option', { value: '' }, '— Elige el sitio —'),
+    h('optgroup', { label: 'Sitios conocidos' }, SITIOS.map(x => h('option', { value: x.n }, x.n))),
+    h('option', { value: '__otro' }, '✏️ Otro sitio o empresa (escribir)'));
+  const inp = h('input', { id: 'destino', type: 'text', autocomplete: 'off', placeholder: 'Escribe el destino', value: valor });
+  const otro = h('div', { id: 'destinoOtro', style: 'margin-top:8px', hidden: true }, inp);
+  sel.onchange = () => { if (sel.value === '__otro') { inp.value = ''; otro.hidden = false; inp.focus(); } else { inp.value = sel.value; otro.hidden = true; } alertaForm(); };
+  inp.oninput = alertaForm;
+  const w = h('div', { id: 'c_destino' }, h('label', { for: 'destinoSel', id: 'lblDest' }, 'Va a (destino)'), sel, otro,
+    h('div', { id: 'alertaSitio', style: 'color:#b00020;font-weight:700;margin-top:8px', hidden: true }));
+  setDestino(valor, { sel: sel, inp: inp, wrap: otro });
+  return w;
+}
+function alertaForm() {
+  const a = $('alertaSitio'); if (!a) return;
+  const t = ($('mov') && $('mov').value === 'RECIBE') ? '' : alertaSitio($('material') && $('material').value, $('destino') && $('destino').value);
+  a.hidden = !t; a.textContent = t ? '⚠ ' + t + ' Revisa antes de guardar.' : '';
+}
+function confirmarFoto(data) {
+  return new Promise(res => {
+    const ov = h('div', { style: 'position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px' },
+      h('img', { src: data, style: 'max-width:96vw;max-height:62vh;border-radius:8px' }),
+      h('button', { class: 'verde grande', style: 'width:min(92vw,420px)', onclick: () => { ov.remove(); res('ok'); } }, '✔ USAR ESTA FOTO'),
+      h('button', { class: 'sec', style: 'width:min(92vw,420px)', onclick: () => { ov.remove(); res('retry'); } }, '🔄 Reintentar (tomar otra)'),
+      h('button', { class: 'rojo', style: 'width:min(92vw,420px)', onclick: () => { ov.remove(); res('no'); } }, '✕ Descartar'));
+    document.body.appendChild(ov);
+  });
+}
+function selectorFotos(o) {
+  const mk = (texto, cam) => {
+    const inp = h('input', { type: 'file', accept: 'image/*', hidden: true });
+    if (cam) inp.setAttribute('capture', 'environment'); else inp.multiple = true;
+    inp.onchange = async () => {
+      const fs = Array.from(inp.files || []); inp.value = ''; if (!fs.length) return;
+      aviso('Preparando ' + (fs.length > 1 ? fs.length + ' fotos…' : 'la foto…'), '', true);
+      const out = [];
+      for (const f of fs) { try { out.push(await comprimir(f)); } catch (e) {} }
+      aviso(out.length < fs.length ? 'No se pudieron leer ' + (fs.length - out.length) + ' foto(s).' : '', out.length < fs.length ? 'err' : '', true);
+      if (!out.length) return;
+      if (cam) { // la foto solo se usa si la persona la acepta; si reintenta, la anterior se descarta
+        const r = await confirmarFoto(out[0]);
+        if (r === 'retry') { inp.click(); return; }
+        if (r !== 'ok') return;
+      }
+      o.alAgregar(out);
+    };
+    return h('span', { style: 'display:contents' }, inp, h('button', { class: o.clase || 'sec', type: 'button', onclick: () => inp.click() }, texto));
+  };
+  const fr = document.createDocumentFragment();
+  fr.appendChild(mk(o.camara || '📷 Tomar foto', true)); fr.appendChild(mk(o.galeria || '🖼 Elegir de la galería', false));
+  return fr;
+}
+// Lista que se abre al tocar la celda (en vez de sugerencias sobre el teclado). Siempre permite escribir otro valor.
+function abrirLista(titulo, opciones, alElegir, libreTxt) {
+  const ov = h('div', { style: 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center' });
+  const hoja = h('div', { style: 'background:#fff;width:min(100%,560px);max-height:85vh;border-radius:14px 14px 0 0;display:flex;flex-direction:column;padding:12px' });
+  const q = h('input', { type: 'search', placeholder: 'Buscar…', autocomplete: 'off', style: 'font-size:18px;margin:8px 0' });
+  const lista = h('div', { style: 'overflow:auto;flex:1;display:flex;flex-direction:column;gap:6px' });
+  const cerrar = () => ov.remove();
+  const pintar = () => {
+    lista.textContent = '';
+    const t = q.value.trim().toUpperCase();
+    opciones.filter(o => !t || String(o).toUpperCase().indexOf(t) >= 0).forEach(o => lista.appendChild(h('button', { type: 'button', class: 'sec', style: 'text-align:left;font-size:18px;padding:14px', onclick: () => { cerrar(); alElegir(String(o)); } }, String(o))));
+    if (libreTxt) lista.appendChild(h('button', { type: 'button', class: 'verde', style: 'font-size:17px;padding:14px', onclick: () => { cerrar(); alElegir(q.value.trim() || null, true); } }, q.value.trim() ? 'Usar «' + q.value.trim() + '»' : '✏️ ' + libreTxt));
+  };
+  q.oninput = pintar; pintar();
+  hoja.appendChild(h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('b', { style: 'font-size:18px' }, titulo), h('button', { type: 'button', class: 'sec', style: 'padding:8px 18px;width:auto;flex:none', onclick: cerrar }, '✕')));
+  hoja.appendChild(q); hoja.appendChild(lista);
+  ov.appendChild(hoja); ov.addEventListener('click', e => { if (e.target === ov) cerrar(); });
+  document.body.appendChild(ov);
+  if (opciones.length > 12) setTimeout(() => q.focus(), 50);
+}
+function ponerLista(inp, getOpts, titulo, libreTxt) {
+  inp.classList.add('lista'); inp.readOnly = true;
+  const escribir = () => { inp.readOnly = false; inp.focus(); };
+  inp.addEventListener('blur', () => { inp.readOnly = true; });
+  inp.addEventListener('click', () => {
+    if (!inp.readOnly) return;
+    const ops = getOpts() || [];
+    if (!ops.length) { escribir(); return; }
+    abrirLista(titulo, ops, (v, libre) => {
+      if (v) { inp.value = v; inp.dispatchEvent(new Event('input')); inp.dispatchEvent(new Event('change')); }
+      if (libre && !v) setTimeout(escribir, 50);
+    }, libreTxt);
+  });
+}
+const normPlaca = p => String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function recientes(campo) {
+  const seen = [];
+  VIAJES.slice().sort((a, b) => (b.fecha + (b.hora_salida || '')).localeCompare(a.fecha + (a.hora_salida || ''))).forEach(x => { const t = String(x[campo] || '').trim(); if (t && !seen.some(y => y.toUpperCase() === t.toUpperCase())) seen.push(t); });
+  return seen.slice(0, 4);
+}
+function chipsPara(campo, id) {
+  const box = h('div', { class: 'chips' });
+  recientes(campo).forEach(t => box.appendChild(h('button', { type: 'button', class: 'chip', onclick: () => { $(id).value = t; } }, t)));
+  return box;
+}
+/* Regla: la UF es el ORIGEN cuando se ENTREGA (sale de la obra) y el DESTINO cuando se RECIBE (llega a la obra). El texto guardado (abscisa/sitio) es solo detalle. */
+const lugarUF = (v, t) => { const base = v.uf && v.uf !== 'OTRO' ? 'UF ' + v.uf : '', x = /^UF \d$/.test(String(t || '').trim()) ? '' : String(t || '').trim(); return base ? (x ? base + ' · ' + x : base) : (x || 'Sin UF'); };
+const oriV = v => v.mov === 'RECIBE' ? (v.origen || '—') : lugarUF(v, v.origen);
+const desV = v => v.mov === 'RECIBE' ? lugarUF(v, v.destino) : (v.destino || '—');
+const contra = v => (v && v.mov === 'RECIBE') ? (v.origen || '') : (v.destino || '');
+const nrm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+const kTxt = n => 'K' + String(Math.floor(n / 1000)).padStart(2, '0') + '+' + String(n % 1000).padStart(3, '0');
+function partesOrigen(t) { if (/^UF \d$/.test(String(t || '').trim())) return { abs: '', eje: '' }; const m = /^K(\d{2,3})\+(\d{3})\s*(?:·\s*(.*))?$/.exec(String(t || '').trim()); return m ? { abs: String(Number(m[1]) * 1000 + Number(m[2])), eje: m[3] || '' } : { abs: '', eje: String(t || '') }; }
+function campoOrigen(valor) {
+  const p = partesOrigen(valor);
+  const abs = h('input', { id: 'abs', type: 'text', inputmode: 'numeric', maxlength: '6', autocomplete: 'off', placeholder: '0000', value: p.abs, style: 'font-size:24px;letter-spacing:2px' });
+  const eje = h('input', { id: 'eje', type: 'text', autocomplete: 'off', placeholder: 'Ej: calzada oriental, retorno norte, fase 1…', value: p.eje });
+  const info = h('div', { id: 'absInfo', class: 'sub', style: 'margin-top:4px;font-weight:700' });
+  const pint = () => { abs.value = abs.value.replace(/\D/g, '').slice(0, 6); info.textContent = abs.value ? '= ' + kTxt(Number(abs.value)) : 'Solo números, en metros (ej. 3200 = K03+200)'; };
+  abs.addEventListener('input', pint); pint();
+  return h('div', { id: 'c_origen' }, h('label', { for: 'abs', id: 'lblAbs' }, 'Sale de: abscisa (solo números)'), abs, info,
+    h('div', { style: 'height:8px' }), h('label', { for: 'eje', id: 'lblEje' }, 'Nombre del sitio (opcional)'), eje);
+}
+const origenFinal = () => origenTxt() || (($('uf') && /^[1-7]$/.test($('uf').value)) ? 'UF ' + $('uf').value : '');
+const origenTxt = () => { const a = $('abs').value.trim(), e = $('eje').value.trim(); return a ? kTxt(Number(a)) + (e ? ' · ' + e : '') : e; };
+function ajustarOrigen() {
+  const otro = $('uf') && $('uf').value === 'OTRO', rec = $('mov') && $('mov').value === 'RECIBE';
+  const T = (id, t) => { const e = $(id); if (e) e.textContent = t; };
+  T('lblAbs', 'Punto de la vía' + (otro ? ' (opcional)' : ' (número)'));
+  T('lblEje', otro ? (rec ? 'Escribe a dónde llega *' : 'Escribe de dónde sale *') : 'Nombre del sitio (opcional)');
+}
+const kmTabla = (uf, dest) => { const f = (DATOS.dist || []).find(x => nrm(x.uf) === 'UF' + String(uf) && nrm(x.d) === nrm(dest)); return f ? Number(f.km) : null; };
+function aplicarMov() {
+  const rec = $('mov') && $('mov').value === 'RECIBE';
+  const T = (id, t) => { const e = $(id); if (e) e.textContent = t; };
+  T('lblUF', rec ? '¿A qué UF llega?' : '¿De qué UF sale?');
+  T('lblAbs', 'Punto de la vía (solo números)');
+  T('lblDest', rec ? '¿De dónde viene? (empresa o proveedor)' : '¿Adónde va?');
+  if ($('movChips')) Array.from($('movChips').children).forEach(b => b.classList.toggle('on', b.dataset.k === (rec ? 'RECIBE' : 'ENTREGA')));
+  ajustarOrigen(); alertaForm();
+}
+function campoMov(valor) {
+  const inp = h('input', { id: 'mov', type: 'hidden', value: valor === 'RECIBE' ? 'RECIBE' : 'ENTREGA' });
+  const box = h('div', { class: 'chips', id: 'movChips' });
+  [['ENTREGA', '📤 ENTREGA (sale de la obra)'], ['RECIBE', '📥 RECIBE (llega a la obra)']].forEach(([k, t]) =>
+    box.appendChild(h('button', { type: 'button', class: 'chip' + (inp.value === k ? ' on' : ''), 'data-k': k, style: 'font-size:16px;padding:14px 12px;flex:1', onclick: () => { inp.value = k; aplicarMov(); } }, t)));
+  return h('div', { id: 'c_mov' }, h('label', {}, '¿El viaje entrega o recibe material?'), box, inp);
+}
+function campoUF(valor) {
+  const inp = h('input', { id: 'uf', type: 'hidden', value: valor || '' });
+  const box = h('div', { class: 'chips', id: 'ufChips' });
+  ['1', '2', '3', '4', '5', '6', '7', 'OTRO'].forEach(k => {
+    const b = h('button', { type: 'button', class: 'chip' + (String(valor) === k ? ' on' : ''), style: 'min-width:72px;font-size:20px;padding:14px 12px', onclick: () => { inp.value = k; inp.dispatchEvent(new Event('change')); Array.from(box.children).forEach(c => c.classList.toggle('on', c === b)); box.parentNode.classList.remove('malcampo'); sugerirKm(); } }, k === 'OTRO' ? 'Otro' : 'UF ' + k);
+    box.appendChild(b);
+  });
+  return h('div', { id: 'c_uf' }, h('label', { id: 'lblUF' }, '¿De qué UF sale?'), box, inp);
+}
+function recalcCant() {
+  const cap = num($('capacidad').value), pct = num($('pct').value), i = $('cantInfo');
+  const c = cap > 0 && pct > 0 ? Math.round(cap * pct) / 100 : '';
+  $('cant').value = c;
+  i.textContent = '';
+}
+function campoCarga(v, valor) {
+  const inp = h('input', { id: 'pct', type: 'hidden', value: valor === undefined || valor === null ? '' : valor });
+  const box = h('div', { class: 'chips', id: 'pctChips' });
+  const otro = h('input', { id: 'pctOtro', type: 'number', inputmode: 'numeric', min: '1', max: '120', placeholder: 'Otro %', style: 'width:110px;font-size:20px;text-align:center' });
+  const marcar = () => { Array.from(box.querySelectorAll('button')).forEach(c => c.classList.toggle('on', c.dataset.p === String(inp.value))); };
+  [25, 50, 75, 90, 100].forEach(k => box.appendChild(h('button', { type: 'button', 'data-p': String(k), class: 'chip', style: 'min-width:72px;font-size:20px;padding:14px 12px', onclick: () => { inp.value = k; otro.value = ''; marcar(); recalcCant(); $('c_pct').classList.remove('malcampo'); } }, k + ' %')));
+  box.appendChild(otro);
+  otro.oninput = () => { inp.value = otro.value; marcar(); recalcCant(); };
+  if (valor && [25, 50, 75, 90, 100].indexOf(Number(valor)) < 0) otro.value = valor;
+  setTimeout(marcar, 0);
+  return h('div', { id: 'c_pct' }, h('label', {}, '¿Qué tan llena va la tolva? (opcional)'), box, inp, h('input', { id: 'cant', type: 'hidden' }), h('div', { id: 'cantInfo', class: 'sub', style: 'margin-top:6px;font-weight:700' }));
+}
+function abrirForm(v, base) {
+  llenarListas();
+  editandoCod = v ? v.cod : null; fotoCargaNueva = []; fotoReciboNueva = [];
+  const F = $('form'); F.textContent = '';
+  const BK = ['placa', 'empresa', 'tipo', 'capacidad', 'conductor', 'material', 'centro', 'origen', 'destino', 'cant', 'uf', 'pct', 'mov', 'maquina'];
+  const val = (k, d) => v ? (v[k] === undefined || v[k] === null ? '' : v[k]) : (base && BK.indexOf(k) >= 0 && base[k] !== undefined && base[k] !== null ? base[k] : (d === undefined ? '' : d));
+  const hh = new Date().getHours();
+  const esRec = (v ? v.mov : (base && base.mov)) === 'RECIBE';
+  const campo = (id, etiqueta, valor, o) => { o = o || {}; return h('div', { id: 'c_' + id }, h('label', { for: id }, etiqueta), h('input', { id: id, class: o.cls || '', type: o.type || 'text', inputmode: o.inputmode, list: o.list, autocomplete: 'off', autocapitalize: o.cap, value: valor, placeholder: o.ph })); };
+  F.appendChild(h('div', { class: 'gr', style: 'margin-bottom:12px' }, h('button', { class: 'sec', style: 'font-size:20px;padding:14px;background:#12202b;color:#fff;border:0;box-shadow:0 2px 6px rgba(0,0,0,.35)', onclick: volver }, '← VOLVER'), h('h3', { style: 'margin:6px 0 0' }, v ? '✏️ Corregir viaje · N° ' + consecDe(v) : '➕ Nuevo viaje · N° ' + siguienteConsec(hoy(), user.nombre))));
+  // paso 1
+  const res = h('div', { id: 'resVol', class: 'resumen', hidden: true, style: 'display:none' });
+  const dat = h('div', { id: 'datosVol', hidden: true, style: 'display:none' },
+    h('div', { class: 'row' }, campo('empresa', 'Empresa', val('empresa')), campo('tipo', 'Tipo de volqueta', val('tipo'))),
+    h('div', { class: 'row' }, h('div', { style: 'display:none' }, campo('capacidad', 'Comprobación CCSN en tolva (m³)', val('capacidad'), { inputmode: 'decimal' })), campo('conductor', 'Conductor', val('conductor'))));
+  const c1 = h('div', { class: 'card paso' }, h('h3', {}, '2️⃣ 🚛 ¿Cuál volqueta es?'),
+    campo('placa', 'Placa', val('placa'), { cap: 'characters', cls: 'placa', ph: 'Elegir…' }), res, dat);
+  // paso 2
+  const cMov = h('div', { class: 'card paso' }, h('h3', {}, '3️⃣ 📦 ¿Qué lleva?'),
+    campoMov(v ? v.mov : (base && base.mov)),
+    h('div', { style: 'height:10px' }),
+    campoMaterial(val('material')));
+  const cRuta = h('div', { class: 'card paso' }, h('h3', {}, '4️⃣ 📍 ¿De dónde a dónde?'),
+    campoUF(val('uf')),
+    h('div', { style: 'height:10px' }),
+    campoOrigen(esRec ? val('destino') : val('origen')),
+    h('div', { style: 'height:10px' }),
+    campoDestino(esRec ? val('origen') : val('destino')));
+  const cCarga = h('div', { class: 'card paso' }, h('h3', {}, '5️⃣ 🔢 La carga'),
+    campoCarga(v, val('pct') !== '' ? val('pct') : (v && num(v.capacidad) > 0 && num(v.cant) > 0 ? Math.round(num(v.cant) / num(v.capacidad) * 100) : '')));
+  // paso 3: otros datos (siempre visibles)
+  const turno = h('select', { id: 'turno' }, h('option', { value: 'DIA' }, 'Día'), h('option', { value: 'NOCHE' }, 'Noche'));
+  turno.value = v ? v.turno : ((hh >= 6 && hh < 18) ? 'DIA' : 'NOCHE');
+  const vd = h('select', { id: 'valera_de' }, h('option', { value: '' }, '— Elige —'), h('option', { value: 'NUESTRA' }, 'Nuestra'), h('option', { value: 'VOLQUETERO' }, 'Del volquetero'));
+  vd.value = val('valera_de');
+  const filaFecha = h('div', { class: 'card', style: 'padding:10px 14px' }, h('label', { for: 'fecha_vale', style: 'font-size:18px;font-weight:700' }, '1️⃣ 📅 Fecha del vale'), h('input', { id: 'fecha_vale', type: 'date', value: v ? v.fecha : hoy(), max: hoy(), min: sumDias(hoy(), -15), disabled: !!v }), h('small', {}, 'Es la de hoy. Cámbiala si el vale es de un día anterior (hasta 15 días atrás).'));
+  const cMaq = h('div', { class: 'card paso' }, h('h3', {}, '6️⃣ 🏗️ Máquina que cargó'),
+    campo('maquina', '¿Con qué máquina se cargó la volqueta?', val('maquina'), { ph: 'Elegir…' }), h('small', { class: 'sub' }, 'Si no está en la lista, toca «Escribir otra máquina». Queda guardada y el administrador la valida.'));
+  const masDatos = h('div', { class: 'card paso' }, h('h3', {}, '7️⃣ 🧾 Datos del vale'),
+    campo('n_valera', 'N° del albarán / valera *', val('n_valera'), { inputmode: 'numeric' }),
+    h('div', { id: 'cVolAlb', style: 'margin-top:10px' }, campo('vol_albaran', 'Volqueta nueva: volumen que dice el albarán (m³) *', val('vol_albaran'), { inputmode: 'decimal', ph: 'Ej. 15' }), h('small', { class: 'sub' }, 'Solo se pide la primera vez que aparece la volqueta.')),
+    h('div', { style: 'margin-top:10px' }, h('label', {}, '¿De quién es la valera?'), vd),
+    h('div', { style: 'margin-top:10px' }, h('label', {}, 'Turno'), turno),
+    h('div', { style: 'margin-top:10px' }, campo('centro', 'Centro de costos', val('centro')), chipsPara('centro', 'centro')),
+    h('div', { style: 'display:none' }, campo('hora_salida', 'Hora de salida', val('hora_salida', hm()), { type: 'time' }), campo('hora_llegada', 'Hora de llegada', val('hora_llegada'), { type: 'time' }), campo('peso', 'Peso (ton)', val('peso'), { inputmode: 'decimal' }), campo('obs', 'Observaciones', val('obs'))));
+  // paso 4: fotos
+  const prev = h('div', { id: 'prevCarga', class: 'fotos', style: 'margin-top:10px' });
+  const cuenta = h('p', { class: 'sub', style: 'margin:8px 0 0' }, v && v.tiene_carga ? '✔ Ya tiene fotos. Las que agregues se suman.' : 'Puedes tomar la foto o elegir varias de tu galería.');
+  const pintarPrev = () => {
+    prev.textContent = '';
+    fotoCargaNueva.forEach((d, i) => prev.appendChild(h('div', {}, h('img', { src: d }), h('button', { type: 'button', class: 'rojo x', onclick: () => { fotoCargaNueva.splice(i, 1); pintarPrev(); } }, '✕'))));
+    if (fotoCargaNueva.length) cuenta.textContent = fotoCargaNueva.length + ' foto(s) lista(s) para guardar.';
+  };
+  const c4 = h('div', { id: 'cVolqueta', class: 'card paso' }, h('h3', {}, '8️⃣ 📷 Foto de la volqueta'),
+    h('div', { class: 'bs' }, selectorFotos({ clase: 'verde', camara: '📷 Tomar foto', galeria: '🖼 Elegir de la galería', alAgregar: arr => { fotoCargaNueva = fotoCargaNueva.concat(arr).slice(0, 10); pintarPrev(); } })), cuenta, prev);
+  const prevR = h('div', { id: 'prevRecibo', class: 'fotos', style: 'margin-top:10px' });
+  const cuentaR = h('p', { class: 'sub', style: 'margin:8px 0 0' }, v && v.tiene_recibo ? '✔ Ya tiene recibo. Las que agregues se suman.' : 'Si ya tienes el recibo sellado, súbelo aquí. Si no, lo subes después desde la lista.');
+  const pintarPrevR = () => {
+    prevR.textContent = '';
+    fotoReciboNueva.forEach((d, i) => prevR.appendChild(h('div', {}, h('img', { src: d }), h('button', { type: 'button', class: 'rojo x', onclick: () => { fotoReciboNueva.splice(i, 1); pintarPrevR(); } }, '✕'))));
+    if (fotoReciboNueva.length) cuentaR.textContent = fotoReciboNueva.length + ' foto(s) del recibo lista(s) para guardar.';
+  };
+  const c5 = h('div', { style: 'margin-top:14px' }, h('h3', {}, '9️⃣ 🧾 Foto del albarán *'),
+    h('div', { class: 'bs' }, selectorFotos({ clase: 'verde', camara: '📷 Foto del albarán', galeria: '🖼 Elegir de la galería', alAgregar: arr => { fotoReciboNueva = fotoReciboNueva.concat(arr).slice(0, 10); pintarPrevR(); } })), cuentaR, prevR);
+  F.appendChild(filaFecha); F.appendChild(c1); F.appendChild(cMov); F.appendChild(cRuta); F.appendChild(cCarga); F.appendChild(cMaq); F.appendChild(masDatos); F.appendChild(c4); F.appendChild(h('div', { id: 'cAlbaran', class: 'card paso' }, c5));
+  F.appendChild(h('button', { class: 'grande', onclick: guardarViaje }, v ? '✔ GUARDAR CAMBIOS' : '✔ LISTO, GUARDAR'));
+  pantalla('form'); alertaForm(); recalcCant(); aplicarMov();
+  const pl = $('placa');
+  const alPlaca = () => {
+    const p = normPlaca(pl.value), vo = DATOS.volquetas.find(x => x.placa === p);
+    // volumen del albarán: solo se pide si la volqueta es nueva; si ya hizo viajes se trae del anterior
+    { const ult = VIAJES.filter(x => x.placa === p && num(x.vol_albaran) > 0).sort((x, y) => (y.fecha + (y.hora_salida || '')).localeCompare(x.fecha + (x.hora_salida || '')))[0];
+      const kv = vo && num(vo.nominal) > 0 ? num(vo.nominal) : (ult ? num(ult.vol_albaran) : 0), cv = $('cVolAlb'), ci = $('vol_albaran');
+      if (kv > 0) { if (!ci.value || ci.dataset.auto === '1') { ci.value = kv; ci.dataset.auto = '1'; } cv.style.display = 'none'; }
+      else if (v && num(v.vol_albaran) > 0) cv.style.display = 'none';
+      else { if (ci.dataset.auto === '1') { ci.value = ''; ci.dataset.auto = ''; } cv.style.display = ''; } }
+    if (!vo) return;
+    // datos de la volqueta: salen solos del catálogo (no se le piden a quien registra)
+    if (!v || !$('empresa').value) $('empresa').value = vo.empresa || '';
+    if (!v || !$('tipo').value) $('tipo').value = vo.tipo || '';
+    if (!v || !$('capacidad').value) $('capacidad').value = vo.capacidad === undefined ? '' : vo.capacidad;
+    if (!v || !$('conductor').value) $('conductor').value = vo.conductor || '';
+
+    recalcCant();
+    if (!v) {
+      const u0 = VIAJES.filter(x => x.placa === p).sort((a, b) => (b.fecha + (b.hora_salida || '')).localeCompare(a.fecha + (a.hora_salida || '')))[0];
+      let b = $('sugUlt'); if (b) b.remove();
+      if (u0 && !(base && base.placa === p)) {
+        const lugar = (u0.mov === 'RECIBE' ? 'de ' + (u0.origen || '?') : 'a ' + (u0.destino || '?'));
+        b = h('div', { id: 'sugUlt', style: 'margin-top:10px;padding:10px;border:2px solid #1b6e3c;border-radius:10px;background:#eaf6ee;color:#12361f;font-weight:600' },
+          h('div', {}, 'Último viaje de esta placa (' + String(u0.fecha || '').split('-').reverse().join('/') + '): ' + (u0.material || '') + ' · ' + lugar),
+          h('button', { class: 'sec', style: 'margin-top:8px;width:100%', onclick: () => abrirForm(null, u0) }, '🔁 Usar estos datos (corrige lo que cambió)'));
+        $('c_placa').appendChild(b);
+      }
+    }
+    if (!v) { const u = VIAJES.filter(x => x.placa === p).sort((a, b) => (b.fecha + b.hora_salida).localeCompare(a.fecha + a.hora_salida))[0]; if (u) ['material', 'centro', 'destino'].forEach(k => { if (!$(k).value) { if (k === 'material') setMaterial(u[k] || ''); else if (k === 'destino') setDestino(u[k] || ''); else $(k).value = u[k] || ''; } }); }
+  };
+  $('uf').addEventListener('change', ajustarOrigen); ajustarOrigen();
+  pl.oninput = () => { alPlaca(); }; pl.onchange = pl.oninput;
+  ponerLista(pl, () => DATOS.volquetas.map(x => x.placa), 'Elige la placa', 'Escribir otra placa');
+  ponerLista($('maquina'), () => ['— Sin máquina —'].concat((DATOS.maquinas || []).map(m => m.n)), 'Máquina que cargó', 'Escribir otra máquina');
+  $('maquina').addEventListener('change', () => { if (/^—/.test($('maquina').value)) $('maquina').value = ''; });
+  ponerLista($('centro'), () => { const o = (DATOS.catalogos.CENTRO_COSTOS || []).slice(); recientes('centro').forEach(t => { if (!o.some(x => x.toUpperCase() === t.toUpperCase())) o.push(t); }); return o; }, 'Centro de costos', 'Escribir otro centro de costos');
+  if (!v && pl.value) { alPlaca(); }
+  if (v && num(v.vol_albaran) > 0) $('cVolAlb').style.display = 'none';
+}
+async function guardarViaje() {
+  const g = id => $(id).value.trim();
+  const placa = normPlaca(g('placa'));
+  const err = [], mal = [];
+  document.querySelectorAll('.malcampo').forEach(e => e.classList.remove('malcampo')); document.querySelectorAll('.malmsg').forEach(e => e.remove());
+  const M = (id, t) => { err.push(t); mal.push(id); };
+  if (!/^[A-Z0-9]{5,7}$/.test(placa)) M('placa', 'la placa');
+  const pct = num($('pct').value), cant = num($('cant').value);
+  if (g('peso') && !(num(g('peso')) >= 0)) M('peso', 'el peso');
+  const rec0 = $('mov').value === 'RECIBE', uf0 = $('uf').value;
+  if (uf0 === 'OTRO' && !g('eje')) M('eje', rec0 ? 'a dónde llega (escríbelo)' : 'de dónde sale (escríbelo)');
+  if (!uf0) M('c_uf', rec0 ? 'la UF a la que llega' : 'la UF de la que sale');
+  if (!g('destino')) M('destino', rec0 ? 'de dónde viene' : 'el destino');
+  if (!g('material')) M($('materialSel') && $('materialSel').value === '__otro' ? 'material' : 'materialSel', 'el material transportado (elígelo o escríbelo en «Otro»)');
+  if (!g('n_valera')) M('n_valera', 'el número del albarán');
+  if (!(num(g('vol_albaran')) > 0 && num(g('vol_albaran')) <= 60)) M('vol_albaran', 'el volumen que dice el albarán (m³)');
+  { const ya = editandoCod ? VIAJES.find(x => x.cod === editandoCod) : null;
+    if (!fotoReciboNueva.length && !(ya && ya.tiene_recibo)) M('cAlbaran', 'la foto del albarán'); }
+  if (err.length) {
+    mal.forEach((id, i) => { const el = $(id); if (!el) return; el.classList.add('malcampo'); el.addEventListener('input', () => el.classList.remove('malcampo'), { once: true }); el.addEventListener('change', () => el.classList.remove('malcampo'), { once: true }); const card = el.classList.contains('card'), w = card ? el : el.parentNode; if (w) w.appendChild(h('div', { class: 'malmsg' }, (card ? '' : '⬆ ') + 'Falta: ' + err[i])); });
+    const p = $(mal[0]); if (p) { p.scrollIntoView({ block: 'center' }); if (p.focus) p.focus(); }
+    return;
+  }
+  { // avisos antes de guardar (placa parecida / albarán repetido)
+    const par = (x, y) => { if (x.length !== y.length || x === y) return false; const d = []; for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) d.push(i); return d.length === 1 || (d.length === 2 && d[1] === d[0] + 1 && x[d[0]] === y[d[1]] && x[d[1]] === y[d[0]]); };
+    const conocida = DATOS.volquetas.some(x => normPlaca(x.placa) === placa);
+    if (!conocida) {
+      const sim = DATOS.volquetas.map(x => normPlaca(x.placa)).filter(x => par(placa, x));
+      if (sim.length && !confirm('⚠️ La placa ' + placa + ' NO está registrada y se parece a ' + sim.slice(0, 3).join(', ') + '.\n\n¿Está bien escrita? Aceptar = guardar así. Cancelar = corregir.')) { $('placa').focus(); return; }
+    }
+    const normA = x => { let t = String(x || '').toUpperCase().replace(/\s+/g, ''); if (/^\d+$/.test(t)) t = t.replace(/^0+(?=\d)/, ''); return t; };
+    const nv = normA(g('n_valera'));
+    const movN = $('mov').value === 'RECIBE' ? 'RECIBE' : 'ENTREGA'; // un albarán que se RECIBE y otro que se ENTREGA son documentos distintos: no es repetido
+    const rep = VIAJES.find(x => x.cod !== editandoCod && normA(x.n_valera) === nv && (x.valera_de || '') === ($('valera_de').value || '') && (x.mov === 'RECIBE' ? 'RECIBE' : 'ENTREGA') === movN);
+    if (rep) { alert('🚫 El albarán N° ' + g('n_valera').toUpperCase() + ' ya fue registrado (' + rep.placa + ', ' + rep.fecha + ').\n\nNo se puede registrar dos veces. Revisa el número del albarán.'); $('n_valera').focus(); return; }
+  }
+  const rec = $('mov').value === 'RECIBE';
+  const antes = editandoCod ? VIAJES.find(x => x.cod === editandoCod) : null;
+  const cod = antes ? antes.cod : nuevoCod();
+  const v = Object.assign({}, antes || {}, {
+    cod: cod, bloqueado: false, consec: (antes && !antes.bloqueado) ? consecDe(antes) : siguienteConsec($('fecha_vale').value || hoy(), user.nombre), llave: user.llave, usuario: user.nombre, fecha: antes ? antes.fecha : ($('fecha_vale').value || hoy()), fecha_reporte: antes ? (antes.fecha_reporte || antes.fecha) : ($('fecha_vale').value || hoy()), registrado: antes ? (antes.registrado || antes.fecha) : hoy(), turno: $('turno').value, n_valera: g('n_valera'), valera_de: g('n_valera') ? $('valera_de').value : '',
+    placa: placa, empresa: g('empresa'), tipo: g('tipo'), capacidad: g('capacidad'), vol_albaran: g('vol_albaran'), conductor: g('conductor'), material: g('material'), centro: g('centro'), maquina: g('maquina'), origen: rec ? g('destino') : origenFinal(), destino: rec ? origenFinal() : g('destino'), mov: rec ? 'RECIBE' : 'ENTREGA',
+    lat: '', lon: '', prec: '',
+    uf: $('uf').value, pct: pct > 0 ? pct : '', cant: cant > 0 ? cant : '', peso: g('peso'), hora_salida: g('hora_salida'), hora_llegada: g('hora_llegada'), obs: g('obs'),
+    tiene_carga: !!(antes && antes.tiene_carga) || fotoCargaNueva.length > 0, tiene_recibo: !!(antes && antes.tiene_recibo) || fotoReciboNueva.length > 0, estado: (fotoReciboNueva.length > 0) ? 'CON FOTO' : (antes ? antes.estado : 'SIN FOTO'), nuevo: antes ? !!antes.nuevo : true, alertas: antes ? antes.alertas : ''
+  });
+  const i = VIAJES.findIndex(x => x.cod === cod); if (i >= 0) VIAJES[i] = v; else VIAJES.push(v);
+  // catalogo local: que aparezcan ya los valores nuevos
+  if (!DATOS.volquetas.some(x => x.placa === placa)) DATOS.volquetas.push({ placa: placa, nominal: num(v.vol_albaran) || '', empresa: v.empresa, tipo: v.tipo, capacidad: v.capacidad, conductor: v.conductor });
+  if (v.maquina) { const nm = String(v.maquina).trim().toUpperCase(); DATOS.maquinas = DATOS.maquinas || []; if (!DATOS.maquinas.some(m => String(m.n).toUpperCase() === nm || String(m.tipo).toUpperCase() === nm)) DATOS.maquinas.push({ movil: '', tipo: nm, n: nm, pv: true }); }
+  [['MATERIAL', v.material], ['DESTINO', contra(v)], ['CENTRO_COSTOS', v.centro]].forEach(p => { if (p[1] && !DATOS.catalogos[p[0]].some(x => x.toUpperCase() === p[1].toUpperCase())) DATOS.catalogos[p[0]].push(p[1]); });
+  const previo = COLA.find(o => o.t === 'g' && o.cod === cod);
+  if (fotoCargaNueva.length) { const ya = previo && previo.fotoNueva ? asArr(await kv.get('f_' + cod + '_c')) : []; await kv.set('f_' + cod + '_c', ya.concat(fotoCargaNueva).slice(0, 10)); }
+  const op = { id: Date.now() + Math.random(), t: 'g', llave: user.llave, cod: cod, viaje: v, ed: hoy(), fotoNueva: fotoCargaNueva.length > 0 || !!(previo && previo.fotoNueva) };
+  COLA = COLA.filter(o => !(o.t === 'g' && o.cod === cod)); COLA.push(op);
+  if (fotoReciboNueva.length) {
+    const pr = COLA.some(o => o.t === 'r' && o.cod === cod); const yaR = pr ? asArr(await kv.get('f_' + cod + '_r')) : [];
+    await kv.set('f_' + cod + '_r', yaR.concat(fotoReciboNueva).slice(0, 10)); v.recibo_local = true;
+    COLA = COLA.filter(o => !(o.t === 'r' && o.cod === cod)); COLA.push({ id: Date.now() + Math.random(), t: 'r', llave: user.llave, cod: cod });
+  }
+  await guardarViajes(); await guardarCola(); await guardarDatos();
+  fotoCargaNueva = []; fotoReciboNueva = []; editandoCod = null;
+  mostrarListo(v); sincronizar();
+}
+function mostrarListo(v) {
+  const L = $('listo'); L.textContent = '';
+  L.appendChild(h('div', { class: 'card', style: 'text-align:center' }, h('p', { class: 'hecho' }, '✅'), h('h2', {}, '¡Viaje guardado!'), h('p', { style: 'font-size:22px;font-weight:800;background:#fff3cd;border:2px solid #12202b;border-radius:8px;padding:8px;margin:6px 0' }, '✍️ Escribe el N° ' + consecDe(v) + ' en el albarán'),
+    h('p', {}, v.placa + ' · ' + v.material + ' · ' + r2(volV(v)) + ' m³'), h('p', { id: 'estadoEnvio' }, 'Guardado en el teléfono.')));
+  const bs = h('div', { class: 'gr' });
+  bs.appendChild(h('button', { class: 'verde', onclick: () => compartirVale(v) }, '📄 Ver o enviar el vale'));
+  if (puedeRecibo(v)) { bs.appendChild(h('p', { class: 'sub', style: 'margin:8px 0 0' }, 'Cuando llegue al destino, sube la foto del recibo sellado:')); const fr = h('div', { class: 'bs' }); fr.appendChild(selectorFotos({ camara: '📷 Foto del recibo', galeria: '🖼 Desde galería', alAgregar: f => fotoRecibo(v, f, true).then(() => mostrarListo(v)) })); bs.appendChild(fr); }
+  bs.appendChild(h('button', { class: 'sec', onclick: () => abrirForm(null, v) }, '🔁 Otro viaje igual a este'));
+  bs.appendChild(h('button', { class: 'sec', onclick: () => abrirForm(null) }, '➕ Otro viaje nuevo'));
+  bs.appendChild(h('button', { class: 'sec', style: 'font-size:20px;padding:14px;background:#12202b;color:#fff;border:0;box-shadow:0 2px 6px rgba(0,0,0,.35)', onclick: abrirInicio }, '🏠 VOLVER AL INICIO'));
+  L.appendChild(bs);
+  pantalla('listo');
+}
+async function eliminar(v) {
+  if (!confirm('¿Borrar este viaje (' + v.placa + ')? No se puede deshacer.')) return;
+  COLA = COLA.filter(o => o.cod !== v.cod);
+  if (!v.nuevo) COLA.push({ id: Date.now() + Math.random(), t: 'e', llave: user.llave, cod: v.cod });
+  VIAJES = VIAJES.filter(x => x.cod !== v.cod);
+  await kv.del('f_' + v.cod + '_c'); await kv.del('f_' + v.cod + '_r');
+  await guardarViajes(); await guardarCola();
+  volver(); sincronizar();
+}
+
+/* ---------- PDF: vale y planilla ---------- */
+let LOGO = null;
+async function cargarLogo() {
+  if (LOGO) return LOGO;
+  try {
+    const b = await (await fetch('logo.png')).blob();
+    const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b); });
+    const dim = await new Promise(res => { const i = new Image(); i.onload = () => res({ w: i.naturalWidth, h: i.naturalHeight }); i.onerror = () => res({ w: 420, h: 326 }); i.src = data; });
+    LOGO = { data: data, w: dim.w, h: dim.h };
+  } catch (e) { LOGO = null; }
+  return LOGO;
+}
+function bajar(blob, nombre) {
+  const u = URL.createObjectURL(blob); const a = h('a', { href: u, download: nombre }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
+async function entregarPdf(doc, nombre, titulo, directo) {
+  const blob = doc.output('blob');
+  if (directo) { bajar(blob, nombre); return; }
+  const file = new File([blob], nombre, { type: 'application/pdf' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: titulo }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  bajar(blob, nombre);
+}
+async function compartirVale(v) {
+  try { const doc = PDT.generarVale(v, { nombre: user.nombre, consec: consecDe(v) }, window.jspdf.jsPDF, await cargarLogo()); await entregarPdf(doc, 'Vale_' + v.placa + '_N' + consecDe(v) + '.pdf', 'Vale N° ' + consecDe(v) + ' · ' + v.placa); }
+  catch (e) { console.error(e); aviso('No se pudo crear el PDF del vale.', 'err'); }
+}
+async function planilla(f) {
+  const vs = VIAJES.filter(v => repDe(v) === f && cuenta(v));
+  if (!vs.length) { aviso('Ese día no tiene viajes.', 'err'); return; }
+  aviso('Generando planilla…');
+  try {
+    const doc = PDT.generarPlanilla(f, vs, { nombre: user.nombre }, window.jspdf.jsPDF, await cargarLogo());
+    const nombre = 'Planilla_viajes_' + user.llave + '_' + f + '.pdf';
+    const msg = ''; // la planilla ya no se guarda en el servidor: se genera siempre con los datos actuales
+    aviso('Planilla lista.' + msg, 'ok');
+    await entregarPdf(doc, nombre, 'Planilla de viajes ' + fmtF(f), true);
+  } catch (e) { console.error(e); aviso('No se pudo crear la planilla.', 'err'); }
+}
+
+/* ---------- sincronizacion ---------- */
+async function renombrar(op, nuevo) {
+  const viejo = op.cod;
+  for (const s of ['c', 'r']) { const d = await kv.get('f_' + viejo + '_' + s); if (d) { await kv.set('f_' + nuevo + '_' + s, d); await kv.del('f_' + viejo + '_' + s); } }
+  COLA.forEach(o => { if (o.cod === viejo) { o.cod = nuevo; if (o.viaje) o.viaje.cod = nuevo; } });
+  VIAJES.forEach(v => { if (v.cod === viejo) v.cod = nuevo; });
+  await guardarViajes(); await guardarCola();
+}
+async function sincronizar() {
+  if (sincronizando) { otraVez = true; return; }
+  // los viajes que la oficina rechazó por albarán repetido se reenvían SOLOS una vez (sin que el usuario toque cada uno); si siguen repetidos, quedan con su botón Reenviar
+  let reint = false; COLA.forEach(o => { if (o.error && !o.auto && /ya fue registrado|dos veces/i.test(o.error)) { o.auto = true; delete o.error; reint = true; const vb = VIAJES.find(x => x.cod === o.cod); if (vb && vb.bloqueado) { vb.consec = siguienteConsec(repDe(vb), vb.usuario); vb.bloqueado = false; if (o.viaje) o.viaje.consec = vb.consec; } } });
+  COLA.forEach(o => { if (o.t === 'r' && o.error && !o.auto && /no encontrado/i.test(o.error)) { o.auto = true; delete o.error; reint = true; } });
+  if (reint) { await guardarCola(); await guardarViajes(); }
+  if (navigator.onLine) for (const o of COLA.filter(o => o.t === 'g' && o.error && !o.fotoBloq && /ya fue registrado|dos veces/i.test(o.error))) await subirBloq(o);
+  if (!COLA.some(o => !o.error) || !navigator.onLine) return;
+  sincronizando = true;
+  try {
+    for (const op of COLA.slice()) {
+      if (op.error || !COLA.includes(op)) continue;
+      let r;
+      if (op.t === 'g') {
+        const viaje = Object.assign({}, op.viaje, { ed: op.ed });
+        if (op.fotoNueva) viaje.foto_carga = asArr(await kv.get('f_' + op.cod + '_c'));
+        delete viaje.nuevo; delete viaje.llave;
+        r = await api({ accion: 'tr_guardar', llave: op.llave, viaje: viaje });
+        if (!r.ok && r.codigo === 'DUP') { await renombrar(op, nuevoCod()); continue; }
+        if (!r.ok && r.codigo === 'DESCARTADO') { await quitarDescartado(op.cod); aviso('ℹ️ ' + r.mensaje, ''); continue; }
+        if (!r.ok && r.codigo === 'ALB_DUP') { const vb = VIAJES.find(x => x.cod === op.cod); if (vb) { vb.bloqueado = true; await guardarViajes(); } await subirBloq(op); }
+      } else if (op.t === 'r') {
+        const gp = COLA.find(o => o.t === 'g' && o.cod === op.cod); if (gp) { if (!gp.error) otraVez = true; continue; } // la foto del recibo espera a que el viaje quede guardado
+        const foto = await kv.get('f_' + op.cod + '_r');
+        if (!asArr(foto).length) { COLA = COLA.filter(o => o !== op); await guardarCola(); continue; }
+        r = await api({ accion: 'tr_recibo', llave: op.llave, cod: op.cod, foto: foto });
+      } else r = await api({ accion: 'tr_eliminar', llave: op.llave, cod: op.cod });
+      if (!r.ok) { op.error = r.mensaje || 'La oficina no aceptó el cambio'; await guardarCola(); continue; }
+      const vigente = COLA.find(o => o.t === op.t && o.cod === op.cod);
+      if (vigente && vigente.id === op.id) COLA = COLA.filter(o => o !== op);
+      const v = VIAJES.find(x => x.cod === op.cod);
+      if (op.t === 'g' && v && vigente && vigente.id === op.id) { v.nuevo = false; v.bloqueado = false; v.tiene_carga = !!r.tiene_carga || v.tiene_carga; v.alertas = (r.alertas || []).join('; '); if (op.fotoNueva) await kv.del('f_' + op.cod + '_c'); }
+      if (op.t === 'r') await kv.del('f_' + op.cod + '_r');
+      await guardarViajes(); await guardarCola();
+    }
+  } catch (e) {}
+  finally {
+    sincronizando = false;
+    if (user) { if (!$('inicio').hidden) pintarInicio(); else if (!$('dia').hidden && diaActual) abrirDia(diaActual); }
+    if (otraVez) { otraVez = false; setTimeout(sincronizar, 300); } else refrescar(true);
+  }
+}
+
+/* ---------- arranque ---------- */
+async function estadoRed() {
+  let n = 0; try { const c = (await kv.get('cola')) || []; n = c.filter(o => !user || o.llave === user.llave).length; } catch (x) {}
+  const r = $('red'); r.textContent = navigator.onLine ? 'Con señal' : 'Sin señal';
+  if (n) { const b = document.createElement('div'); b.className = 'pen'; b.textContent = '⏳ ' + n + (n === 1 ? ' pendiente de enviar' : ' pendientes de enviar'); r.appendChild(b); }
+}
+setInterval(estadoRed, 3000);
+$('btnIngresar').onclick = ingresar;
+$('llave').onkeydown = e => { if (e.key === 'Enter') ingresar(); };
+window.addEventListener('online', () => { estadoRed(); sincronizar(); refrescar(true); });
+window.addEventListener('offline', estadoRed);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && user && !$('inicio').hidden) { pintarInicio(); refrescar(); } });
+estadoRed();
+if ('serviceWorker' in navigator) { const hab = !!navigator.serviceWorker.controller; let rec = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hab || rec) return; rec = true; /* versión nueva: no se recarga sola mientras se usa; aviso para actualizar con un toque */ if (!document.getElementById('nuevaVer')) { const d = document.createElement('button'); d.id = 'nuevaVer'; d.textContent = '🔄 Hay una versión nueva de Transportes · toca aquí para actualizar'; d.style.cssText = 'position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:99999;background:#0a7a32;color:#fff;border:0;border-radius:24px;padding:12px 20px;font-weight:800;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;width:max-content;max-width:92vw'; d.onclick = () => location.reload(); document.body.appendChild(d); } }); navigator.serviceWorker.register('sw.js').then(reg => { const buscar = () => { try { reg.update(); } catch (e) {} }; setInterval(buscar, 900000); document.addEventListener('visibilitychange', () => { if (!document.hidden) buscar(); }); window.addEventListener('focus', buscar); buscar(); }).catch(() => {}); }
+(async () => {
+  try { user = await kv.get('user'); } catch (e) { user = null; }
+  if (user) { await cargarLocal(); abrirInicio(); sincronizar(); } else pantalla('login');
+})();
+</script>
+</body>
+</html>

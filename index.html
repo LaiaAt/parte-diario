@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a7f2e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Parte diario">
+<link rel="icon" href="icon-192.png">
+<title>Parte diario de obra</title>
+<style>
+:root{--ink:#14202b;--hv:#0a7f2e;--navy:#1f2d3d;--paper:#eef0f2;--line:#c9d0d6;--ok:#1f7a3d;--err:#b3261e;--mut:#51606d}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--paper);color:var(--ink);font-size:17px;padding-bottom:84px}
+.ib{width:38px;height:38px;min-height:0;min-width:0;padding:0;margin:0;border-radius:10px;border:0;background:rgba(0,0,0,.28);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;box-shadow:none}.ib:active{background:rgba(0,0,0,.5)}.ib svg{width:20px;height:20px}.ib[hidden]{display:none}
+header{background:var(--hv);color:#fff;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:4px solid var(--navy)}
+header .logo{height:38px;width:auto;background:#fff;border-radius:6px;padding:2px 4px}
+header h1{font-size:18px;margin:0;flex:1}
+input.lista{background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><path d='M3 5l5 6 5-6z' fill='%23555'/></svg>") no-repeat right 12px center;padding-right:36px;cursor:pointer}
+#red{font-size:13px;font-weight:700;text-align:right;line-height:1.3}#red .pen{display:inline-block;margin-top:3px;background:#f59e0b;color:#1f2937;border-radius:10px;padding:2px 9px}
+.marca{display:block;max-width:240px;width:70%;margin:4px auto 10px}
+main{max-width:640px;margin:auto;padding:14px}
+h2{font-size:20px;margin:6px 0 4px}
+.guia{margin:0 0 12px;color:var(--mut);font-size:15px}
+.card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1;min-width:120px}
+label{font-size:14px;color:var(--mut);display:block;margin-bottom:3px}
+input,select{width:100%;padding:12px;font-size:17px;border:1px solid #8794a0;border-radius:6px;background:#fff;color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--hv);outline-offset:1px}
+button{padding:14px 16px;font-size:17px;font-weight:700;border:0;border-radius:6px;background:var(--ink);color:#fff;width:100%}
+button.sec{background:#fff;color:#12202b;border:2px solid #12202b}
+button.link{background:none;color:var(--ink);text-decoration:underline;width:auto;padding:4px;font-weight:400;font-size:15px}
+.chk{display:flex;align-items:center;gap:10px;font-size:18px;color:var(--ink);margin:0;font-weight:700}
+.chk input{width:28px;height:28px}
+.aviso{padding:10px 12px;border-radius:6px;margin:0 0 12px;font-size:16px;border:1px solid var(--line);background:#fff}
+.aviso.ok{border-color:var(--ok);color:var(--ok)}.aviso.err{border-color:var(--err);color:var(--err)}
+.off{opacity:.5}
+#cargando{position:fixed;inset:0;z-index:9999;background:rgba(18,32,43,.55);display:flex;align-items:center;justify-content:center;padding:24px}
+#cargando[hidden]{display:none}
+#envio{position:fixed;inset:0;z-index:10000;background:rgba(18,32,43,.7);display:flex;align-items:center;justify-content:center;padding:24px}
+#envio[hidden]{display:none}
+.row[hidden]{display:none}
+#envio .caja{background:#fff;border-radius:14px;padding:22px 22px 20px;text-align:center;width:100%;max-width:340px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#envio .caja b{display:block;font-size:20px;margin-top:12px;color:#12202b}
+#envio .barra{height:18px;background:#e2e8ee;border-radius:9px;overflow:hidden;margin:14px 0 6px}
+#envio .barra i{display:block;height:100%;width:0;background:#0a7f2e;border-radius:9px;transition:width .35s ease}
+#envPct{font-size:22px;font-weight:800;color:#0a7f2e}
+#envio small{display:block;color:#5b6b78;margin-top:4px;font-size:15px}
+#envio strong{display:block;margin-top:12px;padding:10px;border-radius:8px;background:#fff4d6;color:#7a4b00;font-size:15px}
+#cargando .caja{background:#fff;border-radius:12px;padding:22px 26px;text-align:center;max-width:320px;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+#cargando .caja b{display:block;font-size:19px;margin-top:12px;color:#12202b}
+#cargando .caja small{display:block;color:#5b6b78;margin-top:4px;font-size:14px}
+.rueda{width:46px;height:46px;margin:0 auto;border:5px solid #d6dde3;border-top-color:#12202b;border-radius:50%;animation:giro .8s linear infinite}
+@keyframes giro{to{transform:rotate(360deg)}}
+#bgpill{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9000;background:#12202b;color:#fff;border-radius:20px;padding:8px 16px;font-size:14px;display:flex;align-items:center;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+#bgpill[hidden]{display:none}
+#bgpill .rueda{width:16px;height:16px;border-width:3px;margin:0;border-color:#ffffff55;border-top-color:#fff}
+@media (prefers-reduced-motion:reduce){.rueda{animation-duration:2s}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{width:auto;min-width:64px;padding:10px 12px;background:#fff;color:var(--ink);border:2px solid var(--ink);font-weight:600}
+.chip.on{background:var(--ink);color:#fff}
+.total{margin-top:10px;font-size:19px;font-weight:700}
+.n{display:inline-block;background:var(--hv);color:#fff;border-radius:50%;width:30px;height:30px;line-height:30px;text-align:center;font-weight:800;margin-right:6px}
+.fotos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fotos img{width:100%;border-radius:4px;display:block}
+.prob{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:6px 0;color:var(--err);font-size:16px}
+.prob button{width:auto;padding:8px 12px;font-size:15px}
+small{color:var(--mut)}
+#barra{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:10px}
+#barra button{flex:1}
+.err-c input,.err-c select{border:3px solid var(--err);background:#fdecea}
+.err-c label{color:var(--err);font-weight:700}
+.err-c .chip{border-color:var(--err)}
+.card.err-c{border:3px solid var(--err);background:#fdecea}
+.msgerr{color:var(--err);font-weight:700;display:block;margin-top:3px}
+.req{color:var(--err)}
+.li{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+.li b{display:block}
+.tag{font-size:12px;color:#fff;background:var(--mut);border-radius:4px;padding:2px 6px;margin-left:6px}
+.tag.hoy{background:var(--ok)}.tag.pend{background:#b36b00}
+.li button{width:auto;padding:10px 7px;font-size:14px}
+[hidden]{display:none!important}
+.card.nuevo{outline:3px solid #0a7f2e;outline-offset:2px}
+button.env{background:#f59e0b;color:#1b1b1b;border:2px solid #b45309;font-weight:800}button.env:disabled{opacity:.6}
+</style>
+</head>
+<body>
+<header><img class="logo" src="logo_ccsn.png" alt="Consorcio Constructor Sabana Norte"><h1>Parte diario de obra</h1><span style="display:flex;align-items:center;gap:8px"><span id="red"></span><button type="button" id="recargar" class="ib" title="Recargar" aria-label="Recargar" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button type="button" id="salirTop" class="ib" hidden title="Cerrar sesión" aria-label="Cerrar sesión" onclick="salir()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></span></header>
+<div id="envio" hidden role="alert" aria-live="assertive"><div class="caja"><div class="rueda"></div><b>Enviando tu parte a la oficina</b><div class="barra"><i id="envBar"></i></div><div id="envPct">0%</div><small id="envTxt">Preparando…</small><strong>⚠ No cierres la aplicación ni apagues la pantalla hasta que termine.</strong></div></div>
+<div id="cargando" hidden role="alert" aria-live="assertive"><div class="caja"><div class="rueda"></div><b id="cargTxt">Cargando datos…</b><small>Espera un momento</small></div></div>
+<div id="bgpill" hidden role="status"><span class="rueda"></span><span>Actualizando datos…</span></div>
+<main>
+  <div id="aviso" class="aviso" hidden></div>
+
+  <section id="login" class="card">
+    <img class="marca" src="logo.png" alt="Consorcio Constructor Sabana Norte">
+    <label for="llave">Escribe tu llave</label>
+    <input id="llave" type="text" autocapitalize="characters" autocomplete="off">
+    <div class="row"><button id="btnIngresar">Entrar</button></div>
+    <p><small>La primera vez necesitas señal. Después funciona sin internet.</small></p>
+  </section>
+
+  <section id="app" hidden>
+    <div class="card"><b id="saludo"></b> · <span id="fecha"></span><br><small id="info"></small><div id="avisoFecha"></div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button id="btnBib" style="flex:1;background:#12202b;color:#fff;border:0;font-size:16px;font-weight:800;padding:12px;box-shadow:0 2px 6px rgba(0,0,0,.35)">← VOLVER</button>
+        <button id="btnSalir" style="flex:1;background:#fff;color:#b00020;border:3px solid #b00020;font-size:16px;font-weight:800;padding:10px">🚪 CERRAR SESIÓN</button>
+      </div></div>
+    <div id="progreso" class="guia"></div>
+    <div id="contenido"></div>
+  </section>
+
+  <section id="biblio" hidden></section>
+  <section id="listo" hidden></section>
+</main>
+<nav id="barra" hidden><button class="sec" id="atras">Atrás</button><button class="sec" id="btnMenu" hidden>☰ Secciones</button><button id="sig">Siguiente</button></nav>
+<datalist id="dl-act"></datalist>
+
+
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="vendor/jspdf.plugin.autotable.min.js"></script>
+<script src="comun.js"></script>
+<script src="pdf.js"></script>
+<script>
+function jpg1MB(cv, q) { var d = cv.toDataURL('image/jpeg', q); while (d.length > 1250000 && q > 0.35) { q -= 0.1; d = cv.toDataURL('image/jpeg', q); } if (d.length > 1250000) { var c2 = document.createElement('canvas'); c2.width = Math.round(cv.width * 0.7); c2.height = Math.round(cv.height * 0.7); c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height); return jpg1MB(c2, 0.6); } return d; } // toda foto queda < 1 MB
+'use strict';
+const API = 'https://script.google.com/macros/s/AKfycbz6LjPHWbh_vLcYhwSvYFp8tMN737nX-hJUPiX6vOvLb_3tEAyH9zeCC_4pqNSPRz9O1w/exec';
+const MAXACT = 6, MAXFOTOS = 15;
+const PASOS = ['Datos del día', 'Actividades', 'Personal', 'Máquinas', 'Materiales', 'Fotos', 'Pedir para mañana', 'Revisar y guardar'];
+const $ = id => document.getElementById(id);
+const hoy = () => new Date().toLocaleDateString('sv-SE');
+// Fecha del parte vs fecha en que se creó: siempre se muestran las dos y se avisa si no coinciden
+function creadoMs(c) { if (typeof c === 'number') return c; if (typeof c === 'string' && c) { const t = new Date(c.replace(' ', 'T')).getTime(); return isNaN(t) ? 0 : t; } return 0; }
+const ymdDe = ms => new Date(ms).toLocaleDateString('sv-SE');
+function txtCreado(c) { const ms = creadoMs(c); return ms ? PD.fechaLarga(ymdDe(ms)) + ' · ' + new Date(ms).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', hour12: true }) : ''; }
+function difDias(fechaParte, c) { const ms = creadoMs(c); return ms ? Math.round((new Date(ymdDe(ms) + 'T12:00:00') - new Date(fechaParte + 'T12:00:00')) / 86400000) : 0; }
+function bloqueFechas(fecha, c) {
+  const d = difDias(fecha, c), cr = txtCreado(c);
+  return h('div', { style: 'margin:6px 0' },
+    h('div', {}, '📅 Fecha del parte: ', h('b', {}, PD.fechaLarga(fecha))),
+    cr ? h('div', {}, '🕒 Creado: ', h('b', {}, cr)) : null);
+}
+// Fechas permitidas: hoy y los 2 días anteriores; el lunes, 3 (viernes, sábado, domingo y lunes)
+let ABIERTAS = []; try { ABIERTAS = JSON.parse(localStorage.getItem('pd_abiertas') || '[]'); } catch (e) {}
+// Días vencidos que el administrador autorizó a ESTE usuario; valen solo el día en que se autorizaron (a.d)
+let AUTORIZADAS = []; try { AUTORIZADAS = JSON.parse(localStorage.getItem('pd_autorizadas') || '[]'); } catch (e) {}
+const guardarAut = x => { AUTORIZADAS = Array.isArray(x) ? x : []; try { localStorage.setItem('pd_autorizadas', JSON.stringify(AUTORIZADAS)); } catch (e) {} };
+const esAutorizada = f => AUTORIZADAS.some(a => a && a.f === f && a.d === new Date().toLocaleDateString('sv-SE'));
+const fechasPermitidas = () => {
+  const d = new Date(); d.setHours(12, 0, 0, 0);
+  const atras = d.getDay() === 1 ? 3 : 2, L = [d.toLocaleDateString('sv-SE')];
+  for (let i = 0; i < atras; i++) { d.setDate(d.getDate() - 1); L.push(d.toLocaleDateString('sv-SE')); }
+  // fechas que el administrador dejó abiertas (partes cargados de papel), vigentes hasta 5 días después
+  AUTORIZADAS.forEach(a => { if (a && a.d === L[0] && L.indexOf(a.f) < 0) L.push(a.f); });
+  const hoyS = L[0]; ABIERTAS.forEach(f => { const lim = new Date(f + 'T12:00:00'); lim.setDate(lim.getDate() + 5); if (L.indexOf(f) < 0 && hoyS >= f && hoyS <= lim.toLocaleDateString('sv-SE')) L.push(f); });
+  return L;
+};
+const fechaOk = f => fechasPermitidas().indexOf(f) >= 0;
+const uid = () => 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in (props || {})) {
+    const v = props[k];
+    if (k === 'class') e.className = v;
+    else if (k.slice(0, 2) === 'on') e[k] = v;
+    else if (k === 'value') e.value = v;
+    else if (k === 'checked') e.checked = !!v;
+    else if (v !== false && v !== null && v !== undefined) e.setAttribute(k, v);
+  }
+  kids.flat().forEach(c => {
+    if (c === null || c === undefined || c === false) return;
+    e.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+  });
+  return e;
+}
+
+/* ---------- almacenamiento en el teléfono ---------- */
+const kv = (() => {
+  let dbp;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('parte-diario', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+  const tx = async (modo, fn) => {
+    const db = await open();
+    return new Promise((res, rej) => {
+      const t = db.transaction('kv', modo);
+      const rq = fn(t.objectStore('kv'));
+      t.oncomplete = () => res(rq && rq.result);
+      t.onerror = () => rej(t.error);
+    });
+  };
+  // la llave se guarda tambien en localStorage (respaldo) para que no se pierda
+  const LS = 'pd_user';
+  const lsGet = () => { try { return JSON.parse(localStorage.getItem(LS)); } catch (e) { return null; } };
+  const lsSet = v => { try { if (v == null) localStorage.removeItem(LS); else localStorage.setItem(LS, JSON.stringify(v)); } catch (e) {} };
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  return {
+    get: async k => { let v; try { v = await tx('readonly', s => s.get(k)); } catch (e) { if (k !== 'user') throw e; } if (k === 'user' && !v) { v = lsGet(); if (v) { try { await tx('readwrite', s => s.put(v, k)); } catch (e) {} } } return v; },
+    set: async (k, v) => { if (k === 'user') lsSet(v); return tx('readwrite', s => s.put(v, k)); },
+    del: async k => { if (k === 'user') lsSet(null); return tx('readwrite', s => s.delete(k)); }
+  };
+})();
+
+/* ---------- estado ---------- */
+let RF = {}, frenteCargado = null, pasoMostrado = -1, foco = false;
+let user = null, P = null, paso = 0, sugerencias = [], ultimoPdf = null, tBorr = null;
+
+const idP = (f, l, n) => f + '_' + l + ((n || 1) > 1 ? '_n' + n : '');
+const nuevoParte = () => ({ n: 1, rev: 0, fecha: hoy(), encabezado: { localizacion: '', pk: '', jornada: 'DIA' }, clima_sel: null, clima: [], actividades: [],
+  personal: [], maquinas: [], materiales: [], fotos: [], solicitudes: [] });
+const ultimoCC = () => { const t = [].concat(P.personal, P.maquinas, P.materiales); for (let i = t.length - 1; i >= 0; i--) if (t[i].c_costo) return t[i].c_costo; return ''; };
+const nuevaActividad = () => ({ n: P.actividades.length + 1, descripcion: '', unidad: '', d1: '', d2: '', d3: '', descuentos: '0', factor: '1', obs: '' });
+let ULT = { ref: null, per: null, maq: null };
+const ultimoHorario = (lista, k) => {
+  if (ULT.ref === P && ULT[k]) return ULT[k];
+  const u = (Array.isArray(lista) ? lista : []).filter(x => x && x.inicio && x.fin).pop();
+  return u ? { inicio: u.inicio, fin: u.fin } : { inicio: '07:00', fin: '17:00' };
+};
+const nuevaPersona = () => { const hh = ultimoHorario(P && P.personal, 'per'); return { c_costo: ultimoCC(), nombre: '', cargo: '', inicio: hh.inicio, fin: hh.fin, estado: 'PRESENTE', acts: [] }; };
+const nuevaMaquina = () => { const hh = ultimoHorario(P && P.maquinas, 'maq'); return { c_costo: ultimoCC(), nombre: '', recibo: '', inicio: hh.inicio, fin: hh.fin, estado: 'OPERANDO', obs: '', acts: [] }; };
+const nuevoMaterial = () => ({ c_costo: ultimoCC(), nombre: '', procedencia: 'Almacén', albaran: '', cantidad: '', unidad: 'M3', ubicacion: '', acts: [], fotos_ids: [], estado: 'USADO' });
+const nuevaSolicitud = () => ({ tipo: 'Combustible', detalle: '', cantidad: '', unidad: '', cuando: 'MANANA', fecha: '', obs: '' });
+let verErr = false, ERR = new WeakMap(), ultId = null;
+
+// Convierte lo que viene del servidor o del teléfono en un parte completo. reiniciar = día nuevo con la cuadrilla de ayer.
+function base(p, reiniciar, fx) {
+  fx = fx || hoy();
+  const o = nuevoParte();
+  if (!p) return o;
+  o.fecha = reiniciar ? fx : (p.fecha || fx);
+  o.n = reiniciar ? 1 : (p.n || 1);
+  o.rev = reiniciar ? 0 : (p.rev || 0);
+  o.encabezado = { localizacion: (p.encabezado || {}).localizacion || '', pk: PD.pkDigitos((p.encabezado || {}).pk), jornada: (p.encabezado || {}).jornada === 'NOCHE' ? 'NOCHE' : 'DIA' };
+  const L = x => Array.isArray(x) ? x : [];
+  const mismoDia = (p.fecha || '') === fx;
+  if (reiniciar) {
+    // informe nuevo: se conserva TODO lo del anterior (editable y eliminable); solo las fotos no se copian
+    o.actividades = JSON.parse(JSON.stringify(L(p.actividades)));
+    o.solicitudes = L(p.solicitudes).map(q => Object.assign({ cuando: 'MANANA', fecha: '' }, q));
+    if (mismoDia) { o.clima_sel = p.clima_sel || null; o.clima = JSON.parse(JSON.stringify(L(p.clima))); }
+  } else {
+    o.clima_sel = p.clima_sel || null; o.clima = L(p.clima); o.actividades = L(p.actividades);
+    o.fotos = L(p.fotos).map(f => Object.assign({}, f, { acts: L(f.acts) })); o.solicitudes = L(p.solicitudes).map(q => Object.assign({ cuando: 'MANANA', fecha: '' }, q));
+  }
+  o.personal = L(p.personal).map(x => ({ c_costo: x.c_costo || '', nombre: x.nombre || '', cargo: x.cargo || '', inicio: x.inicio || '07:00', fin: x.fin || '16:00',
+    estado: x.estado || 'PRESENTE', acts: L(x.acts).slice() }));
+  o.maquinas = L(p.maquinas).map(x => ({ c_costo: x.c_costo || '', nombre: x.nombre || '', recibo: x.recibo || '', inicio: x.inicio || '07:00', fin: x.fin || '16:00',
+    estado: x.estado || 'OPERANDO', obs: x.obs || '', acts: L(x.acts).slice() }));
+  o.materiales = L(p.materiales).map(x => ({ c_costo: x.c_costo || '', nombre: x.nombre || '', procedencia: x.procedencia || 'Almacén', albaran: x.albaran || '', unidad: x.unidad || 'M3', ubicacion: x.ubicacion || '',
+    cantidad: x.cantidad === undefined ? '' : x.cantidad, acts: L(x.acts).slice(), fotos_ids: reiniciar ? [] : L(x.fotos_ids), estado: x.estado || 'USADO' }));
+  return o;
+}
+
+/* ---------- avisos y red ---------- */
+let tCarga = null;
+function carga(t) { // ventana superpuesta "cargando": bloquea toques mientras se espera; se quita sola a los 60 s por seguridad
+  clearTimeout(tCarga); const c = $('cargando'); if (!c) return;
+  if (t) { $('cargTxt').textContent = t.replace(/…$/, '') + '…'; c.hidden = false; tCarga = setTimeout(() => { c.hidden = true; }, 60000); } else c.hidden = true;
+}
+let bgN = 0;
+function actualizando(on) { bgN = Math.max(0, bgN + (on ? 1 : -1)); const b = $('bgpill'); if (b) b.hidden = bgN === 0; } // aviso pequeño que no bloquea (datos en segundo plano)
+function aviso(t, c, quieto) {
+  const a = $('aviso'); const espera = !!t && !c && /…$/.test(t); // los mensajes "Entrando…", "Guardando…", "Abriendo…" abren la ventana de carga
+  a.textContent = espera ? '' : (t || ''); a.className = 'aviso ' + (c || ''); a.hidden = !t || espera; carga(espera ? t : '');
+  if (t && !quieto) window.scrollTo(0, 0);
+}
+async function estadoRed() {
+  let n = 0; try { const c = (await kv.get('cola')) || []; n = c.filter(e => !user || e.llave === user.llave).length; } catch (x) {}
+  const r = $('red'); r.textContent = navigator.onLine ? 'Con señal' : 'Sin señal';
+  if (n) { const b = document.createElement('div'); b.className = 'pen'; b.textContent = '⏳ ' + n + (n === 1 ? ' pendiente de enviar' : ' pendientes de enviar'); r.appendChild(b); }
+}
+setInterval(estadoRed, 3000);
+
+async function api(d, ms) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms || 60000);
+  try {
+    const r = await fetch(API, { method: 'POST', body: JSON.stringify(d), signal: ctrl.signal });
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+/* ---------- ingreso ---------- */
+async function guardarIngreso(x) {
+  sugerencias = x.sugerencias || [];
+  await kv.set('sug_' + x.llave, sugerencias);
+  if (x.parte) { await kv.set('roster', { llave: x.llave, parte: x.parte }); if (user && user.llave === x.llave) await guardarRF(x.parte, true); }
+  await kv.set('bib_' + x.llave, x.biblioteca || []);
+}
+try { if (navigator.onLine) fetch(API, { method: 'POST', body: JSON.stringify({ accion: 'ping' }) }).catch(() => {}); } catch (e) {} // despierta el servidor mientras se escribe la llave
+async function ingresar() {
+  const l = $('llave').value.trim();
+  if (!l) { aviso('Escribe tu llave.', 'err'); return; }
+  if (!navigator.onLine) { aviso('La primera vez necesitas señal.', 'err'); return; }
+  aviso('Entrando…');
+  try {
+    const r = await api({ accion: 'validar', llave: l, app: 'parte' }, 30000);
+    if (!r.ok && r.admin) { aviso('Eres administrador: te llevo al dashboard…', 'ok'); setTimeout(() => { location.href = 'admin.html'; }, 900); return; }
+    if (!r.ok) { aviso(r.mensaje || 'Llave no válida', 'err'); return; }
+    if (!user || user.llave !== r.llave) await kv.del('borrador');
+    user = { llave: r.llave, nombre: r.nombre };
+    await kv.set('user', user);
+    aviso('');
+    await abrir(null); // entra ya; los datos del día se cargan en segundo plano
+  } catch (e) { aviso('No se pudo conectar. Intenta de nuevo.', 'err'); }
+}
+
+async function cerrarSesion(msg) {
+  await kv.del('user'); await kv.del('borrador');
+  user = null; P = null;
+  ['app', 'listo', 'barra', 'biblio'].forEach(i => $(i).hidden = true);
+  $('login').hidden = false; $('llave').value = '';
+  aviso(msg || 'Llave no válida. Ingresa de nuevo.', 'err');
+}
+
+async function salir() {
+  const cola = (await kv.get('cola')) || [];
+  if (cola.length && !confirm('Hay ' + cola.length + ' parte(s) sin enviar. Se enviarán cuando haya señal. ¿Cerrar sesión?')) return;
+  await kv.del('user'); await kv.del('borrador');
+  user = null; P = null;
+  ['app', 'listo', 'barra', 'biblio'].forEach(i => $(i).hidden = true);
+  $('login').hidden = false; $('llave').value = '';
+}
+
+// Aviso de las 5 PM (notificación push)
+const VAPID_PUB = 'BJtIpibpHSjJYhK3bJFTDcQz82oqPbW_sGRLGcw4CVoUYBhgw8i700w3-b_YjG_4EyGvd6GX_JnXtwc_p1HrWuk';
+const b64u = t => { const b = atob((t + '='.repeat((4 - t.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const avisosOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+async function suscribirAvisos(pedir) {
+  if (!avisosOk() || !user) return false;
+  if (Notification.permission === 'default' && pedir) await Notification.requestPermission();
+  if (Notification.permission !== 'granted') return false;
+  const reg = await navigator.serviceWorker.ready;
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUB) });
+  const r = await api({ accion: 'push_sub', llave: user.llave, sub: sub.toJSON() }, 20000);
+  if (r && r.ok) { await kv.set('avisos', user.llave); return true; }
+  return false;
+}
+function cajaAvisos() {
+  const c = h('div', { class: 'card', style: 'margin-top:12px' }), t = h('div', { style: 'font-size:14px;margin-bottom:6px' });
+  c.appendChild(t);
+  if (!avisosOk()) { t.textContent = '🔔 Para recibir el aviso de las 5 PM instala la app en la pantalla de inicio (en iPhone: Compartir → Añadir a pantalla de inicio).'; return c; }
+  const pint = async () => {
+    const ok = Notification.permission === 'granted' && (await kv.get('avisos')) === user.llave;
+    t.textContent = ok ? '🔔 Aviso de las 5 PM activado: si no has enviado el parte, te llegará un recordatorio.' : (Notification.permission === 'denied' ? '🔕 Las notificaciones están bloqueadas en este celular. Actívalas en los ajustes del navegador para esta app.' : '🔔 Activa el aviso de las 5 PM si aún no has enviado el parte.');
+    b.hidden = ok || Notification.permission === 'denied';
+  };
+  const b = h('button', { onclick: async () => { b.disabled = true; try { if (!(await suscribirAvisos(true))) t.textContent = 'No se pudo activar. Revisa la señal y que permitas las notificaciones.'; else await pint(); } catch (e) { t.textContent = 'No se pudo activar el aviso.'; } b.disabled = false; } }, '🔔 Activar aviso de las 5 PM');
+  c.appendChild(b); pint();
+  if (Notification.permission === 'granted') suscribirAvisos(false).then(pint).catch(() => {});
+  return c;
+}
+
+let ult = null;
+async function abrir(r) {
+  ['login', 'listo', 'app', 'barra'].forEach(i => $(i).hidden = true);
+  $('biblio').hidden = false;
+  $('biblio').textContent = '';
+  $('biblio').appendChild(h('div', { class: 'card' }, h('b', {}, 'Hola, ' + (user.nombre || '')), h('br'), h('small', {}, 'Cargando…')));
+  ult = r;
+  if (!r && navigator.onLine) {
+    actualizando(true);
+    api({ accion: 'ingresar', llave: user.llave }, 15000).finally(() => actualizando(false)).then(async x => {
+      if (x.ok) { ult = x; await guardarIngreso(x); if (user && !$('biblio').hidden) await pintarBiblio(x.biblioteca || []); }
+      else if (/no v[aá]lida|inactiv/i.test(x.mensaje || '')) await cerrarSesion(x.mensaje);
+    }).catch(() => {});
+  }
+  await biblioteca(true);
+  sincronizar(false);
+}
+
+const ELIM = {};
+const elimKey = (f, n) => f + '|' + (n || 1);
+const estaElim = (f, n) => (ELIM[elimKey(f, n)] || 0) > Date.now();
+// seguimiento visual: 7 días (hoy es el 7.º), ✔ si el parte de ese día ya se envió, ✖ si no
+function semanaPartes(todos, h0) {
+  const DS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'], fila = h('div', { style: 'display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px' });
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(h0 + 'T12:00:00'); d.setDate(d.getDate() - i);
+    const f = d.toLocaleDateString('sv-SE'), ok = todos.some(x => x.fecha === f && !x.pend && !x.borr);
+    fila.appendChild(h('div', { style: 'text-align:center;padding:6px 0;border-radius:8px;border:2px solid ' + (ok ? '#1b7f3b' : '#b3261e') + ';background:' + (ok ? '#e6f4ea' : '#fdecea') + (i === 0 ? ';box-shadow:0 0 0 2px #14212b' : '') },
+      h('div', { style: 'font-size:11px;font-weight:700;color:#555' }, DS[d.getDay()]),
+      h('div', { style: 'font-size:15px;font-weight:800' }, String(d.getDate())),
+      h('div', { style: 'font-size:18px;font-weight:900;color:' + (ok ? '#1b7f3b' : '#b3261e') }, ok ? '✔' : '✖')));
+  }
+  return fila;
+}
+async function pintarBiblio(lista) {
+  lista = lista.filter(x => !estaElim(x.fecha, x.n));
+  const cola = ((await kv.get('cola')) || []).filter(e => e.llave === user.llave && !estaElim(e.parte.fecha, e.parte.n));
+  const h0 = hoy(), por = {}, permit = fechasPermitidas();
+  const K = (f, n) => f + '|' + (n || 1);
+  lista.forEach(x => { por[K(x.fecha, x.n)] = { fecha: x.fecha, n: x.n || 1, pdf: x.pdf, rev: x.rev || 1, pend: false, creado: x.creado || '' }; });
+  cola.forEach(e => { const f = e.parte.fecha, n = e.parte.n || 1; por[K(f, n)] = Object.assign(por[K(f, n)] || { fecha: f, n: n, pdf: false }, { pend: true, local: !!e.pdf, rev: e.parte.rev || 1, error: e.error || '', creado: e.ts }); });
+  const bo = await kv.get('borrador');
+  if (bo && bo.llave === user.llave && fechaOk(bo.fecha) && bo.guardado === false && bo.parte && !estaElim(bo.fecha, bo.parte.n)) {
+    const bn = bo.parte.n || 1, bk = K(bo.fecha, bn);
+    por[bk] = Object.assign(por[bk] || { fecha: bo.fecha, n: bn, pdf: false, rev: bo.parte.rev || 1 }, { borr: true });
+  }
+  const lim = (() => { const d = new Date(h0 + 'T12:00:00'); d.setDate(d.getDate() - 9); return d.toLocaleDateString('sv-SE'); })();
+  const todos = Object.keys(por).map(k => por[k]).filter(x => x.fecha >= lim); // máximo 10 días
+  const deHoy = todos.filter(x => x.fecha === h0).sort((a, b) => a.n - b.n);
+  const deAyer = todos.filter(x => x.fecha !== h0 && permit.indexOf(x.fecha) >= 0).sort((a, b) => a.fecha === b.fecha ? a.n - b.n : (a.fecha < b.fecha ? 1 : -1));
+  const otros = todos.filter(x => permit.indexOf(x.fecha) < 0).sort((a, b) => a.fecha === b.fecha ? b.n - a.n : (a.fecha < b.fecha ? 1 : -1));
+  const sig = deHoy.reduce((m, x) => Math.max(m, x.n), 0) + 1;
+  const B = $('biblio');
+  B.textContent = '';
+  B.appendChild(h('div', { class: 'card' }, h('b', {}, 'Hola, ' + user.nombre), h('br'), h('small', {}, PD.fechaLarga(h0)), semanaPartes(todos, h0)));
+  B.appendChild(cajaAvisos());
+  B.appendChild(h('button', { onclick: () => elegirFecha(todos) }, '➕ Crear parte diario'));
+  const card = h('div', { class: 'card', style: 'margin-top:12px' }, h('b', {}, 'Mis partes'));
+  deHoy.forEach(x => card.appendChild(filaParte(x, true, deHoy.length > 1)));
+  deAyer.forEach(x => card.appendChild(filaParte(x, true, deAyer.length > 1)));
+  otros.forEach(x => card.appendChild(filaParte(x, false, false)));
+  if (!todos.length) card.appendChild(h('p', {}, h('small', {}, 'Todavía no hay partes.')));
+  B.appendChild(card);
+}
+
+async function biblioteca(sinRed) {
+  sinRed = sinRed === true;
+  aviso('');
+  ['login', 'listo', 'app', 'barra'].forEach(i => $(i).hidden = true);
+  $('biblio').hidden = false;
+  let lista = (await kv.get('bib_' + user.llave)) || [];
+  await pintarBiblio(lista);
+  if (navigator.onLine && !sinRed) {
+    try {
+      actualizando(true);
+      const x = await api({ accion: 'lista', llave: user.llave }, 20000).finally(() => actualizando(false));
+      if (x.ok) { lista = x.biblioteca; ABIERTAS = x.abiertas || []; guardarAut(x.autorizadas); try { localStorage.setItem('pd_abiertas', JSON.stringify(ABIERTAS)); } catch (e) {} await kv.set('bib_' + user.llave, lista); if (user && !$('biblio').hidden) await pintarBiblio(lista); }
+      else if (/no v[aá]lida|inactiv/i.test(x.mensaje || '')) { await cerrarSesion(x.mensaje); return; }
+    } catch (e) {}
+  }
+}
+function filaParte(x, esHoy, varios) {
+  const n = x.n || 1;
+  const bs = h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' });
+  if (x.pend) bs.appendChild(h('button', { class: 'env', 'aria-label': 'Enviar este parte a la oficina', title: 'Enviar a la oficina', onclick: ev => { ev.currentTarget.disabled = true; sincronizar(true, true); } }, '🔄 Enviar'));
+  if (esHoy) bs.appendChild(h('button', { onclick: () => editarHoy(n, !x.pend || !x.local, x.fecha) }, 'Editar'));
+  if (x.pdf || x.local) {
+    bs.appendChild(h('button', { class: 'sec', onclick: () => verDe(x.fecha, n) }, 'Ver'));
+    bs.appendChild(h('button', { class: 'sec', onclick: () => compDe(x.fecha, n) }, 'Compartir'));
+  }
+  if (esHoy) bs.appendChild(h('button', { class: 'sec', 'aria-label': 'Eliminar', title: 'Eliminar', style: 'padding-left:10px;padding-right:10px', onclick: () => eliminarHoy(n, x.fecha) }, '🗑'));
+  return h('div', { class: 'li' }, h('div', {}, h('b', {}, PD.fechaLarga(x.fecha), (n > 1 || varios) ? h('span', { class: 'tag' }, 'Informe ' + n) : null, esHoy ? h('span', { class: 'tag hoy' }, 'HOY') : null,
+    x.borr ? h('span', { class: 'tag pend' }, 'Borrador sin guardar') : null, x.pend ? h('span', { class: 'tag pend' }, 'Sin enviar') : null), h('small', {}, (esHoy ? 'Se puede editar' : 'Solo ver y compartir') + (txtCreado(x.creado) ? ' · Creado ' + txtCreado(x.creado) : '')), h('br'), x.error ? h('small', { style: 'color:#b3261e;font-weight:700' }, '⚠ No se envió: ' + x.error) : null), bs);
+}
+function b64Blob(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Blob([u], { type: 'application/pdf' }); }
+function bajar(blob, nombre) {
+  const u = URL.createObjectURL(blob); const a = h('a', { href: u, download: nombre }); document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
+async function pdfDe(fecha, n) {
+  n = n || 1;
+  const e = ((await kv.get('cola')) || []).find(x => x.llave === user.llave && x.parte.fecha === fecha && (x.parte.n || 1) === n && x.pdf);
+  if (e) return { blob: b64Blob(e.pdf), nombre: 'Parte_' + user.llave + '_' + fecha + (n > 1 ? '_n' + n : '') + '_' + e.hhmm + '_' + e.uid + '.pdf' };
+  if (!navigator.onLine) { aviso('Para abrir este parte necesitas señal.', 'err'); return null; }
+  aviso('Abriendo…');
+  try {
+    const r = await api({ accion: 'ver', llave: user.llave, fecha: fecha, n: n });
+    if (!r.ok) { aviso(r.mensaje || 'No se pudo abrir.', 'err'); return null; }
+    aviso(''); return { blob: b64Blob(r.pdf), nombre: r.nombre };
+  } catch (e) { aviso('No se pudo abrir. Intenta de nuevo.', 'err'); return null; }
+}
+async function verDe(f, n) { const r = await pdfDe(f, n); if (r) bajar(r.blob, r.nombre); }
+async function compDe(f, n) {
+  const r = await pdfDe(f, n); if (!r) return;
+  const file = new File([r.blob], r.nombre, { type: 'application/pdf' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Parte diario ' + PD.fechaLarga(f) });
+    else bajar(r.blob, r.nombre);
+  } catch (e) { if (e && e.name !== 'AbortError') bajar(r.blob, r.nombre); }
+}
+
+async function cargarFotos() {
+  const mio = P;
+  if (!mio.fotos.some(f => f.url && !f.data) || !navigator.onLine) return;
+  try {
+    const r = await api({ accion: 'fotos', llave: user.llave, fecha: mio.fecha, n: mio.n || 1 });
+    if (!r.ok) return;
+    for (const x of r.fotos) {
+      const f = mio.fotos.find(q => q.id === x.id); if (!f || f.data) continue;
+      f.data = x.data;
+      await new Promise(res => { const i = new Image(); i.onload = () => { f.w = i.naturalWidth; f.h = i.naturalHeight; res(); }; i.onerror = res; i.src = x.data; });
+    }
+    if (P === mio) { cambio(); if (!$('app').hidden && (paso === 4 || paso === 5)) mostrar(); }
+  } catch (e) {}
+}
+
+function confirmarElim(msg) {
+  return new Promise(res => {
+    const f = h('div', { style: 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px' });
+    const fin = v => { f.remove(); res(v); };
+    f.appendChild(h('div', { style: 'background:#fff;border-radius:12px;padding:18px;max-width:340px;width:100%' },
+      h('div', { style: 'font-weight:bold;font-size:17px;color:#b00020;margin-bottom:8px' }, '⚠ Eliminar informe'),
+      h('div', { style: 'margin-bottom:16px' }, msg),
+      h('div', { style: 'display:flex;gap:10px' },
+        h('button', { style: 'flex:1', onclick: () => fin(false) }, 'No, cancelar'),
+        h('button', { class: 'sec', style: 'flex:1;color:#b00020', onclick: () => fin(true) }, 'Sí, eliminar'))));
+    document.body.appendChild(f);
+  });
+}
+async function eliminarHoy(n, fx) {
+  n = typeof n === 'number' ? n : 1; fx = fx || hoy();
+  if (!(await confirmarElim('¿Eliminar este informe del ' + PD.fechaLarga(fx) + '' + (n > 1 ? ' (Informe ' + n + ')' : '') + '? Se borra del sistema y de la biblioteca. No se puede deshacer.'))) return;
+  if (!navigator.onLine) { aviso('Para eliminar necesitas señal.', 'err'); return; }
+  ELIM[elimKey(fx, n)] = Date.now() + 60000;
+  if (!$('biblio').hidden) await pintarBiblio((await kv.get('bib_' + user.llave)) || []);
+  aviso('Eliminando…');
+  const deshacer = async () => { delete ELIM[elimKey(fx, n)]; if (!$('biblio').hidden) await pintarBiblio((await kv.get('bib_' + user.llave)) || []); };
+  try {
+    const r = await api({ accion: 'eliminar', llave: user.llave, fecha: fx, n: n });
+    if (!r.ok) { await deshacer(); aviso(r.mensaje || 'No se pudo eliminar.', 'err'); return; }
+    await mutarCola(c => c.filter(x => !(x.llave === user.llave && x.parte.fecha === fx && (x.parte.n || 1) === n)));
+    const bo = await kv.get('borrador');
+    if (bo && bo.llave === user.llave && bo.fecha === fx && ((bo.parte && bo.parte.n) || 1) === n) await kv.del('borrador');
+    P = null;
+    const k = 'bib_' + user.llave;
+    await kv.set(k, ((await kv.get(k)) || []).filter(x => !(x.fecha === fx && (x.n || 1) === n)));
+    await biblioteca();
+    aviso('Informe eliminado.', 'ok');
+  } catch (e) { await deshacer(); aviso('No se pudo eliminar. Intenta de nuevo.', 'err'); }
+}
+let editando = false;
+function menuEdicion() {
+  const c = $('contenido'); c.textContent = '';
+  $('app').hidden = false; $('barra').hidden = true; $('listo').hidden = true;
+  $('progreso').textContent = 'Editar informe' + ((P.n || 1) > 1 ? ' ' + P.n : '') + ' · versión actual: ' + (P.rev || 1);
+  c.appendChild(h('h2', {}, '¿Qué quieres corregir?'));
+  c.appendChild(h('p', { class: 'guia' }, 'Entra a la sección que necesites. Al terminar, guarda: se crea una nueva versión (R' + ((P.rev || 1) + 1) + ') y la anterior se borra.'));
+  PASOS.slice(0, 7).forEach((nombre, i) => c.appendChild(h('div', { class: 'row' }, h('button', { class: 'sec', onclick: () => { $('barra').hidden = false; paso = i; mostrar(); } }, (i + 1) + '. ' + nombre))));
+  c.appendChild(h('div', { class: 'row' }, h('button', { onclick: () => { $('barra').hidden = false; paso = 7; mostrar(); } }, '✅ Revisar y guardar cambios')));
+  window.scrollTo(0, 0);
+}
+
+function elegirFecha(todos) {
+  const f = h('div', { style: 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px' });
+  const ir = fx => {
+    f.remove();
+    const sig = todos.filter(x => x.fecha === fx).reduce((m, x) => Math.max(m, x.n || 1), 0) + 1;
+    if (sig > 9) { aviso('Ya hay muchos informes de ese día.', 'err'); return; }
+    editarHoy(sig, false, fx);
+  };
+  const cuerpo = () => {
+    f.textContent = '';
+    f.appendChild(h('div', { style: 'background:#fff;border-radius:12px;padding:18px;max-width:340px;width:100%' },
+      h('div', { style: 'font-weight:bold;font-size:18px;margin-bottom:12px' }, '📅 Fecha del parte'),
+      ...fechasPermitidas().map((fx, i) => h('button', { class: i ? 'sec' : '', style: 'width:100%;margin-bottom:10px', onclick: () => ir(fx) }, (i ? '' : 'HOY · ') + PD.fechaLarga(fx) + (esAutorizada(fx) ? ' · ✔ autorizado' : ''))),
+      h('button', { class: 'sec', style: 'width:100%;color:#b00020', onclick: () => f.remove() }, 'Cancelar')));
+  };
+  cuerpo(); document.body.appendChild(f);
+  // por si el administrador acaba de autorizar un día: se consulta en segundo plano y la ventana se redibuja sola solo si algo cambió
+  if (navigator.onLine && user) api({ accion: 'lista', llave: user.llave }, 15000).then(x => {
+    if (!x || !x.ok || !f.isConnected) return;
+    if (JSON.stringify(x.autorizadas || []) !== JSON.stringify(AUTORIZADAS) || JSON.stringify(x.abiertas || []) !== JSON.stringify(ABIERTAS)) { guardarAut(x.autorizadas); ABIERTAS = x.abiertas || []; try { localStorage.setItem('pd_abiertas', JSON.stringify(ABIERTAS)); } catch (e) {} cuerpo(); }
+  }).catch(() => {});
+}
+async function editarHoy(n, existe, fx) {
+  n = typeof n === 'number' ? n : 1; fx = fx || hoy();
+  const r = ult;
+  verErr = false;
+  ['biblio', 'listo'].forEach(i => $(i).hidden = true); $('app').hidden = false; $('barra').hidden = false;
+  $('saludo').textContent = 'Hola, ' + user.nombre + (n > 1 ? ' · Informe ' + n : '');
+  $('fecha').textContent = PD.fechaLarga(fx);
+  { const av = $('avisoFecha'); av.textContent = ''; av.appendChild(bloqueFechas(fx, Date.now())); }
+  const b = await kv.get('borrador');
+  const cola = ((await kv.get('cola')) || []).find(x => x.llave === user.llave && x.parte.fecha === fx && (x.parte.n || 1) === n);
+  RF = (await kv.get('rf_' + user.llave)) || {}; pasoMostrado = -1; foco = false;
+  const ro = await kv.get('roster');
+  const mio = ro && ro.llave === user.llave ? ro.parte : null;
+  paso = 0;
+  if (b && b.fecha === fx && b.llave === user.llave && ((b.parte && b.parte.n) || 1) === n) {
+    P = base(b.parte, false); paso = b.paso || 0;
+    $('info').textContent = 'Seguimos con tu parte de hoy.';
+  } else if (cola) {
+    P = base(cola.parte, false); P.fecha = fx;
+    $('info').textContent = 'Seguimos con tu parte de hoy.';
+  } else if (r && r.ok && r.esHoy && fx === hoy() && r.parte && (r.parte.n || 1) === n) {
+    P = base(r.parte, false); P.fecha = fx; $('info').textContent = 'Ya había un parte de hoy. Puedes corregirlo.';
+  } else {
+    let sv = null;
+    if (existe && navigator.onLine) { try { const x = await api({ accion: 'parte', llave: user.llave, fecha: fx, n: n }, 20000); if (x.ok) sv = x.parte; } catch (e) {} }
+    if (sv) { P = base(sv, false); P.fecha = fx; $('info').textContent = 'Ya había un parte de hoy. Puedes corregirlo.'; }
+    else {
+      const src = mio || ((r && r.ok && r.parte) ? r.parte : null);
+      P = base(src, true, fx);
+      $('info').textContent = src ? (n > 1 ? 'Nuevo informe: cargamos todo lo del anterior. Corrige, quita o agrega lo que haga falta.' : 'Cargamos todo lo del parte anterior. Corrige, quita o agrega lo que haga falta.') : 'Primer parte: agrega tu gente y máquinas.';
+    }
+  }
+  P.n = n; P.fecha = fx;
+  if (!P.fechaOrig && ((P.rev || 0) > 0 || existe || cola)) { P.fechaOrig = fx; P.nOrig = n; }
+  editando = (P.rev || 0) > 0 || !!cola;
+  if (editando && !P.rev) P.rev = 1;
+  if (n > 1 && (P.rev || 0) === 0 && !cola) P.encabezado.localizacion = '';
+  frenteCargado = (P.encabezado.localizacion || '').trim().toUpperCase() || null;
+  llenarListas();
+  sugerencias = (await kv.get('sug_' + user.llave)) || sugerencias || [];
+  const dl = $('dl-act'); dl.textContent = '';
+  sugerencias.forEach(q => dl.appendChild(h('option', { value: q.descripcion })));
+  if (editando && paso === 0) menuEdicion(); else mostrar();
+  cargarFotos();
+}
+
+function cambio() {
+  clearTimeout(tBorr);
+  tBorr = setTimeout(guardarBorrador, 150);
+}
+function guardarBorrador() { if (user && P && !$('app').hidden) return kv.set('borrador', { fecha: P.fecha, llave: user.llave, parte: P, paso: paso, guardado: false }); }
+addEventListener('pagehide', guardarBorrador);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') guardarBorrador(); });
+
+/* ---------- piezas reutilizables ---------- */
+const REQ = new Set(['localizacion', 'descripcion', 'nombre', 'c_costo', 'cantidad', 'detalle', 'd1', 'd2', 'd3', 'descuentos', 'factor', 'inicio', 'fin', 'fecha']);
+function E(o, k) { return verErr && o && ERR.has(o) ? (ERR.get(o)[k] || '') : ''; }
+const ACT_OTRA = true; // el servidor acepta unidades escritas distintas a la lista
+function campo(etiqueta, obj, clave, o) {
+  o = o || {};
+  const er = E(obj, clave);
+  const req = o.req !== undefined ? o.req : (REQ.has(clave) && !(clave === 'cantidad' && 'detalle' in obj));
+  const msg = h('small', { class: 'msgerr' }, er);
+  msg.hidden = !er;
+  const caja = h('div', { class: er ? 'err-c' : '' });
+  const inp = h('input', { type: o.type || 'text', inputmode: o.inputmode, placeholder: o.ph, list: o.list, autocomplete: 'off', value: obj[clave] == null ? '' : obj[clave],
+    oninput: () => { obj[clave] = inp.value; if (o.alCambiar) o.alCambiar(); caja.classList.remove('err-c'); msg.hidden = true; cambio(); },
+    onchange: () => { if (o.alTerminar) o.alTerminar(); } });
+  if (o.desplegable) ponerLista(inp, o.desplegable, o.tituloLista || etiqueta, o.libre);
+  [h('label', {}, etiqueta, req ? h('span', { class: 'req' }, ' *') : null), inp, msg, o.ayuda ? h('small', {}, o.ayuda) : null].forEach(x => { if (x) caja.appendChild(x); });
+  return caja;
+}
+// Lista que se abre al tocar la celda (en vez de sugerencias sobre el teclado). Siempre permite escribir otro valor.
+function abrirLista(titulo, opciones, alElegir, libreTxt) {
+  const ov = h('div', { style: 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center' });
+  const hoja = h('div', { style: 'background:#fff;width:min(100%,560px);max-height:85vh;border-radius:14px 14px 0 0;display:flex;flex-direction:column;padding:12px' });
+  const q = h('input', { type: 'search', placeholder: 'Buscar…', autocomplete: 'off', style: 'font-size:18px;margin:8px 0' });
+  const lista = h('div', { style: 'overflow:auto;flex:1;display:flex;flex-direction:column;gap:6px' });
+  const cerrar = () => ov.remove();
+  const pintar = () => {
+    lista.textContent = '';
+    const t = q.value.trim().toUpperCase();
+    opciones.filter(o => !t || String(o).toUpperCase().indexOf(t) >= 0).forEach(o => lista.appendChild(h('button', { type: 'button', class: 'sec', style: 'text-align:left;font-size:18px;padding:14px', onclick: () => { cerrar(); alElegir(String(o)); } }, String(o))));
+    if (libreTxt) lista.appendChild(h('button', { type: 'button', class: 'sec', style: 'font-size:17px;padding:14px;font-weight:700', onclick: () => { cerrar(); alElegir(q.value.trim() || null, true); } }, q.value.trim() ? 'Usar «' + q.value.trim() + '»' : '✏️ ' + libreTxt));
+  };
+  q.oninput = pintar; pintar();
+  hoja.appendChild(h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('b', { style: 'font-size:18px' }, titulo), h('button', { type: 'button', class: 'sec', style: 'padding:8px 18px;width:auto;flex:none', onclick: cerrar }, '✕')));
+  hoja.appendChild(q); hoja.appendChild(lista);
+  ov.appendChild(hoja); ov.addEventListener('click', e => { if (e.target === ov) cerrar(); });
+  document.body.appendChild(ov);
+  if (opciones.length > 12) setTimeout(() => q.focus(), 50);
+}
+function ponerLista(inp, getOpts, titulo, libreTxt) {
+  inp.classList.add('lista'); inp.readOnly = true;
+  const escribir = () => { inp.readOnly = false; inp.focus(); };
+  inp.addEventListener('blur', () => { inp.readOnly = true; });
+  inp.addEventListener('click', () => {
+    if (!inp.readOnly) return;
+    const ops = getOpts() || [];
+    if (!ops.length) { escribir(); return; }
+    abrirLista(titulo, ops, (v, libre) => {
+      if (v) { inp.value = libre ? v : v.split(' — ')[0]; inp.dispatchEvent(new Event('input')); inp.dispatchEvent(new Event('change')); }
+      if (libre && !v) setTimeout(escribir, 50);
+    }, libreTxt);
+  });
+}
+function pkCampo() {
+  const er = E(P.encabezado, 'pk');
+  const caja = h('div', { class: er ? 'err-c' : '' });
+  const vista = h('small', {}, PD.formatoPK(P.encabezado.pk) ? 'Quedará: ' + PD.formatoPK(P.encabezado.pk) : 'Escribe solo números. Ej: 1650 queda K01+650');
+  const inp = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'Ej: 1650', autocomplete: 'off', value: P.encabezado.pk,
+    oninput: () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); P.encabezado.pk = inp.value; caja.classList.remove('err-c');
+      vista.textContent = PD.formatoPK(inp.value) ? 'Quedará: ' + PD.formatoPK(inp.value) : 'Escribe solo números. Ej: 1650 queda K01+650'; cambio(); } });
+  [h('label', {}, 'PK', h('span', { class: 'req' }, ' *')), inp, er ? h('small', { class: 'msgerr' }, er) : null, vista].forEach(x => { if (x) caja.appendChild(x); });
+  return caja;
+}
+const decimal = (e, o, k, x) => campo(e, o, k, Object.assign({ inputmode: 'decimal' }, x));
+
+function chips(obj) {
+  if (!P.actividades.length) return h('small', {}, 'Primero escribe las actividades (paso 2).');
+  const c = h('div', { class: 'chips' });
+  P.actividades.forEach(a => {
+    const b = h('button', { type: 'button', class: 'chip' + (obj.acts.indexOf(a.n) >= 0 ? ' on' : ''),
+      onclick: () => { const i = obj.acts.indexOf(a.n); if (i >= 0) obj.acts.splice(i, 1); else obj.acts.push(a.n); b.classList.toggle('on'); cambio(); } },
+      'Act. ' + a.n);
+    c.appendChild(b);
+  });
+  const er = E(obj, 'acts');
+  return h('div', { class: er ? 'err-c' : '' }, h('label', {}, '¿En qué actividad trabajó? (toca una o varias)', h('span', { class: 'req' }, ' *')), er ? h('small', { class: 'msgerr' }, er) : null, c);
+}
+
+function quitarActividad(i) {
+  const n = P.actividades[i].n;
+  P.actividades.splice(i, 1);
+  P.actividades.forEach((a, k) => a.n = k + 1);
+  [].concat(P.personal, P.maquinas, P.materiales, P.fotos).forEach(x => { x.acts = (x.acts || []).filter(v => v !== n).map(v => v > n ? v - 1 : v); });
+}
+
+/* ---------- fotos ---------- */
+function comprimir(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.round(img.naturalWidth * k), hh = Math.round(img.naturalHeight * k);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
+      cv.getContext('2d').drawImage(img, 0, 0, w, hh);
+      URL.revokeObjectURL(url);
+      res({ data: jpg1MB(cv, 0.6), w: w, h: hh });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('foto')); };
+    img.src = url;
+  });
+}
+function botonFoto(texto, multiple, capture, alAgregar) {
+  const inp = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  if (multiple) inp.multiple = true;
+  if (capture) inp.setAttribute('capture', 'environment');
+  inp.onchange = async () => {
+    aviso('Preparando foto…', '', true); // sin subir al inicio: la persona sigue donde estaba
+    const y0 = window.scrollY;
+    try { for (const f of Array.from(inp.files)) { const c = await comprimir(f); alAgregar(c); } aviso('', '', true); window.scrollTo(0, y0); }
+    catch (e) { aviso('No se pudo leer la foto.', 'err'); }
+    inp.value = '';
+  };
+  return h('div', {}, inp, h('button', { class: 'sec', type: 'button', onclick: () => inp.click() }, texto));
+}
+const miniFoto = (f, alQuitar) => h('div', {}, h('img', { src: f.data, alt: 'foto' }),
+  h('button', { class: 'sec', type: 'button', style: 'margin-top:4px;padding:8px', onclick: alQuitar }, 'Quitar'));
+
+/* ---------- pasos ---------- */
+function mostrar() {
+  if (paso === 7) verErr = true;
+  if (verErr) validar();
+  const y = window.scrollY, mismo = pasoMostrado === paso;
+  const c = $('contenido'); c.textContent = '';
+  $('progreso').textContent = 'Paso ' + (paso + 1) + ' de ' + PASOS.length + ': ' + PASOS[paso];
+  [pasoDatos, pasoActividades, pasoPersonal, pasoMaquinas, pasoMateriales, pasoFotos, pasoPedidos, pasoRevisar][paso](c);
+  $('atras').hidden = paso === 0;
+  $('btnMenu').hidden = !editando;
+  $('sig').hidden = paso === PASOS.length - 1;
+  pasoMostrado = paso;
+  if (foco) {
+    // se agregó algo: llevar a la tarjeta nueva y resaltarla (para no confundirla con la anterior)
+    foco = false;
+    const cs = c.querySelectorAll('.card'), u = cs[cs.length - 1];
+    if (u) { u.classList.add('nuevo'); u.scrollIntoView({ block: 'start' }); const i = u.querySelector('input:not([type=checkbox]):not([type=file])'); if (i) i.focus({ preventScroll: true }); }
+  } else window.scrollTo(0, mismo ? y : 0);
+  cambio();
+}
+
+function chipsFrente() {
+  const ks = Object.keys(RF); if (!ks.length) return null;
+  const fila = h('div', { class: 'chips' });
+  ks.forEach(k => fila.appendChild(h('button', { type: 'button', class: 'chip' + ((P.encabezado.localizacion || '').trim().toUpperCase() === k ? ' on' : ''),
+    onclick: () => { P.encabezado.localizacion = RF[k].nombre; aplicarFrente(RF[k].nombre); mostrar(); } }, RF[k].nombre)));
+  return h('div', {}, h('small', {}, 'Tus frentes (toca uno):'), fila);
+}
+// Informe nuevo: al escoger un frente ya usado se trae lo último de ese frente (personal, máquinas, materiales, actividades, pedidos)
+function aplicarFrente(nombre) {
+  const k = String(nombre || '').trim().toUpperCase(), e = RF[k];
+  if (!e || editando || (P.rev || 0) > 0 || frenteCargado === k) return;
+  const q = base(e.parte, true);
+  q.n = P.n; q.fecha = P.fecha; q.clima_sel = P.clima_sel; q.clima = P.clima;
+  q.encabezado.localizacion = e.nombre;
+  P = q; frenteCargado = k;
+  $('info').textContent = 'Cargamos lo último del frente ' + e.nombre + '. Corrige, quita o agrega lo que haga falta.';
+  mostrar();
+}
+async function guardarRF(p, soloSiFalta) {
+  const loc = ((p.encabezado || {}).localizacion || '').trim(); if (!loc || !user) return;
+  const rf = (await kv.get('rf_' + user.llave)) || {}, k = loc.toUpperCase();
+  if (soloSiFalta && rf[k]) return;
+  const q = copia(p); q.fotos = []; (q.materiales || []).forEach(m => { m.fotos_ids = []; });
+  rf[k] = { nombre: loc, parte: q, ts: Date.now() };
+  Object.keys(rf).sort((a, b) => rf[b].ts - rf[a].ts).slice(12).forEach(x => delete rf[x]);
+  await kv.set('rf_' + user.llave, rf); RF = rf;
+}
+function llenarListas() {
+  const fuentes = [P].concat(Object.keys(RF).map(k => RF[k].parte));
+  const U = (f) => { const s = new Set(); fuentes.forEach(p => (p ? f(p) : []).forEach(v => { v = String(v || '').trim(); if (v) s.add(v); })); return Array.from(s).sort(); };
+  const lista = (id, vals) => { let d = $(id); if (!d) { d = h('datalist', { id: id }); document.body.appendChild(d); } d.textContent = ''; vals.forEach(v => d.appendChild(h('option', { value: v }))); };
+  lista('dl-frente', Object.keys(RF).map(k => RF[k].nombre));
+  lista('dl-persona', U(p => p.personal.map(x => x.nombre)));
+  lista('dl-cargo', ['Oficial', 'Ayudante', 'Operador', 'Tráfico', 'Conductor', 'Topógrafo', 'Inspector SST'].concat(U(p => p.personal.map(x => x.cargo))).filter((v, i, a) => a.indexOf(v) === i));
+  lista('dl-maq', U(p => p.maquinas.map(x => x.nombre)));
+  lista('dl-mat', U(p => p.materiales.map(x => x.nombre)));
+  lista('dl-alm', ['Almacén'].concat(U(p => p.materiales.map(x => x.procedencia))).filter((v, i, a) => a.indexOf(v) === i));
+  lista('dl-ubic', U(p => p.materiales.map(x => x.ubicacion)));
+  lista('dl-cc', U(p => [].concat(p.personal, p.maquinas, p.materiales).map(x => x.c_costo)));
+  lista('dl-clima', ['Lluvia', 'Tormenta', 'Viento fuerte', 'Otro']);
+  lista('dl-pedido', ['Combustible', 'Maquinaria', 'Personal', 'Material', 'Herramienta', 'Otro']);
+  lista('dl-und-sol', ['galones', 'personas', 'unidades', 'horas', 'kilos', 'm³']);
+  const du = $('dl-und'); lista('dl-und', []); PD.UNIDADES.forEach(u => $('dl-und').appendChild(h('option', { value: u.cod }, u.texto)));
+}
+function pasoDatos(c) {
+  c.appendChild(h('h2', {}, 'Datos del día'));
+  c.appendChild(h('p', { class: 'guia' }, 'Dónde trabajaron hoy y si hubo mal clima.'));
+  if (P.fechaOrig) { // al editar se puede corregir la fecha del parte
+    const cf = h('div', { class: 'card' }, h('b', {}, 'Fecha del parte'));
+    const ch = h('div', { class: 'chips' });
+    const fs = fechasPermitidas(); if (fs.indexOf(P.fecha) < 0) fs.push(P.fecha);
+    fs.forEach(fx => ch.appendChild(h('button', { class: 'chip' + (P.fecha === fx ? ' on' : ''), onclick: async () => {
+      if (P.fecha === fx) return;
+      const lb = ((await kv.get('bib_' + user.llave)) || []).filter(x => x.fecha === fx && !(fx === P.fechaOrig && (x.n || 1) === P.nOrig));
+      const sig = lb.reduce((m, x) => Math.max(m, x.n || 1), 0) + 1;
+      if (sig > 9) { aviso('Ya hay muchos informes de ese día.', 'err'); return; }
+      P.fecha = fx; P.n = fx === P.fechaOrig ? P.nOrig : sig;
+      $('fecha').textContent = PD.fechaLarga(fx);
+      { const av = $('avisoFecha'); av.textContent = ''; av.appendChild(bloqueFechas(fx, Date.now())); }
+      mostrar();
+    } }, PD.fechaLarga(fx))));
+    cf.appendChild(ch); c.appendChild(cf);
+  }
+  const jor = h('div', { class: 'card' }, h('b', {}, 'Jornada'));
+  const jf = h('div', { class: 'chips' });
+  [['DIA', '☀️ Día'], ['NOCHE', '🌙 Noche']].forEach(o => jf.appendChild(h('button', { type: 'button', class: 'chip' + (P.encabezado.jornada === o[0] ? ' on' : ''), onclick: () => { P.encabezado.jornada = o[0]; cambio(); mostrar(); } }, o[1])));
+  jor.appendChild(jf); c.appendChild(jor);
+  c.appendChild(h('div', { class: 'card' }, campo('Frente o lugar de trabajo', P.encabezado, 'localizacion', { ph: 'Ej: QF1', list: 'dl-frente', alTerminar: () => aplicarFrente(P.encabezado.localizacion),
+    ayuda: Object.keys(RF).length ? 'Si ya hiciste un parte de este frente, cargamos su personal, máquinas y materiales.' : '' }), chipsFrente(), h('div', { class: 'row' }, pkCampo())));
+  const ec = E(P, 'clima_sel');
+  const clima = h('div', { class: 'card' + (ec ? ' err-c' : '') }, h('b', {}, '¿Hubo lluvia u otro mal clima hoy? *'), ec ? h('small', { class: 'msgerr' }, ec) : null);
+  const fila = h('div', { class: 'chips' });
+  [['no', 'No'], ['si', 'Sí']].forEach(o => fila.appendChild(h('button', { type: 'button', class: 'chip' + (P.clima_sel === o[0] ? ' on' : ''),
+    onclick: () => { P.clima_sel = o[0]; if (o[0] === 'si' && !P.clima.length) P.clima.push({ tipo: 'Lluvia', inicio: '', fin: '', obs: '' }); if (o[0] === 'no') P.clima = []; mostrar(); } }, o[1])));
+  clima.appendChild(fila);
+  if (P.clima_sel === 'si') {
+    P.clima.forEach((e, i) => {
+      clima.appendChild(h('div', { class: 'row' }, campo('Qué pasó', e, 'tipo', { list: 'dl-clima' }), campo('Desde', e, 'inicio', { type: 'time' }), campo('Hasta', e, 'fin', { type: 'time' }),
+        h('button', { class: 'sec', style: 'flex:0 0 80px;padding:12px', onclick: () => { P.clima.splice(i, 1); mostrar(); } }, 'Quitar')));
+    });
+    clima.appendChild(h('div', { class: 'row' }, h('button', { class: 'sec', onclick: () => { P.clima.push({ tipo: 'Lluvia', inicio: '', fin: '', obs: '' }); mostrar(); } }, '+ Otra vez que llovió')));
+  }
+  c.appendChild(clima);
+}
+
+function totalTexto(a) { const q = PD.cantidadActividad(a); return isNaN(q) ? 'Total: completa las medidas' : 'Total: ' + PD.fmt(q) + ' ' + PD.undPdf(a.unidad); }
+function tarjetaActividad(a, i) {
+  const card = h('div', { class: 'card' });
+  const tot = h('div', { class: 'total' }, totalTexto(a));
+  const act = () => { tot.textContent = totalTexto(a); };
+  card.appendChild(h('div', {}, h('span', { class: 'n' }, a.n), h('b', {}, 'Actividad ' + a.n)));
+  card.appendChild(campo('¿Qué hicieron?', a, 'descripcion', { list: 'dl-act', ph: 'Ej: Excavación del canal', alCambiar: () => {
+    const s = sugerencias.find(x => x.descripcion.toUpperCase() === a.descripcion.trim().toUpperCase());
+    if (s && !a.unidad) { a.unidad = s.unidad; mostrar(); }
+  } }));
+  card.appendChild(h('div', { class: 'row' }, campo('¿En qué se mide?', a, 'unidad', { desplegable: () => PD.UNIDADES.map(u => u.cod + ' — ' + u.texto), tituloLista: '¿En qué se mide?', libre: ACT_OTRA ? 'Escribir otra unidad' : '', req: true, ph: 'Toca y elige', ayuda: 'Toca y elige de la lista.',
+    alTerminar: () => {
+      const antes = a.unidad; a.unidad = PD.normUnidad(a.unidad);
+      if (a.unidad && !PD.unidadValida(a.unidad)) { a.unidad = ''; aviso('La unidad "' + antes + '" no es válida. Elige una de la lista o escribe una (máx. 20 letras).', 'err'); }
+      mostrar();
+    } })));
+  const labels = PD.dimsLabels(a.unidad);
+  if (labels.length) {
+    const f = h('div', { class: 'row' });
+    labels.forEach((d, k) => f.appendChild(decimal(d, a, 'd' + (k + 1), { alCambiar: act })));
+    card.appendChild(f);
+    card.appendChild(h('div', { class: 'row' },
+      decimal('Descuentos', a, 'descuentos', { alCambiar: act, ayuda: 'Lo que no cuenta (ej: una tubería dentro). Si no hay, deja 0.' }),
+      decimal('Factor', a, 'factor', { alCambiar: act, ayuda: 'Veces que se repitió, o esponjamiento (ej: 1.6). Si no, deja 1.' })));
+    card.appendChild(tot);
+  }
+  card.appendChild(h('div', { class: 'row' }, campo('Observaciones (opcional)', a, 'obs')));
+  card.appendChild(h('div', { class: 'row' }, h('button', { class: 'sec', onclick: () => { if (confirm('¿Quitar esta actividad?')) { quitarActividad(i); mostrar(); } } }, 'Quitar actividad')));
+  return card;
+}
+function pasoActividades(c) {
+  c.appendChild(h('h2', {}, 'Actividades'));
+  c.appendChild(h('p', { class: 'guia' }, 'Escribe cada trabajo que hicieron hoy y sus medidas.'));
+  P.actividades.forEach((a, i) => c.appendChild(tarjetaActividad(a, i)));
+  c.appendChild(h('button', { class: 'sec', onclick: () => { P.actividades.push(nuevaActividad()); foco = true; mostrar(); } }, '+ Agregar actividad'));
+}
+
+function horas(o, top) {
+  const fila = h('div', { class: 'row' }, campo('Entró', o, 'inicio', { type: 'time' }), campo('Salió', o, 'fin', { type: 'time' }));
+  const guardaHor = () => { if (!o.inicio || !o.fin) return; const k = (P.maquinas || []).includes(o) ? 'maq' : (P.personal || []).includes(o) ? 'per' : null; if (k) { if (ULT.ref !== P) ULT = { ref: P, per: null, maq: null }; ULT[k] = { inicio: o.inicio, fin: o.fin }; } };
+  fila.addEventListener('input', guardaHor); fila.addEventListener('change', guardaHor);
+  return fila;
+}
+function pasoPersonal(c) {
+  c.appendChild(h('h2', {}, 'Personal'));
+  c.appendChild(h('p', { class: 'guia' }, 'Deja marcado a quien vino. Quita la marca a quien no vino.'));
+  P.personal.forEach((p, i) => {
+    const card = h('div', { class: 'card' + (p.estado === 'AUSENTE' ? ' off' : '') });
+    const cb = h('input', { type: 'checkbox', checked: p.estado !== 'AUSENTE', onchange: () => { p.estado = cb.checked ? 'PRESENTE' : 'AUSENTE'; mostrar(); } });
+    card.appendChild(h('div', { class: 'row' }, h('label', { class: 'chk' }, cb, 'Vino'),
+      h('button', { class: 'sec', style: 'flex:0 0 90px', onclick: () => { if (confirm('¿Quitar de la lista?')) { P.personal.splice(i, 1); mostrar(); } } }, 'Quitar')));
+    card.appendChild(h('div', { class: 'row' }, campo('Nombre', p, 'nombre', { list: 'dl-persona' }), campo('Cargo', p, 'cargo', { list: 'dl-cargo' }), campo('Centro de costos', p, 'c_costo', { list: 'dl-cc' })));
+    if (p.estado !== 'AUSENTE') { card.appendChild(horas(p)); card.appendChild(chips(p)); }
+    c.appendChild(card);
+  });
+  c.appendChild(h('button', { class: 'sec', onclick: () => { P.personal.push(nuevaPersona()); foco = true; mostrar(); } }, '+ Agregar persona'));
+}
+
+function pasoMaquinas(c) {
+  c.appendChild(h('h2', {}, 'Máquinas'));
+  c.appendChild(h('p', { class: 'guia' }, 'Cuáles máquinas trabajaron y si alguna se varó.'));
+  P.maquinas.forEach((m, i) => {
+    const off = m.estado === 'NO ESTUVO';
+    const card = h('div', { class: 'card' + (off ? ' off' : '') });
+    const s = h('select', { onchange: () => { m.estado = s.value; mostrar(); } });
+    [['OPERANDO', 'Trabajó bien'], ['OPERO Y SE VARO', 'Trabajó y se varó'], ['VARADA', 'Estuvo varada'], ['NO ESTUVO', 'No vino']].forEach(o => s.appendChild(h('option', { value: o[0], selected: m.estado === o[0] }, o[1])));
+    card.appendChild(h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Estado'), s),
+      h('button', { class: 'sec', style: 'flex:0 0 90px', onclick: () => { if (confirm('¿Quitar de la lista?')) { P.maquinas.splice(i, 1); mostrar(); } } }, 'Quitar')));
+    card.appendChild(h('div', { class: 'row' }, campo('Máquina', m, 'nombre', { list: 'dl-maq' }), campo('No. de recibo', m, 'recibo'), campo('Centro de costos', m, 'c_costo', { list: 'dl-cc' })));
+    if (!off) {
+      card.appendChild(horas(m));
+      if (m.estado === 'OPERO Y SE VARO' || m.estado === 'VARADA') card.appendChild(h('div', { class: 'row' }, campo('¿A qué hora se varó? ¿Qué pasó?', m, 'obs')));
+      if (m.estado !== 'VARADA') card.appendChild(chips(m));
+    }
+    c.appendChild(card);
+  });
+  c.appendChild(h('button', { class: 'sec', onclick: () => { P.maquinas.push(nuevaMaquina()); foco = true; mostrar(); } }, '+ Agregar máquina'));
+}
+
+function fotosDe(ids) { return ids.map(id => P.fotos.find(f => f.id === id)).filter(Boolean); }
+function pasoMateriales(c) {
+  c.appendChild(h('h2', {}, 'Materiales'));
+  c.appendChild(h('p', { class: 'guia' }, 'Material que retiraron del almacén. Marca los de hoy. Si tienes la foto del albarán, con eso basta: no hace falta escribir el nombre ni la cantidad.'));
+  P.materiales.forEach((m, i) => {
+    const usado = m.estado !== 'NO USADO';
+    const card = h('div', { class: 'card' + (usado ? '' : ' off') });
+    const cb = h('input', { type: 'checkbox', checked: usado, onchange: () => { m.estado = cb.checked ? 'USADO' : 'NO USADO'; mostrar(); } });
+    card.appendChild(h('div', { class: 'row' }, h('label', { class: 'chk' }, cb, 'Lo retiraron hoy'),
+      h('button', { class: 'sec', style: 'flex:0 0 90px', onclick: () => { if (confirm('¿Quitar de la lista?')) { m.fotos_ids.forEach(id => { P.fotos = P.fotos.filter(f => f.id !== id); }); P.materiales.splice(i, 1); mostrar(); } } }, 'Quitar')));
+    card.appendChild(h('div', { class: 'row' }, campo('Material retirado', m, 'nombre', { list: 'dl-mat', req: !m.fotos_ids.length }), campo('Almacén', m, 'procedencia', { list: 'dl-alm' }), campo('Centro de costos', m, 'c_costo', { list: 'dl-cc' })));
+    if (usado) card.appendChild(h('div', { class: 'row' }, campo('No. de albarán (si lo tiene)', m, 'albaran')));
+    if (usado) {
+      card.appendChild(h('div', { class: 'row' }, decimal('Cantidad', m, 'cantidad', { req: !m.fotos_ids.length }), campo('Unidad', m, 'unidad', { desplegable: () => PD.UNIDADES.map(u => u.cod + ' — ' + u.texto), tituloLista: 'Unidad', libre: 'Escribir otra unidad', req: false, ph: 'Toca y elige', alTerminar: () => { m.unidad = PD.normUnidad(m.unidad); cambio(); } }), campo('Dónde se usó', m, 'ubicacion', { list: 'dl-ubic' })));
+      card.appendChild(chips(m));
+      const gal = h('div', { class: 'fotos' });
+      fotosDe(m.fotos_ids).forEach(f => gal.appendChild(miniFoto(f, () => { P.fotos = P.fotos.filter(x => x.id !== f.id); m.fotos_ids = m.fotos_ids.filter(x => x !== f.id); mostrar(); })));
+      card.appendChild(h('div', { class: 'row' }, gal));
+      card.appendChild(h('div', { class: 'row' }, botonFoto('📷 Foto del albarán (puedes poner varias)', true, false, ph => {
+        const f = { id: uid(), tipo: 'ALBARAN', caption: '', data: ph.data, w: ph.w, h: ph.h, url: '' };
+        P.fotos.push(f); m.fotos_ids.push(f.id); mostrar();
+      })));
+    }
+    c.appendChild(card);
+  });
+  c.appendChild(h('button', { class: 'sec', onclick: () => { P.materiales.push(nuevoMaterial()); foco = true; mostrar(); } }, '+ Agregar material'));
+}
+
+const sinActFotos = () => P.fotos.filter(f => f.tipo !== 'ALBARAN' && !(f.acts || []).length).length;
+const actsInicial = () => P.actividades.length === 1 ? [P.actividades[0].n] : [];
+function chipsFoto(f) {
+  if (!P.actividades.length) return null;
+  f.acts = f.acts || [];
+  const c = h('div', { class: 'chips' });
+  P.actividades.forEach(a => {
+    const b = h('button', { type: 'button', class: 'chip' + (f.acts.indexOf(a.n) >= 0 ? ' on' : ''),
+      onclick: () => { const i = f.acts.indexOf(a.n); if (i >= 0) f.acts.splice(i, 1); else f.acts.push(a.n); b.classList.toggle('on'); cambio(); } }, 'Act. ' + a.n);
+    c.appendChild(b);
+  });
+  return h('div', {}, h('label', {}, '¿De qué actividad es?'), c);
+}
+function pasoFotos(c) {
+  c.appendChild(h('h2', {}, 'Fotos del trabajo'));
+  c.appendChild(h('p', { class: 'guia' }, 'Toma fotos de lo que hicieron hoy. Marca la actividad de cada foto: así el jefe la encuentra rápido. Saldrán en el PDF.'));
+  const gen = P.fotos.filter(f => f.tipo !== 'ALBARAN');
+  const gal = h('div', { class: 'fotos' });
+  gen.forEach(f => gal.appendChild(h('div', {}, h('img', { src: f.data, alt: 'foto' }),
+    campo('Qué se ve (opcional)', f, 'caption'), chipsFoto(f),
+    h('button', { class: 'sec', style: 'margin-top:4px;padding:8px', onclick: () => { P.fotos = P.fotos.filter(x => x.id !== f.id); mostrar(); } }, 'Quitar'))));
+  c.appendChild(gal);
+  if (gen.length < MAXFOTOS) {
+    c.appendChild(h('div', { class: 'row' }, botonFoto('📷 Tomar foto', false, true, ph => { P.fotos.push({ id: uid(), tipo: 'GENERAL', caption: '', acts: actsInicial(), data: ph.data, w: ph.w, h: ph.h, url: '' }); mostrar(); }),
+      botonFoto('🖼 Elegir de la galería', true, false, ph => { if (P.fotos.filter(f => f.tipo !== 'ALBARAN').length < MAXFOTOS) { P.fotos.push({ id: uid(), tipo: 'GENERAL', caption: '', acts: actsInicial(), data: ph.data, w: ph.w, h: ph.h, url: '' }); } mostrar(); })));
+  } else c.appendChild(h('small', {}, 'Máximo ' + MAXFOTOS + ' fotos.'));
+}
+
+function pasoPedidos(c) {
+  c.appendChild(h('h2', {}, 'Pedir para mañana u otro día'));
+  c.appendChild(h('p', { class: 'guia' }, 'Lo que necesitan y para cuándo. Si no necesitan nada, pasa al siguiente.'));
+  P.solicitudes.forEach((s, i) => {
+    const cu = h('select', { onchange: () => { s.cuando = cu.value; mostrar(); } },
+      h('option', { value: 'MANANA', selected: s.cuando !== 'FECHA' }, 'Para mañana'), h('option', { value: 'FECHA', selected: s.cuando === 'FECHA' }, 'Para otra fecha'));
+    c.appendChild(h('div', { class: 'card' }, h('div', { class: 'row' }, campo('Qué piden', s, 'tipo', { list: 'dl-pedido', req: false }),
+      h('button', { class: 'sec', style: 'flex:0 0 90px', onclick: () => { P.solicitudes.splice(i, 1); mostrar(); } }, 'Quitar')),
+      h('div', { class: 'row' }, h('div', {}, h('label', {}, '¿Para cuándo?'), cu), s.cuando === 'FECHA' ? campo('¿Qué día?', s, 'fecha', { type: 'date' }) : null),
+      h('div', { class: 'row' }, campo('Qué necesitan', s, 'detalle', { ph: 'Ej: ACPM para la retroexcavadora' })),
+      h('div', { class: 'row' }, decimal('Cantidad', s, 'cantidad', { req: false }), campo('Unidad', s, 'unidad', { ph: 'Toca y elige', desplegable: () => ['galones','personas','unidades','horas','kilos','m³'], tituloLista: 'Unidad', libre: 'Escribir otra unidad' })),
+      h('div', { class: 'row' }, campo('Observación (opcional)', s, 'obs'))));
+  });
+  c.appendChild(h('button', { class: 'sec', onclick: () => { P.solicitudes.push(nuevaSolicitud()); foco = true; mostrar(); } }, '+ Agregar pedido'));
+}
+
+/* ---------- revisar ---------- */
+function validar() {
+  const pr = [], mk = new WeakMap();
+  const m = (paso, t, o, ks, msg) => {
+    pr.push({ paso: paso, t: t });
+    if (o) { const e = mk.get(o) || {}; [].concat(ks).forEach(k => { e[k] = msg || 'Falta este dato'; }); mk.set(o, e); }
+  };
+  const hh = (a, b) => a && b && b !== a; // fin menor que inicio = turno de noche (pasa la medianoche)
+  const e0 = P.encabezado;
+  if (!e0.localizacion.trim()) m(0, 'Falta el lugar.', e0, 'localizacion');
+  if (!/^\d{1,6}$/.test(e0.pk)) m(0, 'Falta el PK (solo números).', e0, 'pk', 'Escribe solo números');
+  if (!P.clima_sel) m(0, 'Responde si hubo mal clima.', P, 'clima_sel', 'Elige Sí o No');
+  if (P.clima_sel === 'si') P.clima.forEach(e => { if (!String(e.tipo || '').trim()) m(0, 'Falta decir qué pasó con el clima (lluvia, tormenta…).', e, 'tipo'); if (!hh(e.inicio, e.fin)) m(0, 'Revisa la hora del clima.', e, ['inicio', 'fin'], 'Revisa la hora'); });
+  if (!P.actividades.length) m(1, 'Agrega al menos una actividad.');
+  P.actividades.forEach(a => {
+    if (!a.descripcion.trim()) m(1, 'La actividad ' + a.n + ' no tiene nombre.', a, 'descripcion');
+    if (!a.unidad) m(1, 'Elige en qué se mide la actividad ' + a.n + '.', a, 'unidad', 'Elige una opción');
+    else if (!PD.unidadValida(a.unidad)) m(1, 'La unidad "' + a.unidad + '" de la actividad ' + a.n + ' no es válida. Elige una de la lista o escribe una.', a, 'unidad', 'Unidad no válida: elige de la lista');
+    else if (isNaN(PD.cantidadActividad(a))) {
+      const ks = [];
+      for (let i = 1; i <= PD.dimsDe(a.unidad); i++) if (!(PD.num(a['d' + i]) > 0)) ks.push('d' + i);
+      if (isNaN(PD.num(a.descuentos)) || PD.num(a.descuentos) < 0) ks.push('descuentos');
+      if (!(PD.num(a.factor) > 0)) ks.push('factor');
+      m(1, 'Revisa las medidas de la actividad ' + a.n + '.', a, ks.length ? ks : 'unidad', 'Revisa este número');
+    }
+  });
+  P.personal.forEach(p => {
+    if (!p.nombre.trim()) return m(2, 'Hay una persona sin nombre.', p, 'nombre');
+    if (!String(p.cargo || '').trim()) return m(2, 'Falta el cargo de ' + p.nombre + '.', p, 'cargo');
+    if (p.estado === 'AUSENTE') return;
+    if (!p.c_costo.trim()) m(2, 'Falta el centro de costos de ' + p.nombre + '.', p, 'c_costo');
+    if (!hh(p.inicio, p.fin)) m(2, 'Revisa las horas de ' + p.nombre + '.', p, ['inicio', 'fin'], 'Revisa la hora');
+    if (P.actividades.length && !p.acts.length) m(2, '¿En qué actividad trabajó ' + p.nombre + '?', p, 'acts', 'Toca una actividad');
+  });
+  P.maquinas.forEach(x => {
+    if (!x.nombre.trim()) return m(3, 'Hay una máquina sin nombre.', x, 'nombre');
+    if (x.estado === 'NO ESTUVO') return;
+    if (!x.c_costo.trim()) m(3, 'Falta el centro de costos de ' + x.nombre + '.', x, 'c_costo');
+    if (!hh(x.inicio, x.fin)) m(3, 'Revisa las horas de ' + x.nombre + '.', x, ['inicio', 'fin'], 'Revisa la hora');
+    if (P.actividades.length && x.estado !== 'VARADA' && !x.acts.length) m(3, '¿En qué actividad trabajó ' + x.nombre + '?', x, 'acts', 'Toca una actividad');
+  });
+  P.materiales.forEach(x => {
+    if (x.estado === 'NO USADO') return;
+    if ((x.fotos_ids || []).length) { if (!x.c_costo.trim()) m(4, 'Falta el centro de costos del material del albarán.', x, 'c_costo'); return; }
+    if (!x.nombre.trim()) return m(4, 'Hay un material sin nombre (o toma la foto del albarán).', x, 'nombre');
+    if (!(PD.num(x.cantidad) > 0)) m(4, 'Falta la cantidad de ' + x.nombre + '.', x, 'cantidad', 'Escribe la cantidad');
+    if (!x.c_costo.trim()) m(4, 'Falta el centro de costos de ' + x.nombre + '.', x, 'c_costo');
+    if (P.actividades.length && !x.acts.length) m(4, '¿En qué actividad se usó ' + x.nombre + '?', x, 'acts', 'Toca una actividad');
+  });
+  P.fotos.forEach((f, i) => {
+    if (f.tipo !== 'ALBARAN' && P.actividades.length && !(f.acts || []).length) m(5, 'La foto ' + (P.fotos.filter(x => x.tipo !== 'ALBARAN').indexOf(f) + 1) + ' no tiene actividad.', f, 'acts', 'Toca una actividad');
+  });
+  P.solicitudes.forEach(q => {
+    if (!q.detalle.trim()) m(6, 'Hay un pedido sin explicar.', q, 'detalle');
+    if (q.cuando === 'FECHA' && !(q.fecha && q.fecha >= hoy())) m(6, 'Elige la fecha del pedido (hoy o después).', q, 'fecha', 'Elige una fecha');
+  });
+  ERR = mk;
+  return pr;
+}
+function pasoRevisar(c) {
+  c.appendChild(h('h2', {}, 'Revisar y guardar'));
+  const pr = validar();
+  const pres = P.personal.filter(p => p.estado !== 'AUSENTE').length;
+  c.appendChild(h('div', { class: 'card' },
+    h('div', {}, P.actividades.length + ' actividades'), h('div', {}, pres + ' personas (' + (P.personal.length - pres) + ' no vinieron)'),
+    h('div', {}, P.maquinas.length + ' máquinas'), h('div', {}, P.materiales.filter(x => x.estado !== 'NO USADO').length + ' materiales'),
+    h('div', {}, P.fotos.length + ' fotos' + (P.actividades.length > 1 && sinActFotos() ? ' (' + sinActFotos() + ' sin actividad)' : '')), h('div', {}, P.solicitudes.length + ' pedidos para mañana')));
+  if (pr.length) {
+    const b = h('div', { class: 'card' }, h('b', {}, 'Falta arreglar esto:'));
+    pr.forEach(x => b.appendChild(h('div', { class: 'prob' }, h('span', {}, x.t), h('button', { class: 'sec', onclick: () => { paso = x.paso; mostrar(); } }, 'Ir'))));
+    c.appendChild(b);
+  }
+  c.appendChild(h('button', { onclick: guardar }, 'Guardar parte'));
+}
+
+/* ---------- guardar, PDF y envío ---------- */
+function copia(o) { return JSON.parse(JSON.stringify(o)); }
+function unidadMala(parte) { return (parte.actividades || []).find(a => !PD.unidadValida(a.unidad)); }
+function conPdf(parte) { const mal = unidadMala(parte); if (mal) throw new Error('Unidad no válida: ' + mal.unidad); return PD.generarParteDoc(parte, { llave: user.llave, encargado: user.nombre, residente: 'INGENIERO RESIDENTE AUXILIAR', control: 'CONTROL DE GESTION' }, window.jspdf.jsPDF); }
+
+async function guardar() {
+  verErr = true;
+  const pr = validar();
+  if (pr.length) { aviso('Falta arreglar ' + pr.length + ' cosa(s).', 'err'); paso = pr[0].paso; mostrar(); return; }
+  aviso('Guardando…');
+  const parte = copia(P);
+  const idPrev = idP(parte.fecha, user.llave, parte.n || 1);
+  const pend = ((await kv.get('cola')) || []).find(x => x.id === idPrev);
+  const cambioF = !!P.fechaOrig && P.fechaOrig !== parte.fecha;
+  if (cambioF && !navigator.onLine) { aviso('Para cambiar la fecha del parte necesitas señal.', 'err'); return; }
+  parte.rev = cambioF ? 1 : pend ? (pend.parte.rev || 1) : ((P.rev || 0) + 1);
+  P.rev = parte.rev; editando = true;
+  parte.actividades.forEach(a => { a.cantidad = PD.cantidadActividad(a); });
+  parte.encabezado.pk = PD.formatoPK(parte.encabezado.pk);
+  const hhmm = new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }).replace(':', '');
+  const uid8 = (Math.random().toString(36).slice(2, 7) + Date.now().toString(36).slice(-3)).toLowerCase();
+  ultId = { hhmm: hhmm, uid: uid8 };
+  let blob = null, b64 = null;
+  try { const d = conPdf(parte); blob = d.output('blob'); b64 = d.output('datauristring').split(',')[1]; } catch (e) { console.error(e); }
+  const id = idP(parte.fecha, user.llave, parte.n || 1);
+  const entrada = { id: id, ts: Date.now(), llave: user.llave, parte: parte, pdf: b64, hhmm: hhmm, uid: uid8, datosOk: false, pdfOk: !b64 };
+  await mutarCola(c => c.filter(x => x.id !== id).concat([entrada]));
+  await kv.set('roster', { llave: user.llave, parte: parte });
+  await guardarRF(parte);
+  ultimoPdf = blob;
+  clearTimeout(tBorr);
+  await kv.set('borrador', { fecha: P.fecha, llave: user.llave, parte: P, paso: paso, guardado: true });
+  aviso('');
+  mostrarListo(parte, !!blob, entrada.ts);
+  await sincronizar(true, true); // se envía solo, con barra de progreso
+  if (cambioF) await quitarFechaVieja(parte, id);
+  pintarEstado();
+}
+// al cambiar la fecha de un parte ya enviado: se borra el de la fecha equivocada
+async function quitarFechaVieja(parte, idNuevo) {
+  const fo = P.fechaOrig, no = P.nOrig || 1;
+  if ((((await kv.get('cola')) || []).some(x => x.id === idNuevo))) { aviso('El parte nuevo aún no se envía; el de la fecha anterior sigue en el sistema.', 'err'); return; }
+  try {
+    const r = await api({ accion: 'eliminar', llave: user.llave, fecha: fo, n: no });
+    if (!r.ok) { aviso(r.mensaje || 'No se pudo quitar el parte de la fecha anterior.', 'err'); return; }
+    await mutarCola(c => c.filter(x => !(x.llave === user.llave && x.parte.fecha === fo && (x.parte.n || 1) === no)));
+    const k = 'bib_' + user.llave;
+    await kv.set(k, ((await kv.get(k)) || []).filter(x => !(x.fecha === fo && (x.n || 1) === no)));
+    P.fechaOrig = parte.fecha; P.nOrig = parte.n || 1;
+  } catch (e) { aviso('No se pudo quitar el parte de la fecha anterior.', 'err'); }
+}
+
+async function mutarCola(fn) { const c = (await kv.get('cola')) || []; await kv.set('cola', fn(c)); }
+
+function mostrarListo(parte, hayPdf, creado) {
+  $('app').hidden = true; $('barra').hidden = true; $('listo').hidden = false;
+  const L = $('listo'); L.textContent = '';
+  L.appendChild(h('div', { class: 'card' }, h('h2', {}, '✔ Parte guardado'), bloqueFechas(parte.fecha, creado || Date.now()), h('p', { id: 'estadoEnvio', style: 'font-weight:700' }, 'Está guardado en el teléfono.')));
+  L.appendChild(h('div', { class: 'row', id: 'filaReintento', hidden: true }, h('button', { class: 'env', id: 'btnEnviar', onclick: () => sincronizar(true, true) }, '🔄 Reintentar envío')));
+  L.appendChild(h('div', { class: 'row' }, h('button', { onclick: () => biblioteca() }, '🏠 Volver al inicio')));
+  if (hayPdf) {
+    L.appendChild(h('div', { class: 'row' }, h('button', { onclick: compartir }, 'Compartir PDF por WhatsApp')));
+    L.appendChild(h('div', { class: 'row' }, h('button', { class: 'sec', onclick: verPdf }, 'Ver / descargar PDF')));
+  } else L.appendChild(h('p', { class: 'aviso err' }, 'No se pudo crear el PDF en este teléfono. Los datos sí quedaron guardados.'));
+  L.appendChild(h('div', { class: 'row' }, h('button', { class: 'sec', onclick: () => { menuEdicion(); } }, 'Corregir el parte')));
+  pintarEstado();
+}
+async function pintarEstado() {
+  const e = $('estadoEnvio'); if (!e) return;
+  const c = (await kv.get('cola')) || [];
+  const pend = c.some(x => x.id === (P && user ? idP(P.fecha, user.llave, P.n || 1) : ''));
+  e.textContent = pend ? '⚠ NO ha llegado a la oficina. Está guardado en este celular y se enviará solo cuando haya señal. Si ya tienes señal, toca "Reintentar envío".' : '✔ Ya llegó a la oficina.';
+  e.style.color = pend ? '#b3261e' : '#14532d';
+  const fr = $('filaReintento'); if (fr) fr.hidden = !pend;
+}
+function nombrePdf() {
+  if (!ultId) ultId = { hhmm: new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }).replace(':', ''), uid: (Math.random().toString(36).slice(2, 7) + Date.now().toString(36).slice(-3)).toLowerCase() };
+  return 'Parte_' + user.llave + '_' + P.fecha + ((P.n || 1) > 1 ? '_n' + P.n : '') + ((P.rev || 1) > 1 ? '_R' + P.rev : '') + '_' + ultId.hhmm + '_' + ultId.uid + '.pdf';
+}
+async function obtenerPdf() {
+  if (ultimoPdf) return ultimoPdf;
+  const ro = await kv.get('roster');
+  if (ro && ro.parte) { try { ultimoPdf = conPdf(ro.parte).output('blob'); } catch (e) {} }
+  return ultimoPdf;
+}
+async function compartir() {
+  if (!(await obtenerPdf())) return;
+  const f = new File([ultimoPdf], nombrePdf(), { type: 'application/pdf' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Parte diario ' + PD.fechaLarga(P.fecha) });
+    else verPdf();
+  } catch (e) { if (e && e.name !== 'AbortError') verPdf(); }
+}
+async function verPdf() {
+  if (!(await obtenerPdf())) return;
+  const u = URL.createObjectURL(ultimoPdf);
+  const a = h('a', { href: u, download: nombrePdf() }); document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
+
+let sincronizando = false;
+function payload(parte) {
+  const p = copia(parte);
+  p.fotos = p.fotos.map(f => ({ id: f.id, tipo: f.tipo, caption: f.caption, acts: f.tipo === 'ALBARAN' ? [] : (f.acts || []), url: f.url || '', data: f.url ? undefined : f.data }));
+  return p;
+}
+let otraVez = false;
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+let wl = null;
+const bloquearSalida = ev => { ev.preventDefault(); ev.returnValue = ''; return ''; };
+function envioUI(on, frac, txt) {
+  const e = $('envio'); if (!e) return;
+  if (!on) { e.hidden = true; return; }
+  const p = Math.round(Math.max(0, Math.min(1, frac || 0)) * 100);
+  e.hidden = false; $('envBar').style.width = p + '%'; $('envPct').textContent = p + '%'; if (txt) $('envTxt').textContent = txt;
+}
+// Envía a la oficina todo lo que está en la cola. Con ui=true muestra la ventana con barra de progreso.
+// Un parte rechazado NO bloquea a los demás; un parte solo sale de la cola cuando la oficina confirma que lo recibió.
+async function sincronizar(manual, ui) {
+  if (sincronizando) {
+    if (!ui) { otraVez = true; return { ocupado: true }; }
+    for (let k = 0; k < 300 && sincronizando; k++) await dormir(300);
+    if (sincronizando) return { ocupado: true };
+  }
+  sincronizando = true;
+  const res = { enviados: 0, rechazos: [], sinSenal: false, quedan: 0 };
+  let uiOn = false, tmr = null;
+  try {
+    const cola = (await kv.get('cola')) || [];
+    if (!cola.length) return res;
+    if (!navigator.onLine) { res.sinSenal = true; res.quedan = cola.length; if (ui) aviso('No hay señal. Tu parte está guardado en el celular y se enviará solo cuando haya señal.', 'err', true); return res; }
+    const pasos = cola.reduce((n, e) => n + (e.datosOk ? 0 : 1) + (e.pdfOk ? 0 : 1), 0) || 1;
+    let hechos = 0;
+    if (ui) {
+      uiOn = true; envioUI(true, 0, 'Conectando con la oficina…');
+      window.addEventListener('beforeunload', bloquearSalida);
+      try { if (navigator.wakeLock) wl = await navigator.wakeLock.request('screen'); } catch (e) {}
+    }
+    // la barra avanza suave dentro de cada paso y salta al completarlo
+    const conBarra = async (txt, fn) => {
+      const t0 = Date.now(), base = hechos / pasos, tope = (hechos + 1) / pasos;
+      if (uiOn) { envioUI(true, base, txt); tmr = setInterval(() => envioUI(true, base + (tope - base) * 0.9 * (1 - Math.exp(-(Date.now() - t0) / 7000)), txt), 400); }
+      try { return await fn(); } finally { clearInterval(tmr); }
+    };
+    const rechazar = async (e, msg) => { res.rechazos.push(msg); if (e.error !== msg) { e.error = msg; await mutarCola(c => c.map(x => (x.id === e.id && x.ts === e.ts) ? e : x)); } };
+    for (const e of cola) {
+      const nom = PD.fechaLarga(e.parte.fecha);
+      if (!e.datosOk) {
+        const mal = unidadMala(e.parte);
+        if (mal) { await rechazar(e, 'Tiene una unidad no válida ("' + mal.unidad + '" en la actividad ' + mal.n + '). Ábrelo, elige la unidad de la lista y guarda de nuevo.'); hechos += (e.pdfOk ? 1 : 2); continue; }
+        const r = await conBarra('Enviando los datos del parte del ' + nom + '…', () => api({ accion: 'guardar', llave: e.llave, parte: payload(e.parte), creado: e.ts }, 120000));
+        if (!r.ok && r.codigo !== 'PASADO') { await rechazar(e, r.mensaje || 'La oficina no aceptó el parte.'); hechos += (e.pdfOk ? 1 : 2); continue; }
+        e.parte.fotos.forEach(f => { if (r.fotos && r.fotos[f.id]) f.url = r.fotos[f.id]; });
+        if (P && P.fecha === e.parte.fecha && (P.n || 1) === (e.parte.n || 1)) P.fotos.forEach(f => { if (r.fotos && r.fotos[f.id]) f.url = r.fotos[f.id]; });
+        e.datosOk = true; hechos++;
+        await mutarCola(c => c.map(x => (x.id === e.id && x.ts === e.ts) ? e : x));
+      }
+      if (e.datosOk && !e.pdfOk) {
+        const r2 = await conBarra('Enviando el PDF del parte del ' + nom + '…', () => api({ accion: 'pdf', llave: e.llave, fecha: e.parte.fecha, n: e.parte.n || 1, rev: e.parte.rev || 1, pdf: e.pdf, hhmm: e.hhmm, uid: e.uid, creado: e.ts }, 120000));
+        if (!r2.ok && r2.codigo !== 'PASADO') { await rechazar(e, r2.mensaje || 'No se pudo subir el PDF.'); hechos++; continue; }
+        e.pdfOk = true; hechos++;
+      }
+      if (e.datosOk && e.pdfOk) {
+        await mutarCola(c => c.filter(x => !(x.id === e.id && x.ts === e.ts))); res.enviados++;
+        try {
+          const kb = 'bib_' + e.llave, nb = e.parte.n || 1;
+          const lb = ((await kv.get(kb)) || []).filter(x => !(x.fecha === e.parte.fecha && (x.n || 1) === nb));
+          lb.unshift({ fecha: e.parte.fecha, n: nb, pdf: true, rev: e.parte.rev || 1, creado: e.ts });
+          await kv.set(kb, lb);
+        } catch (e2) {}
+      }
+    }
+    if (uiOn) envioUI(true, 1, 'Listo');
+  } catch (err) {
+    res.sinSenal = true; // se cortó la conexión: el parte sigue guardado y se reintenta solo
+    if (ui) aviso('No se pudo enviar (la conexión falló). Tu parte sigue guardado en el celular y se reintentará solo.', 'err', true);
+  } finally {
+    clearInterval(tmr);
+    if (uiOn) { await dormir(450); envioUI(false); window.removeEventListener('beforeunload', bloquearSalida); try { if (wl) await wl.release(); } catch (e) {} wl = null; }
+    try { res.quedan = ((await kv.get('cola')) || []).length; } catch (e) {}
+    sincronizando = false; await pintarEstado();
+    if (user && !$('biblio').hidden) biblioteca();
+    if (otraVez) { otraVez = false; setTimeout(() => sincronizar(false), 300); }
+  }
+  if (res.rechazos.length) aviso(res.rechazos.length === 1 ? 'Un parte no se pudo enviar: ' + res.rechazos[0] : res.rechazos.length + ' partes no se pudieron enviar. Mira el motivo en "Mis partes".', 'err', true);
+  else if (ui && res.enviados && !res.sinSenal) aviso(res.enviados === 1 ? 'Parte enviado a la oficina ✔' : res.enviados + ' partes enviados a la oficina ✔', 'ok', true);
+  return res;
+}
+// Reintentos automáticos: cada 45 s, al volver a la app y al recuperar señal (además de al abrirla)
+setInterval(() => { try { if (user && navigator.onLine && !sincronizando) kv.get('cola').then(c => { if (c && c.length) sincronizar(false); }); } catch (e) {} }, 45000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && user && navigator.onLine) sincronizar(false); });
+
+/* ---------- arranque ---------- */
+$('btnIngresar').onclick = ingresar;
+$('llave').onkeydown = e => { if (e.key === 'Enter') ingresar(); };
+$('btnSalir').onclick = salir;
+$('btnBib').onclick = biblioteca;
+$('btnMenu').onclick = () => menuEdicion();
+$('atras').onclick = () => { if (paso > 0) { paso--; mostrar(); } };
+$('sig').onclick = () => { if (paso < PASOS.length - 1) { paso++; mostrar(); } };
+window.addEventListener('online', () => { estadoRed(); sincronizar(false); });
+window.addEventListener('offline', estadoRed);
+estadoRed();
+if ('serviceWorker' in navigator) { const hab = !!navigator.serviceWorker.controller; let rec = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hab || rec) return; rec = true; /* versión nueva: no se recarga sola mientras se usa; aviso para actualizar con un toque */ if (!document.getElementById('nuevaVer')) { const d = document.createElement('button'); d.id = 'nuevaVer'; d.textContent = '🔄 Hay una versión nueva de Parte diario · toca aquí para actualizar'; d.style.cssText = 'position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:99999;background:#0a7a32;color:#fff;border:0;border-radius:24px;padding:12px 20px;font-weight:800;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;width:max-content;max-width:92vw'; d.onclick = () => location.reload(); document.body.appendChild(d); } }); navigator.serviceWorker.register('sw.js').then(reg => { const buscar = () => { try { reg.update(); } catch (e) {} }; setInterval(buscar, 900000); document.addEventListener('visibilitychange', () => { if (!document.hidden) buscar(); }); window.addEventListener('focus', buscar); buscar(); }).catch(() => {}); }
+(async () => { try { user = await kv.get('user'); } catch (e) { user = null; } if (user) abrir(null); })();
+setTimeout(() => { try { if (['login','app','biblio','listo'].every(i => $(i).hidden)) $('login').hidden = false; } catch (e) {} }, 8000);
+setInterval(() => { const b = document.getElementById('salirTop'), l = document.getElementById('login'); if (b && l) b.hidden = !l.hidden; }, 400);
+</script>
+</body>
+</html>
