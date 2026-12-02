@@ -89,8 +89,8 @@
     return 'K' + String(Math.floor(n / 1000)).padStart(2, '0') + '+' + String(n % 1000).padStart(3, '0');
   }
 
-  // codigo unico y estable del parte (una llave por dia)
-  function codigoParte(fecha, llave, n, rev) { return 'PD-' + String(fecha || '').replace(/-/g, '') + '-' + String(llave || '').toUpperCase() + ((n || 1) > 1 ? '-' + n : '') + ((rev || 1) > 1 ? '-R' + rev : ''); }
+  // codigo unico y estable del parte: fecha + codigo del usuario (lo crea el sistema; la llave nunca se muestra)
+  function codigoParte(fecha, codigoUsuario, n, rev) { return 'PD-' + String(fecha || '').replace(/-/g, '') + '-' + String(codigoUsuario || '').toUpperCase() + ((n || 1) > 1 ? '-' + n : '') + ((rev || 1) > 1 ? '-R' + rev : ''); }
 
   const PD = { codigoParte, UNIDADES, num, dimsDe, dimsLabels, normUnidad, unidadValida, undPdf, cantidadActividad, fmt, horasEntre, fechaLarga, pkDigitos, formatoPK };
   if (typeof module !== 'undefined' && module.exports) module.exports = PD;

@@ -398,7 +398,7 @@ header>span{gap:6px!important;min-width:0}
   <div id="alertas" class="miss" data-m="resumen" style="margin:8px 0"></div>
   <div class="kpis" id="kpis" data-m="resumen"></div>
 
-  <div class="card" data-m="resumen"><h2>Control por llave y día</h2>
+  <div class="card" data-m="resumen"><h2>Control por usuario y día</h2>
     <div class="small">✔ creado (toca = PDF) · ✖ falta (en un día vencido, toca la ✖ para autorizar a ese usuario a crearlo hoy) · 🔓 autorizado hoy · verde = hoy</div>
     <div id="matNota" class="small"></div>
     <div class="tw" style="margin-top:8px"><table class="mx" id="matriz"></table></div>
@@ -406,7 +406,7 @@ header>span{gap:6px!important;min-width:0}
   </div>
 
   <div class="card" id="cPed" data-m="pedidos"><h2>Planeación y requerimientos <span id="nSol" class="small"></span></h2>
-    <div class="buscar"><input id="qPed" type="search" placeholder="🔍 Buscar en pedidos (llave, material, código…)…"><button class="sec sm" data-limpiar>Limpiar</button></div>
+    <div class="buscar"><input id="qPed" type="search" placeholder="🔍 Buscar en pedidos (usuario, material, código…)…"><button class="sec sm" data-limpiar>Limpiar</button></div>
     <div class="row"><div><label>Mostrar</label><select id="fSol"><option value="pend">Por liberar</option><option value="lib">Liberados</option><option value="todos">Todos</option></select></div>
       <div><label>Usuario</label><select id="fSolLlave"></select></div>
       <div><label>Qué piden</label><select id="fSolTipo"></select></div>
@@ -415,7 +415,7 @@ header>span{gap:6px!important;min-width:0}
     <div class="tw" style="margin-top:8px"><table id="tSol"></table></div>
   </div>
 
-  <div class="card" data-m="pedidos"><h2>Pedidos por llave: solicitado vs liberado</h2>
+  <div class="card" data-m="pedidos"><h2>Pedidos por usuario: solicitado vs liberado</h2>
     <div class="leg"><span><i style="background:var(--p1)"></i>Solicitado</span><span><i style="background:var(--p2)"></i>Liberado</span></div>
     <div id="grafico"></div>
   </div>
@@ -1538,7 +1538,7 @@ async function planillasRango(desde, hasta, llave, msg) {
       const nota = (sale.length ? 'REASIGNADOS A OTRA FECHA (siguen en este parte): ' + sale.join('; ') + '. ' : '') + (entra.length ? 'REASIGNADOS A ESTA FECHA (no cambian este parte): ' + entra.join('; ') + '.' : '');
       window.PDT.generarPlanilla(d, vs, { nombre: nom, nota: nota }, Comp, LOGO_PL);
     });
-    bajar(comp.output('blob'), dias.length === 1 ? 'Planilla_viajes_' + (llave || 'TODAS') + '_' + dias[0] + '.pdf' : 'Planillas_viajes_' + (llave || 'TODAS') + '_' + dias[0] + '_a_' + dias[dias.length - 1] + '.pdf');
+    bajar(comp.output('blob'), dias.length === 1 ? 'Planilla_viajes_' + nomArch(llave) + '_' + dias[0] + '.pdf' : 'Planillas_viajes_' + nomArch(llave) + '_' + dias[0] + '_a_' + dias[dias.length - 1] + '.pdf');
     msg.textContent = '✔ ' + dias.length + (dias.length === 1 ? ' planilla lista.' : ' planillas listas (una hoja por día).');
   } catch (e) { console.error(e); msg.textContent = 'No se pudo generar la planilla.'; }
 }
@@ -1604,7 +1604,7 @@ function vistaPlan(c) {
     h('button', { style: 'padding:14px;font-size:16px;background:' + color + ';border-color:' + color + ';color:#fff', onclick: fHoy }, bHoy),
     h('button', { class: 'sec', style: 'padding:12px;font-size:15px;font-weight:700;border:2px solid ' + color + ';color:' + color, onclick: fRango }, bRango));
   c.appendChild(h('div', { style: 'background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:6px 0 12px' },
-    h('div', { style: 'font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px' }, 'Filtrar por llave'), sel,
+    h('div', { style: 'font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px' }, 'Filtrar por usuario'), sel,
     h('div', { class: 'small', style: 'margin-top:8px' }, '📅 Periodo filtrado arriba: ' + rango() + ' · pulsa Actualizar si lo cambias')));
   c.appendChild(h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px' },
     card('#0a7d32', '📄', 'Planilla diaria', 'Formato de calidad · una hoja por día.',
@@ -1979,7 +1979,7 @@ function vistaMqAsig() {
   box.appendChild(msg);
   const hist = AS.slice().sort((a, b) => b.desde.localeCompare(a.desde) || b.ts.localeCompare(a.ts));
   if (hist.length) box.appendChild(h('div', { style: 'margin-top:8px' }, h('b', {}, '📜 Historial de asignaciones'), h('div', { class: 'tw', style: 'max-height:260px' }, h('table', { style: 'width:100%' }, h('thead', {}, h('tr', {}, ['Operador', 'Máquina', 'Desde', 'Hasta', 'Asignó'].map(t => h('th', {}, t)))),
-    h('tbody', {}, hist.map(a => h('tr', {}, h('td', {}, a.operador || a.llave), h('td', {}, vis(a.maq)), h('td', {}, fmtF(a.desde)), h('td', {}, a.hasta ? fmtF(a.hasta) : 'hoy'), h('td', {}, a.por))))))));
+    h('tbody', {}, hist.map(a => h('tr', {}, h('td', {}, a.operador || nomDe(a.llave)), h('td', {}, vis(a.maq)), h('td', {}, fmtF(a.desde)), h('td', {}, a.hasta ? fmtF(a.hasta) : 'hoy'), h('td', {}, a.por))))))));
   return box;
 }
 function mqFiltrados() {
@@ -3488,6 +3488,8 @@ function llaves() { return D.usuarios.map(u => u.llave); }
 // En el Dashboard solo se ven nombres de usuario; la llave (clave de acceso) no se muestra
 let _nm = null, _nmD = null, _nmT = null;
 const sinLlaveTxt = t => String(t || '').replace(/\s*\([^()]*\)\s*$/, ''); // «NOMBRE (LLAVE)» → «NOMBRE»
+// para nombres de archivo: nombre del usuario sin tildes ni espacios (nunca la llave)
+const nomArch = l => l ? String(nomDe(l)).normalize('NFD').replace(/[^\w ]/g, '').trim().replace(/\s+/g, '_') || CODU(l) : 'TODAS';
 function nomDe(l) {
   if (!l) return '';
   if (_nm === null || _nmD !== D || _nmT !== TR) { _nm = {}; ((TR && TR.viajes) || []).forEach(v => { if (v.llave && v.usuario && !_nm[v.llave]) _nm[v.llave] = v.usuario; }); ((D && D.usuarios) || []).forEach(u => { _nm[u.llave] = u.nombre; }); _nmD = D; _nmT = TR; }
@@ -3501,21 +3503,23 @@ function llenarSel(id, conTodas) {
 }
 function dias() { const a = [], d = $('desde').value, hh = $('hasta').value; for (let f = d; f <= hh && a.length < 93; f = sumDias(f, 1)) a.push(f); return a; }
 
-const COD = (f, l, n, rev) => 'PD-' + String(f).replace(/-/g, '') + '-' + String(l).toUpperCase() + ((n || 1) > 1 ? '-' + n : '') + ((rev || 1) > 1 ? '-R' + rev : '');
+// El código del parte lleva el código único del usuario (U001…) que crea el sistema; la llave nunca se muestra ni se exporta
+const CODU = l => ((D && D.codigos) || {})[String(l || '').trim().toUpperCase()] || 'U000';
+const COD = (f, l, n, rev) => 'PD-' + String(f).replace(/-/g, '') + '-' + CODU(l) + ((n || 1) > 1 ? '-' + n : '') + ((rev || 1) > 1 ? '-R' + rev : '');
 const SECS = ['ACTIVIDAD', 'PERSONAL', 'MAQUINA', 'MATERIAL', 'SOLICITUD'];
 let ESP = '', SORT = { k: -1, d: 1 };
 function prep() {
   const hijos = {};
   SECS.forEach(k => D[k].forEach(r => {
     r._cod = COD(r.fecha, r.llave, r.n, r.rev);
-    r._h = Object.keys(r).filter(x => x[0] !== '_').map(x => r[x]).join(' ').toLowerCase() + ' ' + r._cod.toLowerCase();
+    r._h = Object.keys(r).filter(x => x[0] !== '_' && x !== 'llave' && x !== 'id' && x !== 'sid').map(x => r[x]).join(' ').toLowerCase() + ' ' + r._cod.toLowerCase();
     const o = hijos[r.id] = hijos[r.id] || { n: { ACTIVIDAD: 0, PERSONAL: 0, MAQUINA: 0, MATERIAL: 0, SOLICITUD: 0 }, h: [] };
     o.n[k]++; o.h.push(r._h);
   }));
   D.partes.forEach(p => {
     const c = hijos[p.id] || { n: { ACTIVIDAD: 0, PERSONAL: 0, MAQUINA: 0, MATERIAL: 0, SOLICITUD: 0 }, h: [] };
     p._cod = COD(p.fecha, p.llave, p.n, p.rev); p._n = c.n;
-    p._h = [p._cod, p.fecha, fmtF(p.fecha), p.llave, p.usuario, p.localizacion, p.pk].join(' ').toLowerCase() + ' ' + c.h.join(' ');
+    p._h = [p._cod, p.fecha, fmtF(p.fecha), p.usuario, p.localizacion, p.pk].join(' ').toLowerCase() + ' ' + c.h.join(' ');
   });
 }
 function coincide(r, q) { return $(q).value.toLowerCase().split(/\s+/).filter(Boolean).every(x => r._h.indexOf(x) >= 0); }
@@ -3556,7 +3560,7 @@ function kpis() {
   const pend = D.SOLICITUD.filter(s => !s.liberado).length;
   const K = (t, v, c) => h('div', { class: 'kpi ' + (c || '') }, h('b', {}, v), t);
   const e = $('kpis'); e.textContent = '';
-  e.append(K('Llaves de usuario', us), K('Partes de hoy', hechosHoy + ' / ' + us, hechosHoy < us ? 'mal' : 'bien'), K('Sin parte hoy', us - hechosHoy, us - hechosHoy ? 'mal' : 'bien'),
+  e.append(K('Usuarios', us), K('Partes de hoy', hechosHoy + ' / ' + us, hechosHoy < us ? 'mal' : 'bien'), K('Sin parte hoy', us - hechosHoy, us - hechosHoy ? 'mal' : 'bien'),
     K('Pedidos por liberar', pend, pend ? 'mal' : 'bien'), K('Partes en el rango', D.partes.length), K('Fotos en el rango', FOK ? FT.length : '…'));
 }
 function faltan() {
@@ -3763,9 +3767,9 @@ async function crearPdf(p, btn) {
     for (const f of parte.fotos || []) {
       try { const x = await api({ accion: 'admin_foto', llave: LLAVE, id: p.id, foto: f.id }, 60000); if (x.ok) f.data = 'data:' + x.tipo + ';base64,' + x.data; } catch (e) {}
     }
-    const doc = w.PD.generarParteDoc(parte, { llave: r.llave, encargado: r.usuario, residente: 'INGENIERO RESIDENTE AUXILIAR', control: 'CONTROL DE GESTION' }, w.jspdf.jsPDF);
+    const doc = w.PD.generarParteDoc(parte, { codigo: r.codigo || CODU(r.llave), encargado: r.usuario, residente: 'INGENIERO RESIDENTE AUXILIAR', control: 'CONTROL DE GESTION' }, w.jspdf.jsPDF);
     const b64 = doc.output('datauristring').split(',')[1];
-    p._b64 = b64; bajarB64(b64, 'Parte_' + p.id + '.pdf'); banner('✔ PDF descargado · ' + fmtF(p.fecha) + (p.usuario ? ' · ' + p.usuario : ''), 'ok');
+    p._b64 = b64; bajarB64(b64, 'Parte_' + (p._cod || COD(p.fecha, p.llave, p.n, p.rev)) + '.pdf'); banner('✔ PDF descargado · ' + fmtF(p.fecha) + (p.usuario ? ' · ' + p.usuario : ''), 'ok');
     btn.textContent = '✔ Descargado · guardando…';
     subirPdf(p, btn, 1); // segundo plano: no retrasa la descarga
   } catch (e) { btn.disabled = false; btn.textContent = t0; banner('No se pudo crear el PDF', 'mal'); alert('No se pudo crear el PDF: ' + (e.message || e)); }
@@ -3823,7 +3827,7 @@ function prepFotos() {
     f._cod = COD(f.fecha, f.llave, (String(f.id).match(/_n(\d+)$/) || [0, 1])[1]);
     f._ad = f.acts.map(n => ({ n: n, t: ad[f.id + '#' + n] })).filter(x => x.t);
     f._k = f._ad.map(x => norm(x.t));
-    f._h = [f._cod, f.fecha, fmtF(f.fecha), f.llave, f.caption, f.tipo === 'ALBARAN' ? 'albaran' : 'trabajo'].concat(f._ad.map(x => x.t)).join(' ').toLowerCase();
+    f._h = [f._cod, f.fecha, fmtF(f.fecha), nomDe(f.llave), f.caption, f.tipo === 'ALBARAN' ? 'albaran' : 'trabajo'].concat(f._ad.map(x => x.t)).join(' ').toLowerCase();
   });
   const BF = fotosBase(), m = new Map(), cn = {}; BF.forEach(f => f._ad.forEach(x => { const k = norm(x.t); cn[k] = (cn[k] || 0) + 1; if (!m.has(k)) m.set(k, x.t); }));
   const s = $('fFotoAct'), v = s.value; s.textContent = '';
@@ -4040,7 +4044,7 @@ function descargarXlsx() {
     const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = dt.cols.map(c => ({ wch: /Observ|Detalle|Actividad$|Ítem|Usuarios|Código|Usuario/.test(c) ? 28 : 13 }));
     XLSX.utils.book_append_sheet(wb, ws, DEF[k].nombre.slice(0, 31));
   });
-  XLSX.writeFile(wb, 'Consolidado_' + (ll || 'TODAS') + '_' + $('desde').value + '_' + $('hasta').value + '.xlsx');
+  XLSX.writeFile(wb, 'Consolidado_' + nomArch(ll) + '_' + $('desde').value + '_' + $('hasta').value + '.xlsx');
 }
 
 $('entrar').onclick = entrar;

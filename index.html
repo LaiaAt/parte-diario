@@ -214,6 +214,10 @@ const kv = (() => {
 
 /* ---------- estado ---------- */
 let RF = {}, frenteCargado = null, pasoMostrado = -1, foco = false;
+// El código único del usuario (lo crea el sistema) se guarda en el aparato: sale en el PDF en lugar de la llave
+// para nombres de archivo: código del usuario (o su nombre); la llave nunca va en un archivo
+function nomU() { return (user && (user.codigo || String(user.nombre || '').normalize('NFD').replace(/[^\w ]/g, '').trim().replace(/\s+/g, '_'))) || 'usuario'; }
+function fijarCodigo(c) { try { if (c && user && user.codigo !== c) { user.codigo = c; kv.set('user', user); } } catch (e) {} }
 let user = null, P = null, paso = 0, sugerencias = [], ultimoPdf = null, tBorr = null;
 
 const idP = (f, l, n) => f + '_' + l + ((n || 1) > 1 ? '_n' + n : '');
@@ -309,7 +313,7 @@ async function ingresar() {
     if (!r.ok && r.admin) { aviso('Eres administrador: te llevo al dashboard…', 'ok'); setTimeout(() => { location.href = 'admin.html'; }, 900); return; }
     if (!r.ok) { aviso(r.mensaje || 'Llave no válida', 'err'); return; }
     if (!user || user.llave !== r.llave) await kv.del('borrador');
-    user = { llave: r.llave, nombre: r.nombre };
+    user = { llave: r.llave, nombre: r.nombre, codigo: r.codigo || '' };
     await kv.set('user', user);
     aviso('');
     await abrir(null); // entra ya; los datos del día se cargan en segundo plano
@@ -372,7 +376,7 @@ async function abrir(r) {
   if (!r && navigator.onLine) {
     actualizando(true);
     api({ accion: 'ingresar', llave: user.llave }, 15000).finally(() => actualizando(false)).then(async x => {
-      if (x.ok) { ult = x; await guardarIngreso(x); if (user && !$('biblio').hidden) await pintarBiblio(x.biblioteca || []); }
+      if (x.ok) { fijarCodigo(x.codigo); ult = x; await guardarIngreso(x); if (user && !$('biblio').hidden) await pintarBiblio(x.biblioteca || []); }
       else if (/no v[aá]lida|inactiv/i.test(x.mensaje || '')) await cerrarSesion(x.mensaje);
     }).catch(() => {});
   }
@@ -438,7 +442,7 @@ async function biblioteca(sinRed) {
     try {
       actualizando(true);
       const x = await api({ accion: 'lista', llave: user.llave }, 20000).finally(() => actualizando(false));
-      if (x.ok) { lista = x.biblioteca; ABIERTAS = x.abiertas || []; guardarAut(x.autorizadas); try { localStorage.setItem('pd_abiertas', JSON.stringify(ABIERTAS)); } catch (e) {} await kv.set('bib_' + user.llave, lista); if (user && !$('biblio').hidden) await pintarBiblio(lista); }
+      if (x.ok) { fijarCodigo(x.codigo); lista = x.biblioteca; ABIERTAS = x.abiertas || []; guardarAut(x.autorizadas); try { localStorage.setItem('pd_abiertas', JSON.stringify(ABIERTAS)); } catch (e) {} await kv.set('bib_' + user.llave, lista); if (user && !$('biblio').hidden) await pintarBiblio(lista); }
       else if (/no v[aá]lida|inactiv/i.test(x.mensaje || '')) { await cerrarSesion(x.mensaje); return; }
     } catch (e) {}
   }
@@ -464,7 +468,7 @@ function bajar(blob, nombre) {
 async function pdfDe(fecha, n) {
   n = n || 1;
   const e = ((await kv.get('cola')) || []).find(x => x.llave === user.llave && x.parte.fecha === fecha && (x.parte.n || 1) === n && x.pdf);
-  if (e) return { blob: b64Blob(e.pdf), nombre: 'Parte_' + user.llave + '_' + fecha + (n > 1 ? '_n' + n : '') + '_' + e.hhmm + '_' + e.uid + '.pdf' };
+  if (e) return { blob: b64Blob(e.pdf), nombre: 'Parte_' + nomU() + '_' + fecha + (n > 1 ? '_n' + n : '') + '_' + e.hhmm + '_' + e.uid + '.pdf' };
   if (!navigator.onLine) { aviso('Para abrir este parte necesitas señal.', 'err'); return null; }
   aviso('Abriendo…');
   try {
@@ -563,6 +567,7 @@ function elegirFecha(todos) {
   // por si el administrador acaba de autorizar un día: se consulta en segundo plano y la ventana se redibuja sola solo si algo cambió
   if (navigator.onLine && user) api({ accion: 'lista', llave: user.llave }, 15000).then(x => {
     if (!x || !x.ok || !f.isConnected) return;
+    fijarCodigo(x.codigo);
     if (JSON.stringify(x.autorizadas || []) !== JSON.stringify(AUTORIZADAS) || JSON.stringify(x.abiertas || []) !== JSON.stringify(ABIERTAS)) { guardarAut(x.autorizadas); ABIERTAS = x.abiertas || []; try { localStorage.setItem('pd_abiertas', JSON.stringify(ABIERTAS)); } catch (e) {} cuerpo(); }
   }).catch(() => {});
 }
@@ -1071,7 +1076,7 @@ function pasoRevisar(c) {
 /* ---------- guardar, PDF y envío ---------- */
 function copia(o) { return JSON.parse(JSON.stringify(o)); }
 function unidadMala(parte) { return (parte.actividades || []).find(a => !PD.unidadValida(a.unidad)); }
-function conPdf(parte) { const mal = unidadMala(parte); if (mal) throw new Error('Unidad no válida: ' + mal.unidad); return PD.generarParteDoc(parte, { llave: user.llave, encargado: user.nombre, residente: 'INGENIERO RESIDENTE AUXILIAR', control: 'CONTROL DE GESTION' }, window.jspdf.jsPDF); }
+function conPdf(parte) { const mal = unidadMala(parte); if (mal) throw new Error('Unidad no válida: ' + mal.unidad); return PD.generarParteDoc(parte, { codigo: user.codigo, encargado: user.nombre, residente: 'INGENIERO RESIDENTE AUXILIAR', control: 'CONTROL DE GESTION' }, window.jspdf.jsPDF); }
 
 async function guardar() {
   verErr = true;
@@ -1145,7 +1150,7 @@ async function pintarEstado() {
 }
 function nombrePdf() {
   if (!ultId) ultId = { hhmm: new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }).replace(':', ''), uid: (Math.random().toString(36).slice(2, 7) + Date.now().toString(36).slice(-3)).toLowerCase() };
-  return 'Parte_' + user.llave + '_' + P.fecha + ((P.n || 1) > 1 ? '_n' + P.n : '') + ((P.rev || 1) > 1 ? '_R' + P.rev : '') + '_' + ultId.hhmm + '_' + ultId.uid + '.pdf';
+  return 'Parte_' + nomU() + '_' + P.fecha + ((P.n || 1) > 1 ? '_n' + P.n : '') + ((P.rev || 1) > 1 ? '_R' + P.rev : '') + '_' + ultId.hhmm + '_' + ultId.uid + '.pdf';
 }
 async function obtenerPdf() {
   if (ultimoPdf) return ultimoPdf;

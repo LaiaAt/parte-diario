@@ -233,7 +233,7 @@ async function ingresar() {
   try {
     const r = await api({ accion: 'validar', llave: l, app: 'maquinaria' }, 30000);
     if (!r.ok) { aviso(r.admin ? 'Las llaves de administrador no crean albaranes. Usa el dashboard.' : (r.mensaje || 'Llave no válida'), 'err'); return; }
-    user = { llave: r.llave, nombre: r.nombre }; ULT_REF = 0;
+    user = { llave: r.llave, nombre: r.nombre, codigo: r.codigo || '' }; ULT_REF = 0;
     await kv.set('user', user); await cargarLocal();
     aviso(''); abrirInicio(); sincronizar();
   } catch (e) { aviso('No se pudo conectar. Intenta de nuevo.', 'err'); }
