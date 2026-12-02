@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   // Versión de la app. AL PUBLICAR: subir este número y CACHE de sw.js (pd-v<número>) al mismo valor.
-  var VERSION = 482;
+  var VERSION = 483;
   var CLAVE = 'pd_marca', DIA = 24 * 3600e3;
   var NEUTRO = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   var K = '', TS = 0, pidiendo = false, esperas = [];
@@ -65,8 +65,8 @@
       try {
         var url = typeof u === 'string' ? u : (u && u.url) || '';
         if (o && typeof o.body === 'string' && url.indexOf('script.google.com/macros/s/') > 0 && (!K || Date.now() - TS >= DIA)) {
-          var m = /"llave":"([^"]{1,60})"/.exec(o.body);
-          if (m) { ULT = { url: url, llave: m[1] }; pedir(url, m[1]); }
+          var ll = ''; try { ll = JSON.parse(o.body).llave; } catch (e2) {} // la llave puede llevar cualquier símbolo (comillas, barras…): se lee del JSON, no con un patrón
+          if (typeof ll === 'string' && ll && ll.length <= 80) { ULT = { url: url, llave: ll }; pedir(url, ll); }
         }
       } catch (e) {}
       return f0.apply(null, arguments);
