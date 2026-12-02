@@ -3,6 +3,8 @@
    y los guarda en el aparato para abrir al instante y funcionar sin señal. */
 (function (root) {
   'use strict';
+  // Versión de la app. AL PUBLICAR: subir este número y CACHE de sw.js (pd-v<número>) al mismo valor.
+  var VERSION = 478;
   var CLAVE = 'pd_marca', DIA = 24 * 3600e3;
   var NEUTRO = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   var K = '', TS = 0, pidiendo = false, esperas = [];
@@ -100,5 +102,29 @@
   };
   // Para quien necesite pedir los datos sin esperar a otra llamada (llave conocida)
   MARCA.pedir = function (url, llave) { return pedir(url, llave, true); };
+  MARCA.version = VERSION;
   root.MARCA = MARCA;
+
+  // ---------- Número de versión a la vista (esquina inferior) ----------
+  // Dice qué versión se está viendo y avisa si el aparato ya bajó una más nueva (hay que cerrar y abrir la app).
+  function versionVisible() {
+    if (root.self !== root.top) return;   // dentro del Dashboard (Acero embebido) no se repite
+    var d = root.document.createElement('div'); d.id = 'pd-ver'; d.setAttribute('aria-hidden', 'true');
+    d.style.cssText = 'position:fixed;right:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:50;font:600 10px/1.2 system-ui,-apple-system,sans-serif;color:#33414d;background:rgba(255,255,255,.88);border:1px solid #d5dbe1;border-radius:8px;padding:2px 6px;pointer-events:none;white-space:nowrap';
+    d.textContent = 'v' + VERSION;
+    root.document.body.appendChild(d);
+    function revisar() {
+      if (!root.caches) return;
+      root.caches.keys().then(function (ks) {
+        var n = 0; ks.forEach(function (k) { var m = /^pd-v(\d+)$/.exec(k); if (m) n = Math.max(n, +m[1]); });
+        var nueva = n > VERSION;
+        d.textContent = nueva ? 'v' + VERSION + ' · ya hay la v' + n + ': cierra y abre la app' : 'v' + VERSION;
+        d.style.background = nueva ? '#fde9a8' : 'rgba(255,255,255,.88)'; d.style.borderColor = nueva ? '#d9a400' : '#d5dbe1';
+      }).catch(function () {});
+    }
+    revisar();
+    root.document.addEventListener('visibilitychange', function () { if (!root.document.hidden) revisar(); });
+    if (root.navigator.serviceWorker) root.navigator.serviceWorker.addEventListener('controllerchange', function () { setTimeout(revisar, 500); });
+  }
+  if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', versionVisible); else versionVisible();
 })(window);
