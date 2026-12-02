@@ -2889,6 +2889,16 @@ function avDialogo(o) { // diálogo dentro de la página (no saca de la pantalla
     cont.appendChild(fondo); setTimeout(() => (inp || bOk).focus(), 30);
   });
 }
+function avTres(o) { // diálogo con dos opciones y Cancelar. o: { titulo, ayuda, a: [valor, texto], b: [valor, texto] } → valor elegido o null
+  return new Promise(fin => {
+    const cont = document.querySelector('.av-grid.av-full') || document.body, fondo = h('div', { class: 'av-dlg-f' }), cerrar = v => { fondo.remove(); fin(v); };
+    const bt = (x, sec) => h('button', { class: sec ? 'sec' : '', style: 'width:auto;min-height:40px;padding:0 16px', onclick: () => cerrar(x[0]) }, x[1]);
+    fondo.appendChild(h('div', { class: 'av-dlg' }, h('div', { style: 'font-size:17px;font-weight:800;margin-bottom:4px' }, o.titulo), h('div', { class: 'small', style: 'white-space:pre-line' }, o.ayuda),
+      h('div', { style: 'display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px' }, h('button', { class: 'sec', style: 'width:auto;min-height:40px;padding:0 16px', onclick: () => cerrar(null) }, 'Cancelar'), bt(o.a, true), bt(o.b, false))));
+    fondo.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); cerrar(null); } });
+    cont.appendChild(fondo);
+  });
+}
 function cargarLevDash() { // el Dashboard carga los TXT a nombre del topógrafo (la app OE ya no los sube)
   const cont = document.querySelector('.av-grid.av-full') || document.body, fondo = h('div', { class: 'av-dlg-f' }), hoy = bogota();
   const fec = h('input', { type: 'date', value: hoy, max: hoy, style: 'width:100%;margin:4px 0 10px' });
@@ -2904,7 +2914,13 @@ function cargarLevDash() { // el Dashboard carga los TXT a nombre del topógrafo
   const cerrar = () => fondo.remove();
   bSub.onclick = async () => { bSub.disabled = true; let n = 0, mal = 0;
     for (const a of A) { if (a.err || a.ok) continue; bSub.textContent = '⏳ ' + (n + mal + 1) + ' de ' + A.filter(x => !x.err).length + '…';
-      try { const r = await api({ accion: 'admin_oe_lev_subir', llave: LLAVE, fecha: a.fecha || fec.value, archivo: a.f.name, capas: a.res.capas.map(c => { const o = Object.assign({}, c); delete o.rxyz; return o; }), txt: a.txt, calc: OE_CALC });
+      try { const subir = modo => api({ accion: 'admin_oe_lev_subir', llave: LLAVE, fecha: a.fecha || fec.value, archivo: a.f.name, capas: a.res.capas.map(c => { const o = Object.assign({}, c); delete o.rxyz; return o; }), txt: a.txt, calc: OE_CALC, modo: modo });
+        let r = await subir('');
+        if (r && r.existe) { // ya hay un TXT con ese nombre en esa fecha: se pregunta, nunca se reemplaza solo
+          const modo = await avTres({ titulo: 'Ya hay un TXT con este nombre', ayuda: '«' + a.f.name + '» del ' + fmtF(a.fecha || fec.value) + ' ya está cargado.\n¿Es el mismo archivo actualizado (reemplazarlo) o es un archivo distinto (agregarlo como nuevo; se le cambia el nombre internamente)?', a: ['reemplazar', 'Reemplazar el anterior'], b: ['nuevo', 'Agregar como nuevo'] });
+          if (!modo) { a.err = 'Omitido: no se cargó'; mal++; pinta(); continue; }
+          r = await subir(modo);
+        }
         if (r.ok) { a.ok = true; n++; } else { a.err = r.mensaje || 'No se pudo subir'; mal++; } } catch (e) { a.err = 'Sin conexión'; mal++; } pinta(); }
     bSub.textContent = '⬆ Subir'; banner('✔ ' + n + ' levantamiento(s) cargados' + (mal ? ' · ' + mal + ' con error' : '') + '. Quedan en el control de cambios.', mal ? 'mal' : 'ok');
     if (n) { OEAV = null; CDB.del('admin_oe'); if (!mal) { cerrar(); } pintarOe(); } };
