@@ -3696,12 +3696,15 @@ async function subirPdf(p, btn, intento) {
   intento = intento || 1;
   try {
     const s = await api({ accion: 'admin_crear_pdf', llave: LLAVE, id: p.id, pdf: p._b64 }, 120000);
+    if (!s.ok && /ya tiene PDF/i.test(s.mensaje || '')) s.ok = true, s.nombre = s.nombre || 'PDF';
     if (!s.ok) throw new Error(s.mensaje || 'No se pudo guardar el PDF');
     p.pdf = s.nombre; p._b64 = null; btn.textContent = '✔ Descargado y guardado'; btn.disabled = true;
     try { partes(); kpis(); } catch (e) {}
   } catch (e) {
+    p._err = String(e && e.message || e || '');
     if (intento < 3) { setTimeout(() => subirPdf(p, btn, intento + 1), 4000 * intento); return; }
-    btn.disabled = false; btn.textContent = '⚠ Descargado · reintentar guardado'; btn.onclick = () => { btn.disabled = true; btn.textContent = 'Guardando…'; subirPdf(p, btn, 1); };
+    try { banner('El PDF se descargó, pero no se pudo guardar en la nube: ' + p._err, 'mal'); } catch (x) {}
+    btn.title = p._err; btn.disabled = false; btn.textContent = '⚠ Descargado · reintentar guardado'; btn.onclick = () => { btn.disabled = true; btn.textContent = 'Guardando…'; subirPdf(p, btn, 1); };
   }
 }
 async function crearPdf(p, btn) {
