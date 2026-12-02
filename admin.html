@@ -345,9 +345,10 @@ header>span{gap:6px!important;min-width:0}
 .av-v{padding:0 11px;font-size:14px}.av-herr,.av-salir{padding:0 12px;font-size:14px}.av-fab{font-size:14px;padding:0 14px;bottom:24px}
 .av-grid.av-full .av-panel{top:0!important;z-index:1600!important}}
 </style>
+<script src="marca.js"></script>
 </head>
 <body>
-<header><b><img class="logo" src="logo_ccsn.png" alt="CCSN"><span class="tit">CONTROL PROYECTO CCSN</span></b><span style="display:flex;align-items:center;gap:10px"><span id="quien"></span><button type="button" id="recargar" class="ib" title="Recargar" aria-label="Recargar" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button type="button" id="salirTop" class="ib" hidden title="Cerrar sesión" aria-label="Cerrar sesión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></span></header>
+<header><b><img class="logo" data-marca="logo" alt=""><span class="tit" data-marca="t"></span></b><span style="display:flex;align-items:center;gap:10px"><span id="quien"></span><button type="button" id="recargar" class="ib" title="Recargar" aria-label="Recargar" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button type="button" id="salirTop" class="ib" hidden title="Cerrar sesión" aria-label="Cerrar sesión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></span></header>
 <div id="nav" class="bar" hidden></div>
 <div id="nav2" class="bar" hidden style="margin-top:-4px"></div>
 <div id="nav3" class="bar" hidden style="margin-top:-4px"></div>
@@ -355,7 +356,7 @@ header>span{gap:6px!important;min-width:0}
 <div class="lay"><aside id="arbolAdm" class="arbol" aria-label="Menú del Dashboard" hidden></aside>
 <main>
 <section id="login" class="card">
-  <img class="marca" src="logo.png" alt="Consorcio Constructor Sabana Norte">
+  <img class="marca" data-marca="logo" alt="">
   <h2>Acceso administradores</h2>
   <input id="llave" type="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Escribe tu llave">
   <button id="entrar" style="width:100%">Entrar</button>
@@ -1229,7 +1230,7 @@ function vistaVol(c) {
   c.appendChild(h('div', { class: 'small', style: 'margin:4px 0 8px' }, 'Tras conciliar con el proveedor, con memoria de cálculo 📎. Recalcula los viajes de la volqueta.'));
   const gb = h('button', { id: 'btnVolTodos', style: 'width:100%;padding:12px;font-size:17px;margin:6px 0', onclick: guardarVolTodos }, '💾 Guardar todos los cambios'); c.appendChild(gb); setTimeout(contarVol, 0);
   const th = t => h('th', { style: 'text-align:left;padding:6px;white-space:nowrap;position:sticky;top:0;background:#eee' }, t), td = (...x) => h('td', { style: 'padding:4px 6px;border-top:1px solid #ddd;vertical-align:middle' }, ...x);
-  const tb = h('table', { style: 'width:100%;border-collapse:collapse;font-size:15px' }, h('tr', {}, ['Placa', 'Empresa', 'Tipo', 'Conductor', 'Comprobación CCSN (m³)', 'Viajes', 'Estado', ''].map(th)));
+  const tb = h('table', { style: 'width:100%;border-collapse:collapse;font-size:15px' }, h('tr', {}, ['Placa', 'Empresa', 'Tipo', 'Conductor', 'Comprobación' + (MARCA.s ? ' ' + MARCA.s : '') + ' (m³)', 'Viajes', 'Estado', ''].map(th)));
   L.forEach(x => {
     const n = V.filter(v => v.placa === x.placa).length, msg = h('div', { class: 'small' });
     const dv = VDIRTY[x.placa] || {};
@@ -1338,7 +1339,7 @@ function consolidadoTr(L) {
 }
 const filaTr = v => [v.fecha, v.hora_salida, repNum(v) || '', v.n_valera, v.placa, v.empresa, v.conductor, v.creado_por || v.usuario || '', v.material, ufTxt(v), oriV(v), desV(v), v.km, pctV(v) === null ? '' : pctV(v), v.cant, v.estado, v.alertas, v.mov === 'RECIBE' ? 'RECIBE' : 'ENTREGA', v.vol_albaran === undefined ? '' : v.vol_albaran, v.maquina || ''];
 function csvTr() {
-  const cols = COLS_TR.concat(['Ubicación origen', 'Tipo de volqueta', 'Vol. nominal volqueta (m³)', 'Vol. comprobado CCSN (m³)', 'Memoria de cálculo', 'Sitio (disposición/proveedor)', 'Sitio latitud', 'Sitio longitud', 'Sitio radio (m)', 'Sitio recibe']);
+  const cols = COLS_TR.concat(['Ubicación origen', 'Tipo de volqueta', 'Vol. nominal volqueta (m³)', 'Vol. comprobado' + (MARCA.s ? ' ' + MARCA.s : '') + ' (m³)', 'Memoria de cálculo', 'Sitio (disposición/proveedor)', 'Sitio latitud', 'Sitio longitud', 'Sitio radio (m)', 'Sitio recibe']);
   const VQ = {}; (TR.volquetas || []).forEach(x => { VQ[String(x.placa).toUpperCase()] = x; });
   const ST = {}; ((TR.geo && TR.geo.sitios) || TR.sitios || []).forEach(x => { ST[String(x.n).trim().toUpperCase()] = x; });
   const ext = v => { const q = VQ[String(v.placa).toUpperCase()] || {}, nm = String(sitioDe(v) || '').trim(), st = ST[nm.toUpperCase()] || {}, m = q.memorias || [];
@@ -1416,7 +1417,7 @@ async function xlsxTr() {
       ['m³ albarán', 11, 'n', v => Number(v.vol_albaran) > 0 ? Number(v.vol_albaran) : ''], ['m³ confirmado', 12, 'n', v => Number(v.cant) > 0 ? Number(v.cant) : ''], ['Diferencia m³', 11, 'n', v => Number(v.vol_albaran) > 0 && Number(v.cant) > 0 ? Math.round((Number(v.vol_albaran) - Number(v.cant)) * 100) / 100 : ''],
       ['% carga', 8, 'n0', v => pctV(v) === null ? '' : pctV(v)], ['Foto albarán', 12, 't', v => v.estado || ''], ['Alertas', 32, 't', v => v.alertas || ''], ['Ubicación', 18, 'l', v => v], ['Foto volqueta', 24, 'img', null], ['Foto albarán', 24, 'img', null]];
     ws.columns = C.map(c => ({ width: c[1] }));
-    ws.mergeCells(1, 1, 1, C.length); ws.getCell('A1').value = 'REGISTRO DE TRANSPORTES — Consorcio Constructor Sabana Norte'; ws.getCell('A1').font = { bold: true, size: 15, color: { argb: VERDE } }; ws.getRow(1).height = 24;
+    ws.mergeCells(1, 1, 1, C.length); ws.getCell('A1').value = 'REGISTRO DE TRANSPORTES — ' + MARCA.n; ws.getCell('A1').font = { bold: true, size: 15, color: { argb: VERDE } }; ws.getRow(1).height = 24;
     ws.mergeCells(2, 1, 2, C.length); ws.getCell('A2').value = 'Periodo: ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value) + '  ·  ' + L.length + ' viajes  ·  Generado ' + new Date().toLocaleString('es-CO'); ws.getCell('A2').font = { size: 10, color: { argb: 'FF455A64' } };
     const hr = ws.getRow(4); C.forEach((c, i) => { const ce = hr.getCell(i + 1); ce.value = c[0]; ce.font = { bold: true, color: { argb: 'FFFFFFFF' } }; ce.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: i >= 14 && i <= 16 ? 'FF0D3B66' : VERDE } }; ce.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; ce.border = B4; });
     hr.height = 30; ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: C.length } };
@@ -1497,13 +1498,13 @@ async function planillasRango(desde, hasta, llave, msg) {
   } catch (e) { console.error(e); msg.textContent = 'No se pudo generar la planilla.'; }
 }
 async function logoPl() {
-  if (!LOGO_PL) { try { LOGO_PL = await new Promise((res, rej) => { const i = new Image(); i.onload = () => { const cv = document.createElement('canvas'); cv.width = i.naturalWidth; cv.height = i.naturalHeight; cv.getContext('2d').drawImage(i, 0, 0); res({ data: cv.toDataURL('image/png'), w: i.naturalWidth, h: i.naturalHeight }); }; i.onerror = rej; i.src = 'logo.png'; }); } catch (e) {} }
+  if (!LOGO_PL) { try { LOGO_PL = await new Promise((res, rej) => { const i = new Image(); i.onload = () => { const cv = document.createElement('canvas'); cv.width = i.naturalWidth; cv.height = i.naturalHeight; cv.getContext('2d').drawImage(i, 0, 0); res({ data: cv.toDataURL('image/png'), w: i.naturalWidth, h: i.naturalHeight }); }; i.onerror = rej; i.src = MARCA.logo || ''; }); } catch (e) {} }
 }
 async function planillaDia(g, msg) {
   msg.textContent = 'Generando planilla…';
   try {
     await cargaJs('vendor/jspdf.umd.min.js', () => window.jspdf); await cargaJs('pdf_tr.js', () => window.PDT);
-    if (!LOGO_PL) { try { LOGO_PL = await new Promise((res, rej) => { const i = new Image(); i.onload = () => { const cv = document.createElement('canvas'); cv.width = i.naturalWidth; cv.height = i.naturalHeight; cv.getContext('2d').drawImage(i, 0, 0); res({ data: cv.toDataURL('image/png'), w: i.naturalWidth, h: i.naturalHeight }); }; i.onerror = rej; i.src = 'logo.png'; }); } catch (e) {} }
+    if (!LOGO_PL) { try { LOGO_PL = await new Promise((res, rej) => { const i = new Image(); i.onload = () => { const cv = document.createElement('canvas'); cv.width = i.naturalWidth; cv.height = i.naturalHeight; cv.getContext('2d').drawImage(i, 0, 0); res({ data: cv.toDataURL('image/png'), w: i.naturalWidth, h: i.naturalHeight }); }; i.onerror = rej; i.src = MARCA.logo || ''; }); } catch (e) {} }
     const doc = window.PDT.generarPlanilla(g.fecha, g.v, { nombre: g.usuario }, window.jspdf.jsPDF, LOGO_PL);
     bajar(doc.output('blob'), 'Planilla_viajes_' + String(g.usuario || nomDe(g.llave) || 'usuario').normalize('NFD').replace(/[^\w ]/g, '').trim().replace(/\s+/g, '_') + '_' + g.fecha + '.pdf'); msg.textContent = '';
   } catch (e) { console.error(e); msg.textContent = 'No se pudo generar la planilla.'; }
@@ -2100,7 +2101,7 @@ function dashMq(L) {
     (r.det || []).forEach(x => { const hh = Number(x.h) || 0; if (x.parada) { m.np += hh; G.np += hh; m.mot[x.a] = (m.mot[x.a] || 0) + hh; mot[x.a] = mot[x.a] || { h: 0, m: new Set() }; mot[x.a].h += hh; mot[x.a].m.add(mqLbl(r)); } else { m.ef += hh; G.ef += hh; } }); });
   const motK = Object.keys(mot).sort((a, b) => mot[b].h - mot[a].h);
   const filt = [MQF.maq ? 'Máquina: ' + MQF.maq : '', MQF.usr ? 'Usuario: ' + nomDe(MQF.usr) : '', MQF.est ? 'Estado: ' + MQF.est : '', MQF.q ? 'Búsqueda: ' + MQF.q : ''].filter(Boolean).join(' · ') || 'Ninguno (todos los albaranes del periodo)';
-  const aoa = [['CONTROL PROYECTO CCSN — MAQUINARIA · DASHBOARD'], [],
+  const aoa = [[MARCA.t + ' — MAQUINARIA · DASHBOARD'], [],
     ['RANGO DE DATOS DEL LIBRO', 'Del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)],
     ['Primer y último albarán', fs.length ? fmtF(fs[0]) + ' a ' + fmtF(fs[fs.length - 1]) : ''],
     ['Filtros aplicados', filt], ['Generado', new Date().toLocaleString('es-CO')], [],
@@ -2199,7 +2200,7 @@ async function xlsxOe() {
   const L = oeFiltrados(); if (!L.length) { avisoDatos('No hay registros con este filtro'); return; }
   banner('Preparando Excel…');
   try { await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'); } catch (e) { banner('Sin señal: no se pudo preparar el Excel', 'mal'); return; }
-  const wb = new ExcelJS.Workbook(); wb.creator = 'CCSN';
+  const wb = new ExcelJS.Workbook(); wb.creator = MARCA.s || MARCA.t;
   const verde = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B5E20' } }, gris = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE7EBEF' } };
   // 1. Dashboard
   const D1 = dashOe(L), w1 = wb.addWorksheet('1. Dashboard');
@@ -2257,7 +2258,7 @@ async function xlsxOe() {
 function dashOe(L) {
   const tot = r => oeNum(r.total !== '' && r.total != null ? r.total : r.cantidad), fs = L.map(r => r.fecha).sort();
   const filt = [OEF.top ? 'Usuario: ' + nomDe(OEF.top) : '', OEF.hito ? 'Hito: ' + oeHitoTxt(OEF.hito) : '', OEF.red ? 'Red: ' + OEF.red : '', OEF.q ? 'Búsqueda: ' + OEF.q : ''].filter(Boolean).join(' · ') || 'Ninguno (todos los registros del periodo)';
-  const aoa = [['CONTROL PROYECTO CCSN — OBRA EJECUTADA · DASHBOARD'], [],
+  const aoa = [[MARCA.t + ' — OBRA EJECUTADA · DASHBOARD'], [],
     ['RANGO DE DATOS DEL LIBRO', 'Del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)], ['Primer y último registro', fs.length ? fmtF(fs[0]) + ' a ' + fmtF(fs[fs.length - 1]) : ''],
     ['Filtros aplicados', filt], ['Generado', new Date().toLocaleString('es-CO')], [],
     ['KPI GENERALES', 'Valor'], ['Registros', L.length], ['Usuarios', new Set(L.map(r => r.llave)).size], ['Días con registro', new Set(L.map(r => r.fecha)).size],
@@ -2511,7 +2512,7 @@ function vistaOeMapa(c, L) {
 /* ---------- OE · Avance: levantamientos TXT de la estación total dibujados en el mapa ---------- */
 let OEAV = null, OEAVF = { top: '' }, OEPREV = [], OEOCULTAS = new Set(), OEDIBC = (() => { try { return JSON.parse(localStorage.getItem('oe_dibc') || '{}'); } catch (e) { return {}; } })(), OEDIB = (() => { try { return localStorage.getItem('oe_dib') === 'pts' ? 'pts' : 'pol'; } catch (e) { return 'pol'; } })();
 /* ---------- Levantamientos TXT (estación total) ---------- */
-function tmInv(E, N) { // plano de Bogotá D.C. (IDU, MAGNA GRS80) → [lat, lon]
+function tmInv(E, N) { // plano de Bogotá D.C. (MAGNA GRS80) → [lat, lon]
   const a = 6378137, f = 1 / 298.257222101, e2 = 2 * f - f * f, ep2 = e2 / (1 - e2), R = Math.PI / 180;
   const arco = p => a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256) * p - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 * e2 * e2 / 1024) * Math.sin(2 * p) + (15 * e2 * e2 / 256 + 45 * e2 * e2 * e2 / 1024) * Math.sin(4 * p) - (35 * e2 * e2 * e2 / 3072) * Math.sin(6 * p));
   const M = arco(4.680486111 * R) + (N - 109320.965);
@@ -2773,7 +2774,7 @@ function gpsMontar(m, btn) {
   gpsPintar();
 }
 async function cargarPlanos() {
-  const L = []; try { const r = await fetch('oe/planos.json', { cache: 'no-cache' }); const o = await r.json(); (o.capas || []).forEach((c, i) => L.push({ id: 'fijo' + i, nombre: c.nombre, color: c.color, geo: c.geo, textos: c.textos, fijo: true })); } catch (e) {}
+  const L = []; try { const o = await MARCA.datos('oe/p.dat'); (o.capas || []).forEach((c, i) => L.push({ id: 'fijo' + i, nombre: c.nombre, color: c.color, geo: c.geo, textos: c.textos, fijo: true })); } catch (e) {}
   try { const r = await api({ accion: 'admin_oe_planos', llave: LLAVE }); if (r.ok) (r.capas || []).forEach(c => L.push(c)); } catch (e) {}
   OEPLANOS = L; return L;
 }
@@ -2832,13 +2833,13 @@ function levFecha(nombre) { // la fecha va en el nombre como dd-mm-aa, ddmmaa o 
   return cand.find(Boolean) || '';
 }
 
-/* ---------- Abscisado del proyecto: se arma con las etiquetas K de la capa «Abscisas» del plano base (oe/planos.json).
+/* ---------- Abscisado del proyecto: se arma con las etiquetas K de la capa «Abscisas» del plano base (plano base del proyecto).
    Las etiquetas que avanzan juntas forman un eje; cada punto se proyecta sobre su eje más cercano (máx. 120 m). ---------- */
 let OEEJES = null, OEEJESP = null;
 const oeMx = (lat, lon) => [lon * 111320 * Math.cos(4.8 * Math.PI / 180), lat * 110574];
 function oeEjesCargar() {
   if (OEEJESP) return OEEJESP;
-  OEEJESP = fetch('oe/planos.json').then(r => r.json()).then(o => {
+  OEEJESP = MARCA.datos('oe/p.dat').then(o => {
     const cap = (o.capas || []).find(c => /abscisa/i.test(c.nombre || '')), L = [];
     // solo las marcas K cada 10/100 m (no PI, PC, PT ni abscisas con decimales)
     ((cap && cap.textos) || []).forEach(t => { const m = String(t.t).trim().match(/^K(\d+)\+(\d{3})$/); if (!m || !t.p) return; const q = oeMx(t.p[0], t.p[1]); L.push({ v: +m[1] * 1000 + parseFloat(m[2]), x: q[0], y: q[1] }); });
@@ -3137,7 +3138,7 @@ async function pintarOeAvance(c) {
       }
       const res = Object.keys(A).sort().map(k => { const a = A[k], T = oeUnir(a.T); return [k, a.n, T.map(t => oeK(t.i) + ' a ' + oeK(t.f) + (t.eje ? ' (' + t.eje + ')' : '')).join(' · '), r2(T.reduce((s2, t) => s2 + t.f - t.i, 0)), r2(a.a2), a.p]; });
       const fs = V.map(x => x.fecha).sort(), hres = ['Actividad', 'Levantamientos', 'Tramos', 'Longitud de tramos (m)', 'Área en planta (m²)', 'Puntos'];
-      const pre = { nombre: 'Resumen', aoa: [['CONTROL PROYECTO CCSN — OBRA EJECUTADA · CUADRO DE CANTIDADES'], [], ['Rango', 'Del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)], ['Levantamientos incluidos', V.length], ['Generado', new Date().toLocaleString('es-CO')], ['Nota', 'Área en planta de la superficie armada con los puntos de cada TXT (la misma del DXF). Sin volúmenes: requieren la superficie de terreno natural.'], [], hres].concat(res),
+      const pre = { nombre: 'Resumen', aoa: [[MARCA.t + ' — OBRA EJECUTADA · CUADRO DE CANTIDADES'], [], ['Rango', 'Del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)], ['Levantamientos incluidos', V.length], ['Generado', new Date().toLocaleString('es-CO')], ['Nota', 'Área en planta de la superficie armada con los puntos de cada TXT (la misma del DXF). Sin volúmenes: requieren la superficie de terreno natural.'], [], hres].concat(res),
         cols: hres.map((t, j) => ({ wch: j === 2 ? 60 : j === 0 ? 28 : 18 })), merges: [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }] };
       const extras = [];
       if (OEUNIR) { btn.textContent = '⏳ Superficie por TXT…'; const g = await oeSupGrupos(V);
@@ -3377,7 +3378,7 @@ async function pintarOeAvance(c) {
 // Centros de costo válidos: catálogo de la app (incluye UF6/UF7 con su código), subcuentas y los creados por la oficina. código → [actividad, und, UF, hito, paquete, origen]
 let OE_CATJ = null;
 async function catOe() {
-  if (!OE_CATJ) { try { OE_CATJ = await (await fetch('oe/catalogo.json')).json(); } catch (e) { OE_CATJ = { cat: {}, sub: {}, hitos: [] }; } }
+  if (!OE_CATJ) { try { OE_CATJ = await MARCA.datos('oe/c.dat'); } catch (e) { OE_CATJ = { cat: {}, sub: {}, hitos: [] }; } }
   const c = OE_CATJ, m = {}, HN = {}; (c.hitos || []).forEach(x => { HN[x[0]] = x[1]; });
   const add = (cod, a, und, uf, hi, pq, org) => { cod = String(cod).toUpperCase(); if (!m[cod]) m[cod] = [a, und, uf, hi, pq, org]; };
   Object.keys(c.cat || {}).forEach(k => { const [hc, uf] = k.split('|'); c.cat[k].forEach(p => p[1].forEach(a => add(a[0], a[1], a[2], uf, oeHitoTxt(hc) || HN[hc] || hc, p[0], 'Catálogo'))); });

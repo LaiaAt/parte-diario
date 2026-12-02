@@ -64,7 +64,7 @@
 
   // ---------- Vistas ----------
   function vLogin() {
-    return '<div class="login"><div class="marca"><img src="logo_ccsn.png" alt="Consorcio Constructor Sabana Norte"><h1>' + esc(CFG.TITULO) + '</h1>' +
+    return '<div class="login"><div class="marca"><img data-marca="logo" alt=""><h1>' + esc(CFG.TITULO) + '</h1>' +
       (Api.remoto ? '' : '<span class="insignia">Modo local de prueba</span>') + '</div>' +
       '<form id="f-login" class="card"><label class="f" for="l-pin">Escribe tu llave</label>' +
       '<input id="l-pin" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Escribe tu llave">' +
@@ -75,7 +75,7 @@
 
   function vTop() {
     if (EMB) return '';
-    return '<header class="top"><img class="logo" src="logo_ccsn.png" alt="CCSN"><div class="tit"><b>' + esc(CFG.TITULO) + '</b><span>' +
+    return '<header class="top"><img class="logo" data-marca="logo" alt=""><div class="tit"><b>' + esc(CFG.TITULO) + '</b><span>' +
       esc(S.ses.nombre) + ' · ' + (esAdmin() ? 'Administrador' : 'Supervisor') + (Api.remoto ? '' : ' · modo local') + '</span></div>' +
       (MODO === 'dashboard' ? '<a class="ibtn" href="admin.html" title="Volver al Dashboard" style="text-decoration:none;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg></a>' : '') + '<button class="ibtn" data-a="refrescar" title="Actualizar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button><button class="ibtn" data-a="salir" title="Salir"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button></header>';
   }
@@ -1038,7 +1038,7 @@
     sacarRepetidos();
     if (!esAdmin()) return '<div class="card vacio">Solo el administrador puede cargar un DLI.</div>';
     var h0 = '';
-    if (Api.remoto && !S.hist && !S.histPidio) { S.histPidio = true; fetch(BASE + 'historico-suministros.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (f) { S.hist = f; render(); }).catch(function () {}); }
+    if (Api.remoto && !S.hist && !S.histPidio) { S.histPidio = true; MARCA.datos(BASE + 'h.dat').then(function (f) { S.hist = f; render(); }).catch(function () {}); }
     var hFalta = S.hist ? S.hist.filter(function (x) { return !S.estado.pedidos.some(function (p) { return String(p.pedido) === String(x.pedido); }); }) : [];
     if (hFalta.length && !S.cargas.length) h0 = '<div class="card"><b>Histórico de pedidos del proveedor</b><div class="peq mut" style="margin:4px 0 8px">Faltan ' + hFalta.length + ' líneas del control unificado (Paz del Río). Elija las cartillas (.dli) de la carpeta de despieces: la app las cruza sola con el Excel (empresa, fechas, pedido anterior) y registra las remisiones que ya llegaron.</div><label class="btn" for="hist-dir">📂 Elegir carpeta de despieces</label><input id="hist-dir" type="file" multiple webkitdirectory style="display:none"> <label class="btn sec" for="hist-file">Elegir archivos</label><input id="hist-file" type="file" multiple accept=".dli,.DLI" style="display:none"></div>';
     if (S.histNota) h0 += '<div class="card aviso">' + S.histNota + '</div>';
@@ -1585,7 +1585,7 @@
       { name: 'Entradas', rows: s2, widths: [16, 11, 30, 11, 10, 11, 11, 12, 12, 40, 18], freeze: 3 },
       { name: 'Armados y salidas', rows: s3, widths: [12, 8, 10, 30, 11, 10, 11, 12, 10, 10, 18, 11, 30], freeze: 3 },
       hojaSuministros()
-    ], 'Carlos Eduardo Bermúdez Castro');
+    ], MARCA.a || MARCA.t);
     var blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Acero_' + (d === h ? d : d + '_a_' + h) + '.xlsx';
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);

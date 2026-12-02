@@ -3,7 +3,7 @@ function jpg1MB(cv, q) { var d = cv.toDataURL('image/jpeg', q); while (d.length 
  *   📥 LLEGÓ  → ¿para qué? (estructura / stock) → ¿cuál? → ¿todo o una parte? → ¿cuándo? → listo
  *   🔧 ARMAR  → ¿qué estructura? → avance (unidades · completo / % / posiciones) · usar stock · cerrar y contar sobrante
  *   🚚 SALIÓ  → ¿qué sale? (estructura armada / stock) → ¿todo o una parte? → ¿para dónde? → listo
- * Autor: Carlos Eduardo Bermúdez Castro */
+ */
 (function () {
   'use strict';
   var X = null;

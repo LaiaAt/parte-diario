@@ -137,7 +137,7 @@
         doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(0);
         tx('PARTE DIARIO VIAJES DE VOLQUETAS', M + 38 + (AN - 88) / 2, 21, { align: 'center' });
         doc.setFontSize(7);
-        tx('CO-CO-1CO406-CNT-PL-015', W - M - 25, 13, { align: 'center' }); tx('Rev.0', W - M - 25, 19.5, { align: 'center' }); tx('Fecha Rev: 16/10/2026', W - M - 25, 26.5, { align: 'center' });
+        const DT = (root.MARCA && root.MARCA.docs.transp) || { c: '', r: '', f: '' }; tx(DT.c, W - M - 25, 13, { align: 'center' }); tx(DT.r, W - M - 25, 19.5, { align: 'center' }); tx(DT.f, W - M - 25, 26.5, { align: 'center' });
         // empresa / fecha / turno
         doc.rect(M, 32, AN, 10); doc.line(M + 150, 32, M + 150, 42); doc.line(M + 195, 32, M + 195, 42);
         doc.setFontSize(8.5); tx('EMPRESA / CONTRATISTA:', M + 2, 38); doc.setFont('helvetica', 'normal'); tx(g.empresa, M + 45, 38, { maxWidth: 103 });

@@ -6,7 +6,6 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0a7f2e">
-<meta name="author" content="Carlos Eduardo Bermúdez Castro">
 <link rel="manifest" href="manifest-oe.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -56,6 +55,7 @@ img.prev{width:100%;max-height:300px;object-fit:contain;border-radius:10px;backg
 main.oe:has(.ini){padding-top:8px;padding-bottom:12px}
 .act small.est{color:#0d5c2e;font-weight:700}
 </style>
+<script src="marca.js"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -106,7 +106,7 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.className = 'v';
 /* ---------- Catálogo (hitos → paquetes → actividades) ---------- */
 async function cargarCat() {
   if (S.cat) return;
-  try { const r = await fetch('oe/catalogo.json'); S.cat = await r.json(); } catch (e) { S.cat = null; }
+  try { S.cat = await MARCA.datos('oe/c.dat'); } catch (e) { if (!S.cat) S.cat = null; }
 }
 // UF6 y UF7 aún no tienen catálogo propio: usan temporalmente la lista de la UF1 (o de la primera UF que tenga el hito) con su propio código
 // (el primer dígito del centro de costo es la UF: 1M06.1 → 6M06.1 en la UF6)
@@ -121,7 +121,7 @@ const paquetesDe = (h, uf) => {
   if (!CAT_UF[k]) CAT_UF[k] = base ? S.cat.cat[h + '|' + base].map(p => [p[0], p[1].map(a => [String(a[0]).replace(/^\d/, d), a[1], a[2]])]) : [];
   return CAT_UF[k];
 };
-// Redes (2.11 húmedas, 2.12 secas): primero se elige el tipo de red. CAPEX usa la estructura del proyecto; una subcuenta o ENEL usa su propio catálogo.
+// Redes (2.11 húmedas, 2.12 secas): primero se elige el tipo de red. CAPEX usa la estructura del proyecto; una subcuenta o un contrato externo usa su propio catálogo.
 // Revisión de la oficina: el topógrafo ve el color y el motivo; lo revisado ya no se edita
 const REVT = { APROBADO: ['🟢 Aprobado', '#e6f6ee', '#14532d'], CORREGIDO: ['🔵 Corregido por oficina', '#e3eefc', '#0d3c7a'], RECHAZADO: ['🔴 Anulado por la oficina', '#fde8e8', '#8a1c1c'] };
 const revTag = x => x.rev && REVT[x.rev] ? '<span class="tag" style="background:' + REVT[x.rev][1] + ';color:' + REVT[x.rev][2] + '">' + REVT[x.rev][0] + '</span>' + (x.rev_motivo ? '<div class="peq" style="color:' + REVT[x.rev][2] + ';margin-top:2px">Oficina: ' + esc(x.rev_motivo) + '</div>' : '') : '';
@@ -206,14 +206,14 @@ async function pedirMis() {
 
 /* ---------- Vistas: simple, un paso por pantalla ---------- */
 function vLogin() {
-  return '<div class="login"><div class="marca"><img src="logo_ccsn.png" alt="Consorcio Constructor Sabana Norte" style="width:auto;height:110px;border-radius:0"><h1>' + TITULO + '</h1></div>' +
+  return '<div class="login"><div class="marca"><img data-marca="logo" alt="" style="width:auto;height:110px;border-radius:0"><h1>' + TITULO + '</h1></div>' +
     '<form id="f-login" class="card"><label class="f" for="l-pin">Escribe tu llave</label>' +
     '<input id="l-pin" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Escribe tu llave">' +
     (S.loginErr ? '<div class="error">' + esc(S.loginErr) + '</div>' : '') +
     '<div style="margin-top:16px"><button class="btn blk" type="submit"' + (S.entrando ? ' disabled' : '') + '>' + (S.entrando ? 'Entrando…' : 'Entrar') + '</button></div></form></div>';
 }
 function vTop() {
-  return '<header class="top"><img class="logo" src="logo_ccsn.png" alt="CCSN"><div class="tit"><b>' + TITULO + '</b><span>' + esc(S.ses.nombre) + '</span></div>' +
+  return '<header class="top"><img class="logo" data-marca="logo" alt=""><div class="tit"><b>' + TITULO + '</b><span>' + esc(S.ses.nombre) + '</span></div>' +
     '<button class="ibtn" data-a="refrescar" title="Actualizar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button><button class="ibtn" data-a="salir" title="Salir"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button></header>';
 }
 function vBandas() {
@@ -312,7 +312,7 @@ function excelDia(f) {
   return MiniXlsx.construir([
     { name: 'Reporte', rows: filas, widths: [11, 24, 7, 12, 13, 13, 28, 10, 44, 8, 9, 9, 9, 10, 10, 8, 10, 11, 11, 22], freeze: 1 },
     { name: 'Resumen', rows: f2, widths: [24, 48, 9, 12], freeze: 1 }
-  ], 'CONTROL PROYECTO CCSN');
+  ], MARCA.t);
 }
 function descargarExcel(f) {
   const reg = regDe(f); if (!reg.length) return;
@@ -364,16 +364,16 @@ function vPaso() {
   const f = S.f, k = P()[f.p][0];
   let h = '';
   if (k === 'red') {
-    // Primero 3 botones: CAPEX, SUBCUENTA o ENEL; después la lista que depende de esa elección
-    const R = (S.cat.redes || []), tipoDe = r => r === 'CAPEX' ? 'CAPEX' : /^ENEL: /.test(r) || (R.find(x => x[0] === r) || [])[1] === 'CONTRATO EXTERNO' ? 'ENEL' : r ? 'SUBCUENTA' : '';
+    // Primero los botones de tipo de red; después la lista que depende de esa elección
+    const X = MARCA.ext, R = (S.cat.redes || []), tipoDe = r => r === 'CAPEX' ? 'CAPEX' : X && (String(r).indexOf(X + ': ') === 0 || (R.find(x => x[0] === r) || [])[1] === 'CONTRATO EXTERNO') ? X : r ? 'SUBCUENTA' : '';
     const T = f.redTipo || tipoDe(f.red);
     const b = (v, t, sub) => '<button type="button" class="act' + (f.red === v ? ' on' : '') + '" data-a="red" data-v="' + esc(v) + '">' + esc(t) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</button>';
     const hum = S.hito === '2.11', esHum = x => /^(ACUEDUCTO|ALCANTARILLADO|EMSERSOPO)/.test(x[0]);
-    h = '<div class="opc">' + [['CAPEX', '🏗 CAPEX'], ['SUBCUENTA', '📂 SUBCUENTA'], ['ENEL', '⚡ ENEL']].filter(x => !(hum && x[0] === 'ENEL')).map(x => '<button type="button" class="' + (T === x[0] ? 'on' : '') + '" data-a="redTipo" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
-    if (T === 'SUBCUENTA' || T === 'ENEL') {
-      const L = R.filter(x => (x[1] === 'CONTRATO EXTERNO') === (T === 'ENEL') && esHum(x) === hum);
-      h += '<div class="peq mut" style="margin:14px 2px 0;font-weight:700">' + (T === 'ENEL' ? 'ENEL · contrato externo' : hum ? 'Subcuentas · redes húmedas' : 'Subcuentas · redes secas') + '</div><div class="redg">' + L.map(x => b(x[0], x[0].replace('ENEL_', 'ENEL '))).join('') + '</div>' +
-        '<label class="f">¿No está en la lista? Escríbela</label><input type="text" data-f="redOtra" value="' + esc(f.redOtra || (/: /.test(f.red || '') ? f.red.replace(/^[A-Z]+: /, '') : '')) + '" maxlength="50" placeholder="Ej: CLARO">' +
+    h = '<div class="opc">' + [['CAPEX', '🏗 CAPEX'], ['SUBCUENTA', '📂 SUBCUENTA']].concat(X ? [[X, '⚡ ' + X]] : []).filter(x => !(hum && x[0] === X)).map(x => '<button type="button" class="' + (T === x[0] ? 'on' : '') + '" data-a="redTipo" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
+    if (T === 'SUBCUENTA' || (X && T === X)) {
+      const L = R.filter(x => (x[1] === 'CONTRATO EXTERNO') === (!!X && T === X) && esHum(x) === hum);
+      h += '<div class="peq mut" style="margin:14px 2px 0;font-weight:700">' + (X && T === X ? X + ' · contrato externo' : hum ? 'Subcuentas · redes húmedas' : 'Subcuentas · redes secas') + '</div><div class="redg">' + L.map(x => b(x[0], X ? x[0].replace(X + '_', X + ' ') : x[0])).join('') + '</div>' +
+        '<label class="f">¿No está en la lista? Escríbela</label><input type="text" data-f="redOtra" value="' + esc(f.redOtra || (/: /.test(f.red || '') ? f.red.replace(/^[A-Z]+: /, '') : '')) + '" maxlength="50" placeholder="Ej: nombre de la red">' +
         '<button type="button" class="btn sec blk" style="margin-top:8px" data-a="redOtra">✔ Usar esta</button>';
     }
   }
@@ -642,7 +642,7 @@ window.addEventListener('beforeunload', ev => { if (S.f && (S.f.act || S.f.fotos
 
 (async () => {
   render();            // abre al instante: con sesión guardada muestra la pantalla de inmediato
-  await cargarCat(); render();
+  cargarCat().then(render);   // en segundo plano: la clave llega al entrar
   if (S.ses) { S.pend = (await DB.todos().catch(() => [])).filter(x => x.llave === S.ses.llave); render(); sincronizar(); pedirDia(); }
 })();
 try { if (navigator.onLine) fetch(API, { method: 'POST', body: JSON.stringify({ accion: 'ping' }) }).catch(() => {}); } catch (e) {}
