@@ -41,7 +41,7 @@ input,select{padding:8px;border:1px solid var(--line);border-radius:8px;backgrou
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
 .kpi b{font-size:28px;display:block}
-.kpi.mal b{color:var(--err)}.kpi.bien b{color:var(--ok)}
+.kpi.mal b,.kpi.bien b{color:inherit}
 .tw{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:8px}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
@@ -50,7 +50,7 @@ td.w{white-space:normal;min-width:180px}
 .tag{display:inline-block;border-radius:5px;padding:1px 7px;font-size:12px;color:#fff}
 .tag.r{background:var(--err)}.tag.g{background:var(--ok)}
 .miss{display:flex;gap:8px;flex-wrap:wrap}
-.chipm{background:var(--errbg);color:var(--err);border:1px solid var(--err);border-radius:16px;padding:4px 12px;font-weight:700}
+.chipm{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:4px 12px;font-weight:700}
 .okmsg{background:var(--okbg);color:var(--ok);border-radius:8px;padding:8px 12px;font-weight:700}
 .mx td,.mx th{text-align:center;padding:4px 7px}
 .mx td:first-child,.mx th:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
@@ -382,8 +382,7 @@ header>span{gap:6px!important;min-width:0}
   <div id="alertas" class="miss" data-m="resumen" style="margin:8px 0"></div>
   <div class="kpis" id="kpis" data-m="resumen"></div>
 
-  <div class="card" data-m="resumen"><h2>¿Quién no ha creado el parte?</h2><div id="faltan"></div>
-    <h2 style="margin-top:14px">Control por llave y día</h2>
+  <div class="card" data-m="resumen"><h2>Control por llave y día</h2>
     <div class="small">✔ creado (toca = PDF) · ✖ falta (en un día vencido, toca la ✖ para autorizar a ese usuario a crearlo hoy) · 🔓 autorizado hoy · verde = hoy</div>
     <div id="matNota" class="small"></div>
     <div class="tw" style="margin-top:8px"><table class="mx" id="matriz"></table></div>
@@ -3487,7 +3486,7 @@ function pintar() {
 }
 function efectiva(s) { return s.para === 'MAÑANA' ? sumDias(s.fecha, 1) : s.para; }
 function alertas() {
-  const c = $('alertas'); c.textContent = '';
+  const c = $('alertas'); c.textContent = ''; c.style.display = 'none'; return;
   const venc = D.SOLICITUD.filter(s => !s.liberado && efectiva(s) <= D.hoy).length;
   const sinPdf = D.partes.filter(p => !p.pdf).length;
   const vara = D.MAQUINA.filter(m => /VAR|NO ESTUVO/.test(String(m.estado).toUpperCase())).length;
@@ -3515,7 +3514,7 @@ function kpis() {
     K('Pedidos por liberar', pend, pend ? 'mal' : 'bien'), K('Partes en el rango', D.partes.length), K('Fotos en el rango', FOK ? FT.length : '…'));
 }
 function faltan() {
-  const c = $('faltan'); c.textContent = '';
+  const c = $('faltan'); if (!c) return; c.textContent = '';
   const hoy = D.hoy;
   if ($('hasta').value < hoy || $('desde').value > hoy) c.appendChild(h('div', { class: 'small' }, 'El rango no incluye hoy. Mira la tabla de abajo.'));
   const hechos = new Set(D.partes.filter(p => p.fecha === hoy).map(p => p.llave));
