@@ -2188,7 +2188,7 @@ let OE = null, OETAB = selGet('oe', 'res', v => OE_TABS.some(x => x[0] === v)), 
 function selTopOe() { // filtro de topógrafo: va encima de la tabla (Resumen y Registros)
   const M = {};
   ((D && D.oeusuarios) || []).forEach(u => { M[u.llave] = u.nombre; });
-  ((OE && OE.registros) || []).forEach(r => { if (r.llave && !M[r.llave]) M[r.llave] = r.topografo || nomDe(r.llave); });
+  ((OE && OE.registros) || []).forEach(r => { if (r.llave && !M[r.llave]) M[r.llave] = nomTop(r.topografo, r.llave); });
   if (OEF.top && !M[OEF.top]) M[OEF.top] = nomDe(OEF.top);
   const s = h('select', { style: 'min-width:0;width:auto;max-width:100%;font-weight:700' + (OEF.top ? ';background:#0a7a32;color:#fff' : '') }, h('option', { value: '' }, '👤 Todos los usuarios'), Object.keys(M).sort((a, b) => M[a].localeCompare(M[b])).map(l => h('option', { value: l }, M[l])));
   s.value = OEF.top;
@@ -2223,7 +2223,7 @@ async function cargarOe() {
 function oeFiltrados() {
   const q = mqSinTilde(OEF.q);
   return (OE.registros || []).filter(r => (!OEF.top || r.llave === OEF.top) && (!OEF.hito || r.hito === OEF.hito) && (!OEF.red || (r.red || '') === OEF.red) && (!OEF.rev || (OEF.rev === 'P' ? !r.rev : r.rev === OEF.rev)) &&
-    (!q || mqSinTilde([r.actividad, r.red, r.topografo, r.uf, r.costado, r.paquete, r.cc, r.abIni, r.abFin, r.obs].join(' ')).indexOf(q) >= 0));
+    (!q || mqSinTilde([r.actividad, r.red, nomTop(r.topografo, r.llave), r.uf, r.costado, r.paquete, r.cc, r.abIni, r.abFin, r.obs].join(' ')).indexOf(q) >= 0));
 }
 function oeGrupos(L, fk) { const o = {}; L.forEach(r => { const k = fk(r); const a = (o[k.join('|')] = o[k.join('|')] || { k: k, n: 0, t: 0 }); a.n++; a.t += oeNum(r.total !== '' && r.total != null ? r.total : r.cantidad); }); return Object.keys(o).sort().map(x => o[x]); }
 function oeTablas(L) {
@@ -2232,7 +2232,7 @@ function oeTablas(L) {
     hito: { nombre: 'Por hito', cols: ['Hito', 'Und', 'Registros', 'Cantidad total'], rows: oeGrupos(L, r => [oeHitoTxt(r.hito), r.und || '']).map(a => a.k.concat([a.n, oeR(a.t)])) },
     act: { nombre: 'Por actividad', cols: ['Hito', 'Paquete', 'Actividad', 'Und', 'Registros', 'Cantidad total'], rows: oeGrupos(L, r => [oeHitoTxt(r.hito), r.paquete || '', r.actividad || '', r.und || '']).map(a => a.k.concat([a.n, oeR(a.t)])) },
     red: { nombre: 'Por tipo de red', cols: ['Tipo de red', 'Hito', 'Actividad', 'Und', 'Registros', 'Cantidad total'], rows: oeGrupos(L.filter(r => r.red), r => [r.red, oeHitoTxt(r.hito), r.actividad || '', r.und || '']).map(a => a.k.concat([a.n, oeR(a.t)])) },
-    top: { nombre: 'Por usuario', cols: ['Usuario', 'Und', 'Registros', 'Cantidad total'], rows: oeGrupos(L, r => [r.topografo || nomDe(r.llave), r.und || '']).map(a => a.k.concat([a.n, oeR(a.t)])) },
+    top: { nombre: 'Por usuario', cols: ['Usuario', 'Und', 'Registros', 'Cantidad total'], rows: oeGrupos(L, r => [nomTop(r.topografo, r.llave), r.und || '']).map(a => a.k.concat([a.n, oeR(a.t)])) },
     dia: { nombre: 'Por día', cols: ['Fecha de ejecución', 'Registros', 'Usuarios'], rows: Object.keys(L.reduce((o, r) => { (o[r.fecha] = o[r.fecha] || []).push(r); return o; }, {})).sort().map(f => { const x = L.filter(r => r.fecha === f); return [fmtF(f), x.length, new Set(x.map(r => r.llave)).size]; }) }
   };
 }
@@ -2264,7 +2264,7 @@ async function xlsxOe() {
   const R = L.slice().sort((a, b) => (oeSinCc(b) - oeSinCc(a)) || (a.fecha + a.creado).localeCompare(b.fecha + b.creado));
   R.forEach((r, k) => {
     const n = k + 2, p = String(r.fecha).split('-'), dims = [r.largo, r.ancho, r.alto].some(v => v !== '' && v !== null && v !== undefined);
-    const row = ws.addRow([r.id, p.length === 3 ? new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])) : r.fecha, oeRegTxt(r), r.topografo || nomDe(r.llave), oeHitoTxt(r.hito), r.red || '', r.uf || '', r.costado || '', r.abIni || '', r.abFin || '', r.paquete || '', r.cc || '', r.actividad || '', r.und || '', num(r.largo), num(r.ancho), num(r.alto),
+    const row = ws.addRow([r.id, p.length === 3 ? new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])) : r.fecha, oeRegTxt(r), nomTop(r.topografo, r.llave), oeHitoTxt(r.hito), r.red || '', r.uf || '', r.costado || '', r.abIni || '', r.abFin || '', r.paquete || '', r.cc || '', r.actividad || '', r.und || '', num(r.largo), num(r.ancho), num(r.alto),
       dims ? { formula: 'PRODUCT(' + col('Largo') + n + ':' + col('Alto') + n + ')', result: num(r.cantidad) } : num(r.cantidad), num(r.descuento) || 0,
       { formula: col('Cantidad') + n + '-' + col('Descuento') + n, result: num(r.total) }, num(r.lat), num(r.lon), r.obs || '', r.rev === 'RECHAZADO' ? 'ANULADO' : 'APROBADO']);
     row.getCell(ix('Fecha de ejecución')).numFmt = 'dd/mm/yyyy'; row.getCell(ix('Fecha de registro')).font = { color: { argb: 'FF5B6B78' } };
@@ -2330,7 +2330,7 @@ async function pintarOeResumen(c) {
   const seg = h('div', { style: 'display:inline-flex;gap:4px;background:#e7ebef;border-radius:12px;padding:4px' }, [['usr', '👤 Por usuario'], ['cuad', '👷 Por cuadrilla']].map(([k, t]) => h('button', { type: 'button', style: 'width:auto;min-height:34px;padding:0 14px;border:0;border-radius:9px;font-weight:800;' + (OERESV === k ? 'background:#0a7a32;color:#fff' : 'background:transparent;color:#334'), onclick: () => { OERESV = k; selSet('oeresv', k); const y = window.scrollY; pintarOe(); window.scrollTo(0, y); } }, t)));
   c.appendChild(h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px' }, seg, selTopOe()));
   const U = ((D && D.oeusuarios) || []).slice(), nomU = l => { const u = U.find(x => x.llave === l); return u ? u.nombre : nomDe(l); };
-  (OE.registros || []).forEach(r => { if (r.llave && !U.some(u => u.llave === r.llave)) U.push({ llave: r.llave, nombre: r.topografo || nomDe(r.llave) }); });
+  (OE.registros || []).forEach(r => { if (r.llave && !U.some(u => u.llave === r.llave)) U.push({ llave: r.llave, nombre: nomTop(r.topografo, r.llave) }); });
   U.sort((a, b) => a.nombre.localeCompare(b.nombre));
   let filas;
   if (OERESV === 'cuad') {
@@ -2348,8 +2348,9 @@ function oeMatriz(c, filas, nomU) {
   const dias = []; for (let f = $('hasta').value > bogota() ? bogota() : $('hasta').value; f && f >= $('desde').value && dias.length < 62; f = sumDias(f, -1)) dias.push(f);
   if (!filas.some(f => f.llaves) || !dias.length) { c.appendChild(h('div', { class: 'trok' }, 'No hay usuarios para mostrar en estas fechas')); return; }
   const R = (OE.registros || []).filter(oeCuenta), DS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
-  const th = h('tr', {}, h('th', { style: 'position:sticky;left:0;background:#f4f7f9;z-index:1;width:120px;max-width:120px' }, OERESV === 'cuad' ? 'Cuadrilla' : 'Usuario'), h('th', { style: 'text-align:center;padding:4px' }, '✔'),
-    dias.map(f => h('th', { style: 'text-align:center;padding:4px 2px;min-width:38px;line-height:1.1' }, f.slice(8, 10) + '/' + f.slice(5, 7), h('div', { class: 'small', style: 'font-weight:500' }, DS[new Date(f + 'T12:00:00').getDay()]))));
+  const movil = window.innerWidth < 700, w1 = movil ? 150 : 260, wN = ' overflow:hidden;' + (movil ? 'white-space:normal;line-height:1.15;' : 'white-space:nowrap;text-overflow:ellipsis;');
+  const th = h('tr', {}, h('th', { style: 'position:sticky;left:0;background:#f4f7f9;z-index:1;text-align:left;border-right:1px solid #d9e1e7' }, OERESV === 'cuad' ? 'Cuadrilla' : 'Usuario'), h('th', { style: 'text-align:center;padding:4px' }, '✔'),
+    dias.map(f => h('th', { style: 'text-align:center;padding:4px 2px;line-height:1.1' }, f.slice(8, 10) + '/' + f.slice(5, 7), h('div', { class: 'small', style: 'font-weight:500' }, DS[new Date(f + 'T12:00:00').getDay()]))));
   const tb = h('tbody', {}); let tOk = 0, tN = 0;
   filas.forEach(fi => {
     if (fi.sep) { tb.appendChild(h('tr', {}, h('td', { colspan: dias.length + 2, class: 'small', style: 'font-weight:800;background:#f4f7f9;position:sticky;left:0' }, fi.sep))); return; }
@@ -2358,11 +2359,11 @@ function oeMatriz(c, filas, nomU) {
       const quien = Array.from(new Set(rs.map(r => nomU(r.llave)))).join(', ');
       return h('td', { title: rs.length ? 'Reportó · ' + quien : 'Sin reporte', style: 'text-align:center;padding:4px 2px;font-weight:800;' + (rs.length ? 'background:#e3f4e8;color:#0a7a32' : 'background:#fdecea;color:#b3261e') }, rs.length ? '✔' : '✖'); });
     tOk += ok; tN += dias.length;
-    tb.appendChild(h('tr', {}, h('td', { style: 'position:sticky;left:0;background:#fff;z-index:1;font-weight:700;width:120px;max-width:120px;white-space:normal;line-height:1.2;font-size:13.5px' }, fi.nombre, fi.sub ? h('div', { class: 'small', style: 'font-weight:500' }, fi.sub) : null),
+    tb.appendChild(h('tr', {}, h('td', { title: fi.nombre + (fi.sub ? ' · ' + fi.sub : ''), style: 'position:sticky;left:0;background:#fff;z-index:1;font-weight:700;font-size:13.5px;border-right:1px solid #d9e1e7;' + wN }, fi.nombre, fi.sub ? h('div', { class: 'small', style: 'font-weight:500;' + wN }, fi.sub) : null),
       h('td', { style: 'text-align:center;font-weight:800;white-space:nowrap;padding:4px' }, ok + '/' + dias.length), celdas));
   });
   c.appendChild(h('div', { class: 'small', style: 'margin:0 0 6px' }, '✔ reportó · ✖ sin reporte'));
-  c.appendChild(h('div', { class: 'tw', style: 'overflow-x:auto' }, h('table', {}, h('thead', {}, th), tb)));
+  c.appendChild(h('div', { class: 'tw', style: 'overflow-x:auto' }, h('table', { style: 'table-layout:fixed;max-width:none;width:' + (w1 + 52 + dias.length * 44) + 'px' }, h('colgroup', {}, h('col', { style: 'width:' + w1 + 'px' }), h('col', { style: 'width:52px' }), dias.map(() => h('col', { style: 'width:44px' }))), h('thead', {}, th), tb)));
 }
 // Historial del usuario filtrado: totales del periodo y día a día (sin anulados), en lista compacta
 function oeHistorialTop(c, nombre) {
@@ -2450,7 +2451,7 @@ function pintarOe() {
     return sel; };
   c.appendChild(h('div', { class: 'small', style: 'margin-bottom:6px' }, L.length + ' registros' + (L.length > vis.length ? ' · se muestran ' + vis.length + ', el Excel trae todos' : '')));
   c.appendChild(h('div', { class: 'tw' }, h('table', {}, h('thead', {}, h('tr', {}, th.filter(t => t !== null).map(t => h('th', {}, t)))), h('tbody', {}, vis.map(r => h('tr', { style: r.rev === 'RECHAZADO' ? 'opacity:.55;text-decoration:line-through' : '' },
-    h('td', {}, fmtF(r.fecha)), h('td', { class: 'small', style: 'white-space:nowrap' }, oeRegTxt(r), oeTarde(r) ? h('span', { title: 'Registrada ' + oeTarde(r) + ' día(s) después de ejecutada', style: 'display:inline-block;margin-left:4px;background:#fff1e0;color:#9a4a00;border-radius:8px;padding:0 6px;font-weight:800' }, '+' + oeTarde(r) + ' d') : null), OEF.top ? null : h('td', {}, r.topografo || nomDe(r.llave)), h('td', {}, oeHitoTxt(r.hito)), h('td', {}, r.red || ''), h('td', {}, [r.uf, r.costado].filter(Boolean).join(' · ')), h('td', {}, oeAbs(r)), h('td', {}, r.actividad || '', r.rev === 'CORREGIDO' ? h('div', { class: 'small', style: 'color:#1565c0' }, '🔵 Corregido' + (r.rev_motivo ? ': ' + r.rev_motivo : '')) : null, oeSinCc(r) ? h('div', { class: 'small', style: 'color:#b35c00' }, '🟠 Sin centro de costo') : null), h('td', {}, r.und || ''),
+    h('td', {}, fmtF(r.fecha)), h('td', { class: 'small', style: 'white-space:nowrap' }, oeRegTxt(r), oeTarde(r) ? h('span', { title: 'Registrada ' + oeTarde(r) + ' día(s) después de ejecutada', style: 'display:inline-block;margin-left:4px;background:#fff1e0;color:#9a4a00;border-radius:8px;padding:0 6px;font-weight:800' }, '+' + oeTarde(r) + ' d') : null), OEF.top ? null : h('td', {}, nomTop(r.topografo, r.llave)), h('td', {}, oeHitoTxt(r.hito)), h('td', {}, r.red || ''), h('td', {}, [r.uf, r.costado].filter(Boolean).join(' · ')), h('td', {}, oeAbs(r)), h('td', {}, r.actividad || '', r.rev === 'CORREGIDO' ? h('div', { class: 'small', style: 'color:#1565c0' }, '🔵 Corregido' + (r.rev_motivo ? ': ' + r.rev_motivo : '')) : null, oeSinCc(r) ? h('div', { class: 'small', style: 'color:#b35c00' }, '🟠 Sin centro de costo') : null), h('td', {}, r.und || ''),
     h('td', { style: 'text-align:right;font-weight:700' }, oeFmt(oeNum(r.total !== '' && r.total != null ? r.total : r.cantidad))),
     h('td', {}, estadoOe(r)),
     h('td', { style: 'white-space:nowrap' }, r.foto ? h('button', { class: 'sec sm', title: (r.nfotos || 1) + ' foto(s)', onclick: () => verFotoOe(r) }, '📷' + (r.nfotos > 1 ? ' ' + r.nfotos : '')) : null,
@@ -2465,19 +2466,31 @@ function motivoOe(titulo, ok, valor) {
       h('div', { style: 'display:flex;gap:8px;justify-content:flex-end' }, h('button', { class: 'sec', onclick: () => ov.remove() }, 'Cancelar'), h('button', { style: 'background:#0a7a32;color:#fff;border:0', onclick: () => { if (t.value.trim().length < 4) { t.focus(); return; } ov.remove(); ok(t.value.trim()); } }, 'Guardar'))));
   document.body.appendChild(ov); t.focus();
 }
-async function enviarRevOe(cambios, silencio) {
-  banner('Guardando revisión…');
+const esperaMs = ms => new Promise(r => setTimeout(r, ms));
+// Llamada al servidor con 3 intentos si hay mala señal o el servidor está ocupado (los cambios repetidos no se duplican)
+async function apiReint(d, intentos) {
+  let x = null;
+  for (let t = 0; t < (intentos || 3); t++) {
+    try { x = await api(d); } catch (e) { x = null; }
+    if (x && x.ok) return x;
+    if (x && x.mensaje && /solo los administradores|solo lectura|no hay cambios|máximo|no válid/i.test(x.mensaje)) return x;
+    if (t < (intentos || 3) - 1) await esperaMs(2500);
+  }
+  return x;
+}
+// res (opcional): si viene, no muestra avisos sueltos; deja el resultado en res para mostrar un solo resumen al final
+async function enviarRevOe(cambios, silencio, res) {
+  banner(res ? 'Asignando centros de costo…' : 'Guardando revisión…');
   let ap = 0, err = [];
-  try {
-    for (let i = 0; i < cambios.length; i += 300) {
-      const x = await api({ accion: 'admin_oe_rev', llave: LLAVE, cambios: cambios.slice(i, i + 300) });
-      if (!x.ok) { banner(x.mensaje || 'No se pudo guardar', 'mal'); return false; }
-      ap += x.aplicados; err = err.concat(x.errores || []);
-      (x.registros || []).forEach(n => { const k = OE.registros.findIndex(r => r.id === n.id); if (k >= 0) OE.registros[k] = n; });
-      if (x.cambios && x.cambios.length) { const ids = new Set(x.cambios.map(c => c.id)); OE.cambios = (OE.cambios || []).filter(c => !ids.has(c.id)).concat(x.cambios); }
-    }
-  } catch (e) { banner('Sin señal: no se guardó', 'mal'); return false; }
+  for (let i = 0; i < cambios.length; i += 300) {
+    const x = await apiReint({ accion: 'admin_oe_rev', llave: LLAVE, cambios: cambios.slice(i, i + 300) });
+    if (!x || !x.ok) { const m = x ? (x.mensaje || 'No se pudo guardar') : 'Sin señal: no se guardó'; banner(m, 'mal'); if (res) { res.falla = m; res.ap = ap; res.err = err; } if (ap) { CDB.del('admin_oe'); pintarOe(); } return false; }
+    ap += x.aplicados; err = err.concat(x.errores || []);
+    (x.registros || []).forEach(n => { const k = OE.registros.findIndex(r => r.id === n.id); if (k >= 0) OE.registros[k] = n; });
+    if (x.cambios && x.cambios.length) { const ids = new Set(x.cambios.map(c => c.id)); OE.cambios = (OE.cambios || []).filter(c => !ids.has(c.id)).concat(x.cambios); }
+  }
   CDB.del('admin_oe'); const y = window.scrollY; pintarOe(); window.scrollTo(0, y);
+  if (res) { res.ap = ap; res.err = err; return true; }
   banner('✔ ' + ap + ' registro(s) actualizados' + (err.length ? ' · ' + err.length + ' con error' : ''), err.length ? 'mal' : 'ok');
   if (err.length && !silencio) alertaOe('Algunos cambios no se aplicaron', err);
   return true;
@@ -2495,7 +2508,7 @@ function editarOe(r) {
   const msg = h('div', { style: 'color:#b3261e;font-weight:700;min-height:18px' });
   const ov = h('div', { style: 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px' },
     h('div', { style: 'background:#fff;border-radius:12px;padding:16px;width:min(760px,100%);max-height:90vh;overflow:auto' },
-      h('b', { style: 'font-size:17px' }, '✏️ Corregir medición · ' + fmtF(r.fecha) + ' · ' + (r.topografo || nomDe(r.llave))),
+      h('b', { style: 'font-size:17px' }, '✏️ Corregir medición · ' + fmtF(r.fecha) + ' · ' + (nomTop(r.topografo, r.llave))),
       h('div', { class: 'small', style: 'margin:4px 0 10px' }, oeHitoTxt(r.hito) + ' · total actual ' + oeFmt(oeNum(r.total)) + ' ' + (r.und || '') + (o ? ' · medido en campo ' + oeFmt(oeNum(o.total)) : '') + '. Si cambias largo/ancho/alto, la cantidad se recalcula sola.'),
       grid, h('div', { style: 'margin-top:10px' }, mot), msg,
       h('div', { style: 'display:flex;gap:8px;justify-content:flex-end;margin-top:8px' }, h('button', { class: 'sec', onclick: () => ov.remove() }, 'Cancelar'),
@@ -2550,7 +2563,7 @@ function vistaOeMapa(c, L) {
     P.forEach(r => { const la = parseFloat(r.lat), lo = parseFloat(r.lon); b.push([la, lo]);
       const g = 'https://www.google.com/maps/search/?api=1&query=' + la.toFixed(6) + ',' + lo.toFixed(6), e = x => String(x == null ? '' : x).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
       window.L.circleMarker([la, lo], { radius: 8, color: '#fff', weight: 2, fillColor: col(r.hito), fillOpacity: .9 }).addTo(m)
-        .bindPopup('<b>' + e(r.actividad) + '</b><br>' + e(fmtF(r.fecha)) + ' · ' + e(r.topografo || nomDe(r.llave)) + '<br>' + e(oeHitoTxt(r.hito)) + (r.red ? ' · ' + e(r.red) : '') + '<br>' + e([r.uf, r.costado].filter(Boolean).join(' · ')) + ' · ' + e(oeAbs(r)) + '<br><b>' + e(oeFmt(oeNum(r.total !== '' && r.total != null ? r.total : r.cantidad))) + ' ' + e(r.und) + '</b><br><a href="' + g + '" target="_blank" rel="noopener">📍 Abrir en Google Maps</a>'); });
+        .bindPopup('<b>' + e(r.actividad) + '</b><br>' + e(fmtF(r.fecha)) + ' · ' + e(nomTop(r.topografo, r.llave)) + '<br>' + e(oeHitoTxt(r.hito)) + (r.red ? ' · ' + e(r.red) : '') + '<br>' + e([r.uf, r.costado].filter(Boolean).join(' · ')) + ' · ' + e(oeAbs(r)) + '<br><b>' + e(oeFmt(oeNum(r.total !== '' && r.total != null ? r.total : r.cantidad))) + ' ' + e(r.und) + '</b><br><a href="' + g + '" target="_blank" rel="noopener">📍 Abrir en Google Maps</a>'); });
     m.fitBounds(b, { padding: [30, 30], maxZoom: 17 });
   }).catch(() => { box.textContent = 'No se pudo cargar el mapa (sin señal).'; });
 }
@@ -3145,7 +3158,7 @@ async function pintarOeAvance(c) {
     kA.set(new Set(V.map(x => x.fecha + x.llave + x.archivo)).size); kD.set(new Set(V.map(x => x.fecha)).size); kC.set(new Set(V.map(x => x.capa)).size);
     capas.forEach(cp => { if (chips[cp]) chips[cp](!OEOCULTAS.has(cp)); });
     tbody.textContent = '';
-    V.slice().sort((x, y) => y.fecha.localeCompare(x.fecha) || x.capa.localeCompare(y.capa)).forEach(x => tbody.appendChild(h('tr', {}, h('td', {}, fmtF(x.fecha)), h('td', {}, x.capa), h('td', {}, x.topografo || nomDe(x.llave)), h('td', {}, x.archivo), h('td', {}, String(x.n)), h('td', {}, x.area ? oeFmt(x.area) : '—'), h('td', {}, oeR(x.zprom) + ' m'))));
+    V.slice().sort((x, y) => y.fecha.localeCompare(x.fecha) || x.capa.localeCompare(y.capa)).forEach(x => tbody.appendChild(h('tr', {}, h('td', {}, fmtF(x.fecha)), h('td', {}, x.capa), h('td', {}, nomTop(x.topografo, x.llave)), h('td', {}, x.archivo), h('td', {}, String(x.n)), h('td', {}, x.area ? oeFmt(x.area) : '—'), h('td', {}, oeR(x.zprom) + ' m'))));
     if (!V.length) tbody.appendChild(h('tr', {}, h('td', { colspan: 7 }, 'No hay actividades marcadas. Marca una actividad en la lista junto al mapa.')));
     if (mapa) {
       const b = [];
@@ -3178,9 +3191,9 @@ async function pintarOeAvance(c) {
         let Z = null; try { const porD = oePtsTxt(await oeTxtDe(x)), P = porD && porD[x.cod]; if (P) Z = supZonas(P).filter(z => z.Z.length >= 3); } catch (e2) {}
         if (Z && Z.length) Z.forEach((z, j) => { // una fila por zona: es lo que se certifica por tramo
           const t = oeTramoDe(z.Z.map(p => tmInv(p[0], p[1]))), zs = z.Z.map(p => p[2]); ac.a2 += z.a2; ac.a3 += z.a3; ac.p += z.Z.length; if (t) ac.T.push(t);
-          rows.push([x.fecha, x.capa, x.cod, x.topografo || nomDe(x.llave), x.archivo, t ? oeK(t.i) : '', t ? oeK(t.f) : '', t ? r2(t.f - t.i) : '', r2(z.a2), z.Z.length, r3(Math.min.apply(null, zs)), r3(Math.max.apply(null, zs)), r3(zs.reduce((s2, v) => s2 + v, 0) / zs.length)]); });
+          rows.push([x.fecha, x.capa, x.cod, nomTop(x.topografo, x.llave), x.archivo, t ? oeK(t.i) : '', t ? oeK(t.f) : '', t ? r2(t.f - t.i) : '', r2(z.a2), z.Z.length, r3(Math.min.apply(null, zs)), r3(Math.max.apply(null, zs)), r3(zs.reduce((s2, v) => s2 + v, 0) / zs.length)]); });
         else { const T = oeTramo(x); ac.a2 += x.area || 0; ac.p += x.n || 0; T.forEach(t => ac.T.push(t));
-          rows.push([x.fecha, x.capa, x.cod, x.topografo || nomDe(x.llave), x.archivo, T.length ? oeK(T[0].i) : '', T.length ? oeK(T[T.length - 1].f) : '', '', r2(x.area || 0), x.n, oeR(x.zmin), oeR(x.zmax), oeR(x.zprom)]); }
+          rows.push([x.fecha, x.capa, x.cod, nomTop(x.topografo, x.llave), x.archivo, T.length ? oeK(T[0].i) : '', T.length ? oeK(T[T.length - 1].f) : '', '', r2(x.area || 0), x.n, oeR(x.zmin), oeR(x.zmax), oeR(x.zprom)]); }
       }
       const res = Object.keys(A).sort().map(k => { const a = A[k], T = oeUnir(a.T); return [k, a.n, T.map(t => oeK(t.i) + ' a ' + oeK(t.f) + (t.eje ? ' (' + t.eje + ')' : '')).join(' · '), r2(T.reduce((s2, t) => s2 + t.f - t.i, 0)), r2(a.a2), a.p]; });
       const fs = V.map(x => x.fecha).sort(), hres = ['Actividad', 'Levantamientos', 'Tramos', 'Longitud de tramos (m)', 'Área en planta (m²)', 'Puntos'];
@@ -3190,14 +3203,14 @@ async function pintarOeAvance(c) {
       if (OEUNIR) { btn.textContent = '⏳ Superficie por TXT…'; const g = await oeSupGrupos(V);
         extras.push({ nombre: 'Superficie por TXT', cols: ['Fecha', 'Archivo TXT', 'Cargado por', 'Códigos unidos', 'Abscisa inicial', 'Abscisa final', 'Área en planta (m²)', 'Puntos', 'Cota mínima (m)', 'Cota máxima (m)'],
           rows: g.txts.map(t => { const Z = supZonas(t.pts), tr = oeTramoDe(t.pts.map(p => tmInv(p[0], p[1]))), zs = t.pts.map(p => p[2]); const x = V.find(v => v.fecha === t.fecha && v.llave === t.llave && v.archivo === t.archivo) || {};
-            return [t.fecha, t.archivo, x.topografo || nomDe(t.llave), Array.from(new Set(t.pts.map(p => p[4]))).sort().join(', '), tr ? oeK(tr.i) : '', tr ? oeK(tr.f) : '', r2(Z.reduce((s2, z) => s2 + z.a2, 0)), t.pts.length, r3(Math.min.apply(null, zs)), r3(Math.max.apply(null, zs))]; }) }); }
+            return [t.fecha, t.archivo, nomTop(x.topografo, t.llave), Array.from(new Set(t.pts.map(p => p[4]))).sort().join(', '), tr ? oeK(tr.i) : '', tr ? oeK(tr.f) : '', r2(Z.reduce((s2, z) => s2 + z.a2, 0)), t.pts.length, r3(Math.min.apply(null, zs)), r3(Math.max.apply(null, zs))]; }) }); }
       excelHoja('Levantamientos', cols, rows, 'Cantidades_OE_' + fs[0] + (fs[fs.length - 1] !== fs[0] ? '_a_' + fs[fs.length - 1] : '') + '.xlsx', extras, { numerar: true, pre: pre });
       banner('✔ Excel de cantidades descargado (' + V.length + ' levantamientos).', 'ok');
     } catch (e3) { banner('No se pudo armar el Excel.'); } finally { dxfOcupado = false; btn.innerHTML = t0; }
   };
   const todas = v => { OEOCULTAS = v ? new Set() : new Set(capas); refrescar(true); };
   // barra superior: título con el rango + cargado por + DXF
-  const selTop = tops.length > 1 ? (() => { const s2 = h('select', { style: 'width:auto;min-width:200px', onchange: () => { OEAVF.top = s2.value; pintarOe(); } }, h('option', { value: '' }, 'Cargado por: todos'), tops.map(l => h('option', { value: l }, (A.find(x => x.llave === l && x.topografo) || {}).topografo || nomDe(l) || l))); s2.value = OEAVF.top; return s2; })() : null;
+  const selTop = tops.length > 1 ? (() => { const s2 = h('select', { style: 'width:auto;min-width:200px', onchange: () => { OEAVF.top = s2.value; pintarOe(); } }, h('option', { value: '' }, 'Cargado por: todos'), tops.map(l => h('option', { value: l }, nomTop((A.find(x => x.llave === l && x.topografo) || {}).topografo, l) || l))); s2.value = OEAVF.top; return s2; })() : null;
   if (oeEd()) c.appendChild(h('button', { type: 'button', class: 'av-cargar', onclick: () => cargarLevDash() }, '⬆ Cargar levantamientos (TXT)')); // primera opción del Avance, fuera del mapa
   c.appendChild(h('div', { class: 'av-top' }, h('div', { style: 'flex:1;min-width:220px' }, h('div', { style: 'font-size:18px;font-weight:800;color:#0f172a' }, $('desde').value === $('hasta').value ? 'Avance del ' + fmtF($('hasta').value) : 'Avance del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)), h('div', { class: 'small' }, 'Lo levantado en el rango del filtro (Desde – Hasta).')), selTop));
   c.appendChild(h('div', { class: 'av-ks' }, kA.el, kD.el, kC.el));
@@ -3337,7 +3350,7 @@ async function pintarOeAvance(c) {
   document.addEventListener('click', ev => { if (grid.isConnected && grid.classList.contains('ver-herr') && !ev.composedPath().includes(hm) && ev.target !== bHerr) menu(false); });
   pintaMenu();
   // archivos TXT dentro del mapa: elegir uno para ver solo ese, o todos. El botón siempre dice qué se está viendo
-  const ARCH = {}; L.forEach(x => { const k = x.fecha + '|' + x.llave + '|' + x.archivo; (ARCH[k] = ARCH[k] || { k: k, fecha: x.fecha, llave: x.llave, top: x.topografo || nomDe(x.llave), archivo: x.archivo, capas: [] }).capas.push(x.capa); });
+  const ARCH = {}; L.forEach(x => { const k = x.fecha + '|' + x.llave + '|' + x.archivo; (ARCH[k] = ARCH[k] || { k: k, fecha: x.fecha, llave: x.llave, top: nomTop(x.topografo, x.llave), archivo: x.archivo, capas: [] }).capas.push(x.capa); });
   const AL = Object.keys(ARCH).map(k => ARCH[k]).sort((a, b) => b.fecha.localeCompare(a.fecha) || a.archivo.localeCompare(b.archivo)), foco = OEFOCO && ARCH[OEFOCO];
   const bTxt = tbb('📄', 'Archivos TXT', 'av-tb-txt' + (foco ? ' sel' : '')), tm = h('div', { class: 'av-txtm' });
   const menuTxt = on => { grid.classList.toggle('ver-txt', on); bTxt.classList.toggle('on', on); };
@@ -3357,10 +3370,10 @@ async function pintarOeAvance(c) {
   if (!OEPREV.length) { // archivos TXT cargados por los topógrafos: descargar y, con permiso, anular los erróneos
     const arch = {}; L.forEach(x => { const k = x.fecha + '|' + x.llave + '|' + x.archivo; (arch[k] = arch[k] || { fecha: x.fecha, llave: x.llave, topografo: x.topografo, archivo: x.archivo, txt: x.txt, capas: [] }).capas.push(x.capa); });
     const bajarTxt = async a => { try { const r = await api({ accion: 'admin_oe_lev_txt', llave: LLAVE, fecha: a.fecha, top: a.llave, archivo: a.archivo }); if (!r.ok) { banner(r.mensaje || 'No se pudo descargar.'); return; } const u = URL.createObjectURL(new Blob([r.txt], { type: 'text/plain' })), l = h('a', { href: u, download: r.nombre }); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); } catch (er) { banner('No se pudo descargar.'); } };
-    const anular = async a => { const mot = prompt('Anular el TXT «' + a.archivo + '» del ' + fmtF(a.fecha) + ' (' + (a.topografo || nomDe(a.llave)) + ').\nPara corregirlo, vuelve a cargar el TXT.\n\nMotivo de la anulación (obligatorio):'); if (mot === null) return; if (mot.trim().length < 5) { banner('Escribe el motivo de la anulación (mínimo 5 letras).'); return; } try { const r = await api({ accion: 'admin_oe_lev_anular', llave: LLAVE, fecha: a.fecha, top: a.llave, archivo: a.archivo, motivo: mot.trim() }); if (!r.ok) { banner(r.mensaje || 'No se pudo anular.'); return; } OEAV = null; pintarOe(); } catch (er) { banner('No se pudo anular.'); } };
+    const anular = async a => { const mot = prompt('Anular el TXT «' + a.archivo + '» del ' + fmtF(a.fecha) + ' (' + (nomTop(a.topografo, a.llave)) + ').\nPara corregirlo, vuelve a cargar el TXT.\n\nMotivo de la anulación (obligatorio):'); if (mot === null) return; if (mot.trim().length < 5) { banner('Escribe el motivo de la anulación (mínimo 5 letras).'); return; } try { const r = await api({ accion: 'admin_oe_lev_anular', llave: LLAVE, fecha: a.fecha, top: a.llave, archivo: a.archivo, motivo: mot.trim() }); if (!r.ok) { banner(r.mensaje || 'No se pudo anular.'); return; } OEAV = null; pintarOe(); } catch (er) { banner('No se pudo anular.'); } };
     const fb = h('tbody', {});
     const ed = oeEd();
-    Object.keys(arch).map(k => arch[k]).sort((x, y) => y.fecha.localeCompare(x.fecha) || x.archivo.localeCompare(y.archivo)).forEach(a => fb.appendChild(h('tr', {}, h('td', { style: 'white-space:nowrap' }, fmtF(a.fecha)), h('td', {}, a.topografo || nomDe(a.llave)), h('td', { style: 'word-break:break-all' }, a.archivo), h('td', {}, a.capas.map(oeNom).join(', ')),
+    Object.keys(arch).map(k => arch[k]).sort((x, y) => y.fecha.localeCompare(x.fecha) || x.archivo.localeCompare(y.archivo)).forEach(a => fb.appendChild(h('tr', {}, h('td', { style: 'white-space:nowrap' }, fmtF(a.fecha)), h('td', {}, nomTop(a.topografo, a.llave)), h('td', { style: 'word-break:break-all' }, a.archivo), h('td', {}, a.capas.map(oeNom).join(', ')),
       h('td', { style: 'text-align:center' }, h('button', { style: 'width:auto;min-height:32px;padding:4px 12px;background:#1565c0', title: 'Ver en el mapa dónde está este levantamiento', onclick: () => verLevMapa(a) }, '📍 Ver')),
       ed ? h('td', { style: 'text-align:center' }, h('button', { class: 'sec', style: 'width:auto;min-height:32px;padding:4px 12px', onclick: () => bajarTxt(a) }, '⬇ TXT')) : null,
       ed ? h('td', { style: 'text-align:center' }, h('button', { class: 'sec', style: 'width:auto;min-height:32px;padding:4px 12px;color:#b3261e;border-color:#e6b4b0', onclick: () => anular(a) }, 'Anular')) : null)));
@@ -3405,7 +3418,7 @@ async function pintarOeAvance(c) {
       const ok = p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]);
       const g = grupos[x.capa] = grupos[x.capa] || window.L.layerGroup();
       const op = { color: col(x.capa), weight: tipo === 'lin' ? 4 : 3, fillColor: col(x.capa), fillOpacity: .35 };
-      const pop = '<b>' + e(oeNom(x.capa)) + '</b>' + (x.cod && x.cod !== x.capa ? ' (' + e(x.cod) + ')' : '') + '<br>' + e(fmtF(x.fecha)) + ' · ' + e(x.topografo || nomDe(x.llave)) + '<br>' + e(x.archivo) + (oeTramo(x).length ? '<br>📏 <b>' + e(oeTramosTxt(oeTramo(x))) + '</b>' : '') + '<br>' + (x.area ? '<b>' + e(oeFmt(x.area)) + ' m²</b> · ' : '') + x.n + ' puntos<br>Cota ' + oeR(x.zmin) + ' a ' + oeR(x.zmax) + ' m';
+      const pop = '<b>' + e(oeNom(x.capa)) + '</b>' + (x.cod && x.cod !== x.capa ? ' (' + e(x.cod) + ')' : '') + '<br>' + e(fmtF(x.fecha)) + ' · ' + e(nomTop(x.topografo, x.llave)) + '<br>' + e(x.archivo) + (oeTramo(x).length ? '<br>📏 <b>' + e(oeTramosTxt(oeTramo(x))) + '</b>' : '') + '<br>' + (x.area ? '<b>' + e(oeFmt(x.area)) + ' m²</b> · ' : '') + x.n + ' puntos<br>Cota ' + oeR(x.zmin) + ' a ' + oeR(x.zmax) + ' m';
       const verts = (function f(a) { return Array.isArray(a) && a.length && Array.isArray(a[0]) ? (typeof a[0][0] === 'number' ? a : a.flatMap(f)) : []; })(poly);
       if ((OEDIBC[x.capa] || OEDIB) === 'pts' || tipo === 'pts') { verts.filter(ok).forEach(q => window.L.circleMarker(q, { radius: 5, color: '#fff', weight: 1.5, fillColor: col(x.capa), fillOpacity: .95 }).addTo(g).bindPopup(pop)); return; }
       if (false) { poly.filter(ok).forEach(q => window.L.circleMarker(q, { radius: 5, color: '#fff', weight: 1.5, fillColor: col(x.capa), fillOpacity: .95 }).addTo(g).bindPopup(pop)); return; }
@@ -3481,8 +3494,20 @@ async function subirXlsOe(file) {
       ver.length ? h('b', {}, 'Registros modificados') : null,
       h('ul', { style: 'margin:8px 0' }, ver.slice(0, 300).map(x => h('li', { class: 'small' }, x))), ver.length > 300 ? h('div', { class: 'small' }, '… y ' + (ver.length - 300) + ' más') : null,
       h('div', { style: 'display:flex;gap:8px;justify-content:flex-end' }, h('button', { class: 'sec', onclick: () => ov.remove() }, 'Cancelar'), h('button', { style: 'background:#0a7a32;color:#fff;border:0', onclick: async () => { ov.remove();
-        if (nuevos.length) { banner('Creando centros de costo…'); try { const x = await api({ accion: 'admin_oe_ccnuevo', llave: LLAVE, lista: nuevos }); if (!x.ok) { banner(x.mensaje || 'No se pudieron crear', 'mal'); return; } OE.ccs = x.ccs; CDB.del('admin_oe'); if (x.errores && x.errores.length) alertaOe('Algunos centros de costo no se crearon', x.errores); if (!mods.length) banner('✔ ' + x.creados + ' centro(s) de costo creados', 'ok'); } catch (e) { banner('Sin señal: no se guardó', 'mal'); return; } }
-        if (mods.length) await enviarRevOe(mods); } }, '✔ Aplicar'))));
+        const res = { cc: 0, ccErr: [], ap: 0, err: [], falla: '' };
+        if (nuevos.length) { banner('Creando centros de costo…');
+          const x = await apiReint({ accion: 'admin_oe_ccnuevo', llave: LLAVE, lista: nuevos });
+          if (!x || !x.ok) { banner((x && x.mensaje) || 'Sin señal: no se guardó', 'mal'); alertaOe('No se aplicó nada', [(x && x.mensaje) || 'Sin señal con el servidor.', 'Vuelve a subir el mismo Excel.']); return; }
+          OE.ccs = x.ccs; CDB.del('admin_oe'); res.cc = x.creados || 0; res.ccErr = x.errores || []; }
+        if (mods.length) await enviarRevOe(mods, true, res);
+        const L = [], malo = !!res.falla || res.err.length > 0 || res.ccErr.length > 0;
+        if (res.cc) L.push('✔ ' + res.cc + ' centro(s) de costo nuevo(s) creados');
+        res.ccErr.forEach(m => L.push('✖ Centro de costo no creado: ' + m));
+        if (mods.length) { if (res.falla) { L.push('✖ NO se guardaron los cambios en los registros: ' + res.falla); L.push('Los centros de costo nuevos ya quedaron creados. Vuelve a subir el mismo Excel para terminar: no se duplica nada.'); } else L.push('✔ ' + res.ap + ' de ' + mods.length + ' registro(s) actualizados'); }
+        res.err.forEach(m => L.push('✖ ' + m));
+        banner(malo ? 'La subida no quedó completa: revisa el resumen' : '✔ Excel aplicado: ' + (res.cc ? res.cc + ' centro(s) nuevo(s) · ' : '') + res.ap + ' registro(s)', malo ? 'mal' : 'ok');
+        alertaOe(malo ? 'Resultado de la subida (con avisos)' : 'Excel aplicado', L);
+      } }, '✔ Aplicar'))));
   document.body.appendChild(ov);
 }
 function llaves() { return D.usuarios.map(u => u.llave); }
@@ -3490,10 +3515,11 @@ function llaves() { return D.usuarios.map(u => u.llave); }
 let _nm = null, _nmD = null, _nmT = null;
 const sinLlaveTxt = t => String(t || '').replace(/\s*\([^()]*\)\s*$/, ''); // «NOMBRE (LLAVE)» → «NOMBRE»
 // para nombres de archivo: nombre del usuario sin tildes ni espacios (nunca la llave)
+const nomTop = (snap, l) => { nomDe(l); const n = _nm && _nm[l]; return n || snap || nomDe(l); }; // siempre el nombre actual del usuario; el guardado en el reporte solo si ya no existe
 const nomArch = l => l ? String(nomDe(l)).normalize('NFD').replace(/[^\w ]/g, '').trim().replace(/\s+/g, '_') || CODU(l) : 'TODAS';
 function nomDe(l) {
   if (!l) return '';
-  if (_nm === null || _nmD !== D || _nmT !== TR) { _nm = {}; ((TR && TR.viajes) || []).forEach(v => { if (v.llave && v.usuario && !_nm[v.llave]) _nm[v.llave] = v.usuario; }); ((D && D.usuarios) || []).forEach(u => { _nm[u.llave] = u.nombre; }); _nmD = D; _nmT = TR; }
+  if (_nm === null || _nmD !== D || _nmT !== TR) { _nm = {}; ((TR && TR.viajes) || []).forEach(v => { if (v.llave && v.usuario && !_nm[v.llave]) _nm[v.llave] = v.usuario; }); ((D && D.oeusuarios) || []).forEach(u => { if (u.llave && u.nombre) _nm[u.llave] = u.nombre; }); ((D && D.usuarios) || []).forEach(u => { _nm[u.llave] = u.nombre; }); _nmD = D; _nmT = TR; }
   return _nm[l] || (D && D.anteriores && D.anteriores[String(l).trim().toUpperCase()]) || (/^HISTORICO/i.test(String(l)) ? 'Histórico' : 'Usuario sin nombre'); // las llaves nunca se muestran
 }
 function llenarSel(id, conTodas) {
