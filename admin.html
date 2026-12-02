@@ -229,6 +229,9 @@ header>span{gap:6px!important;min-width:0}
   .vgrid{grid-template-columns:repeat(auto-fill,minmax(460px,1fr))}
 }
 @media (max-width:700px){.oefil{display:flex!important;flex-direction:column;align-items:stretch!important}.oefil>*{width:100%!important;min-width:0!important;max-width:100%!important}}
+.clOv{position:fixed;inset:0;z-index:9999;background:rgba(15,32,22,.72);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}.clOv[hidden]{display:none}
+.clCard{background:#fff;border-radius:16px;max-width:460px;width:100%;padding:22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.clCard h2{margin:0 0 8px;font-size:22px}.clCard p{margin:0 0 12px;line-height:1.45}.clCard input{width:100%;margin:6px 0 4px}.clCard .clReg{font-size:13px;color:#4a5560;margin:2px 0 10px}.clCard .msg{min-height:20px;margin-top:8px}
 </style>
 <link rel="manifest" href="manifest-admin.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -355,6 +358,19 @@ header>span{gap:6px!important;min-width:0}
 <div id="nav4" class="bar" hidden style="margin-top:-4px"></div>
 <div class="lay"><aside id="arbolAdm" class="arbol" aria-label="Menú del Dashboard" hidden></aside>
 <main>
+<div id="cambioLlave" class="clOv" hidden role="dialog" aria-modal="true" aria-labelledby="clTit">
+  <div class="clCard">
+    <h2 id="clTit">Su llave está vencida</h2>
+    <p id="clTxt"></p>
+    <label for="clNueva" style="font-weight:700">Su nueva llave</label>
+    <input id="clNueva" type="text" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Ej: Obra2026xy" maxlength="30">
+    <label for="clRep" style="font-weight:700">Escríbala otra vez</label>
+    <input id="clRep" type="text" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="La misma llave" maxlength="30">
+    <div class="clReg">Mínimo 8 caracteres, con letras y números. Sin tildes ni espacios.</div>
+    <button id="clGuardar" style="width:100%">Guardar mi nueva llave</button>
+    <div id="clMsg" class="msg"></div>
+  </div>
+</div>
 <section id="login" class="card">
   <img class="marca" data-marca="logo" alt="">
   <h2>Acceso administradores</h2>
@@ -503,7 +519,7 @@ async function api(d, ms) {
   try { const tx = await (await fetch(API, { method: 'POST', body: JSON.stringify(d), signal: ctrl.signal })).text(); const ms1 = Math.round(performance.now() - t0); (window.PERF_API = window.PERF_API || []).push({ accion: d && d.accion, ms: ms1, kb: Math.round(tx.length / 1024) }); if (window.PERF_API.length > 60) window.PERF_API.shift(); return JSON.parse(tx); }
   finally { clearTimeout(t); if (av) av.fin(); }
 }
-function salir() { try { FDB.clear(); } catch (e) {} CDB.del('admin'); CDB.del('admin_tr'); CDB.del('admin_mq'); CDB.del('admin_oe'); TR = null; MQ = null; OE = null; IMG.forEach(v => URL.revokeObjectURL(v.url)); IMG.clear(); FT = []; try { localStorage.removeItem('adm'); sessionStorage.removeItem('adm'); } catch (e) {} LLAVE = ''; D = null; { const ar = $('arbolAdm'); if (ar) { ar.textContent = ''; ar.hidden = true; } } $('salirTop').hidden = true; $('panel').hidden = true; $('nav').hidden = true; $('nav2').hidden = true; $('login').hidden = false; $('quien').textContent = ''; $('llave').value = ''; try { $('llave').setAttribute('autocomplete', 'off'); } catch (e) {}
+function salir() { try { const cl = $('cambioLlave'); if (cl) cl.hidden = true; } catch (e) {} try { FDB.clear(); } catch (e) {} CDB.del('admin'); CDB.del('admin_tr'); CDB.del('admin_mq'); CDB.del('admin_oe'); TR = null; MQ = null; OE = null; IMG.forEach(v => URL.revokeObjectURL(v.url)); IMG.clear(); FT = []; try { localStorage.removeItem('adm'); sessionStorage.removeItem('adm'); } catch (e) {} LLAVE = ''; D = null; { const ar = $('arbolAdm'); if (ar) { ar.textContent = ''; ar.hidden = true; } } $('salirTop').hidden = true; $('panel').hidden = true; $('nav').hidden = true; $('nav2').hidden = true; $('login').hidden = false; $('quien').textContent = ''; $('llave').value = ''; try { $('llave').setAttribute('autocomplete', 'off'); } catch (e) {}
   document.querySelectorAll('[data-m]').forEach(x => { x.hidden = true; }); ['trTop', 'trTabs', 'trBody'].forEach(i => { const e = $(i); if (e) e.textContent = ''; });
   const af = $('acFrame'); if (af) af.remove(); ACINI = false; const bn = $('bannerCarga'); if (bn) bn.hidden = true; ['nav', 'nav2', 'nav3', 'nav4'].forEach(i => { const e = $(i); if (e) { e.textContent = ''; e.hidden = true; } }); $('detalle').hidden = true; $('visor').hidden = true; }
 try { if (navigator.onLine) fetch(API, { method: 'POST', body: JSON.stringify({ accion: 'ping' }) }).catch(() => {}); } catch (e) {} // despierta el servidor mientras se escribe la llave
@@ -519,6 +535,36 @@ const CDB = (() => {
 })();
 const horaTxt = t => { const d = new Date(t), z = n => String(n).padStart(2, '0'); return z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
 function avisoDatos(txt) { const e = $('estado'); if (e) e.textContent = txt || ''; }
+/* ---- Cambio de llave (primer ingreso): la llave vencida se cambia antes de usar el Dashboard; los permisos no cambian ---- */
+function revisarCambioLlave() {
+  const o = $('cambioLlave'); if (!o) return;
+  if (!(D && D.cambiarLlave)) { o.hidden = true; return; }
+  const nom = String(D.nombre || '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+  $('clTxt').textContent = 'Señor(a) ' + nom + ', su llave está vencida. Por favor, en el campo siguiente cree su nueva llave. Mantendrá los mismos permisos que ya tiene: no cambia nada, solo la llave de acceso a las aplicaciones.';
+  if (o.hidden) { o.hidden = false; $('clNueva').value = ''; $('clRep').value = ''; $('clMsg').textContent = ''; setTimeout(() => { try { $('clNueva').focus(); } catch (e) {} }, 150); }
+}
+async function guardarNuevaLlave() {
+  const n = $('clNueva').value.trim(), m = $('clMsg'), b = $('clGuardar');
+  m.style.color = '#b3261e';
+  if (n.length < 8) { m.textContent = 'La llave debe tener mínimo 8 caracteres.'; return; }
+  if (!/^[A-Za-z0-9_-]+$/.test(n) || !/[A-Za-z]/.test(n) || !/\d/.test(n)) { m.textContent = 'Debe tener letras y números, sin tildes ni espacios.'; return; }
+  if (n !== $('clRep').value.trim()) { m.textContent = 'Las dos llaves no son iguales.'; return; }
+  if (n.toUpperCase() === String(LLAVE).toUpperCase()) { m.textContent = 'La llave nueva debe ser diferente de la actual.'; return; }
+  b.disabled = true; b.textContent = 'Guardando…'; m.textContent = '';
+  try {
+    const r = await api({ accion: 'cambiar_llave', llave: LLAVE, nueva: n }, 60000);
+    if (!r || !r.ok) { m.textContent = (r && r.mensaje) || 'No se pudo guardar. Intente de nuevo.'; b.disabled = false; b.textContent = 'Guardar mi nueva llave'; return; }
+    LLAVE = r.llave || n; $('llave').value = LLAVE;
+    try { if (localStorage.getItem('adm')) localStorage.setItem('adm', LLAVE); } catch (e) {}
+    try { if (sessionStorage.getItem('adm')) sessionStorage.setItem('adm', LLAVE); } catch (e) {}
+    CDB.del('admin'); CDB.del('admin_tr'); CDB.del('admin_mq'); CDB.del('admin_oe'); TR = null; MQ = null; OE = null; TRP = null;
+    const af = $('acFrame'); if (af) { af.remove(); ACINI = false; } // Acero se vuelve a abrir con la llave nueva
+    if (D) D.cambiarLlave = false;
+    $('cambioLlave').hidden = true; b.disabled = false; b.textContent = 'Guardar mi nueva llave';
+    banner('✔ Llave nueva guardada. Úsela desde ahora para entrar a las aplicaciones.', 'ok');
+    cargar(false).catch(() => {});
+  } catch (e) { m.textContent = 'No se pudo conectar. Intente de nuevo.'; b.disabled = false; b.textContent = 'Guardar mi nueva llave'; }
+}
 async function entrar() {
   const l = $('llave').value.trim(); if (!l) return;
   $('loginmsg').textContent = 'Entrando…'; $('entrar').disabled = true;
@@ -527,7 +573,7 @@ async function entrar() {
     $('loginmsg').textContent = 'Cargando datos…';
     const c0 = await CDB.get('admin'); // datos guardados de la última vez: se muestran ya y se actualizan por detrás
     if (c0 && c0.llave === l && c0.r && c0.r.ok) {
-      D = c0.r; DT = c0.t; $('quien').textContent = D.nombre; $('login').hidden = true; $('panel').hidden = false; $('salirTop').hidden = false; $('loginmsg').textContent = ''; $('entrar').disabled = false;
+      D = c0.r; DT = c0.t; $('quien').textContent = D.nombre; revisarCambioLlave(); $('login').hidden = true; $('panel').hidden = false; $('salirTop').hidden = false; $('loginmsg').textContent = ''; $('entrar').disabled = false;
       try { pintar(); if ($('acFrame')) enviarAc(MOD === 'acero'); } catch (e) {}
       avisoDatos('Actualizando… (datos de ' + horaTxt(c0.t) + ')');
       cargar(true).then(ok => { if (!ok && !D) salir(); }).catch(() => {});
@@ -559,7 +605,7 @@ async function cargar(primera) {
     { const c = {}; (r.ACTIVIDAD || []).forEach(x => { c[x.id] = (c[x.id] || 0) + 1; if (!x.an) x.an = c[x.id]; }); } // numero real de la actividad (1..N en orden); el servidor nuevo ya lo manda
     const fotosR = Array.isArray(r.fotos) ? r.fotos : null; delete r.fotos; // las fotos no se guardan en la copia local (se piden siempre frescas)
     const tenia = !!D; D = r; DT = Date.now(); CDB.set('admin', { llave: LLAVE, t: DT, r: r });
-    $('quien').textContent = r.nombre;
+    $('quien').textContent = r.nombre; revisarCambioLlave();
     const y = window.scrollY; pintar(); if (tenia) window.scrollTo(0, y); // al actualizar no se mueve la pantalla
     if (fotosR) cargarFotos(Promise.resolve({ ok: true, fotos: fotosR })); else cargarFotos(); // servidor anterior: pide las fotos aparte
     if (primera && !TR && !TRP && MOD !== 'transportes') { // Transportes se prepara DESPUÉS de mostrar los datos principales, para no competir por el servidor
@@ -3445,7 +3491,7 @@ const sinLlaveTxt = t => String(t || '').replace(/\s*\([^()]*\)\s*$/, ''); // «
 function nomDe(l) {
   if (!l) return '';
   if (_nm === null || _nmD !== D || _nmT !== TR) { _nm = {}; ((TR && TR.viajes) || []).forEach(v => { if (v.llave && v.usuario && !_nm[v.llave]) _nm[v.llave] = v.usuario; }); ((D && D.usuarios) || []).forEach(u => { _nm[u.llave] = u.nombre; }); _nmD = D; _nmT = TR; }
-  return _nm[l] || (/^HISTORICO/i.test(String(l)) ? 'Histórico' : 'Usuario sin nombre'); // las llaves nunca se muestran
+  return _nm[l] || (D && D.anteriores && D.anteriores[String(l).trim().toUpperCase()]) || (/^HISTORICO/i.test(String(l)) ? 'Histórico' : 'Usuario sin nombre'); // las llaves nunca se muestran
 }
 function llenarSel(id, conTodas) {
   const s = $(id), v = s.value; s.textContent = '';
@@ -3999,6 +4045,7 @@ function descargarXlsx() {
 
 $('entrar').onclick = entrar;
 $('llave').onkeydown = e => { if (e.key === 'Enter') entrar(); };
+$('clGuardar').onclick = guardarNuevaLlave; $('clRep').onkeydown = $('clNueva').onkeydown = e => { if (e.key === 'Enter') guardarNuevaLlave(); };
 $('salirTop').onclick = salir;
 $('infSem').onclick = async () => {
   const d = $('desde').value, hh = $('hasta').value, e = $('estado'), bt = $('infSem');
