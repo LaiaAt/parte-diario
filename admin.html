@@ -229,6 +229,16 @@ header>span{gap:6px!important;min-width:0}
   .vgrid{grid-template-columns:repeat(auto-fill,minmax(460px,1fr))}
 }
 @media (max-width:700px){.oefil{display:flex!important;flex-direction:column;align-items:stretch!important}.oefil>*{width:100%!important;min-width:0!important;max-width:100%!important}}
+#quien{cursor:pointer;border-radius:8px;padding:2px 4px}#quien:hover{background:rgba(255,255,255,.14)}#quien:not(:empty)::before{content:"⚙ ";opacity:.85}
+.clCard.cuCard{max-width:1020px;padding:16px 18px;max-height:calc(100vh - 32px);overflow:auto}.cuTop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.cuTop h2{margin:0;font-size:20px}
+.cuX{width:auto;min-height:36px;padding:0 12px;background:#e7ebef;color:#223;border:0}.cuTabs{display:inline-flex;gap:4px;background:#e7ebef;border-radius:12px;padding:4px;margin:0 0 10px}
+.cuTabs button{width:auto;min-height:34px;padding:0 14px;border:0;border-radius:9px;font-weight:800;background:transparent;color:#334}.cuTabs button.on{background:#0a7a32;color:#fff}
+.cuF{display:grid;grid-template-columns:150px 1fr;gap:8px 12px;align-items:start;margin:0 0 6px}.cuF>b{color:#4a5560;font-weight:700;font-size:13px;padding-top:2px}.cuF .v{min-width:0}
+.cuChip{display:inline-block;background:#e3f4e8;color:#0a7a32;border-radius:999px;padding:2px 10px;margin:0 4px 2px 0;font-size:13px;font-weight:700}.cuChip.no{background:#eef1f4;color:#5b6670}
+.cuNom{display:flex;gap:8px;flex-wrap:wrap}.cuCard .cuNom input{flex:1 1 220px;width:auto;margin:0}.cuNom button{width:auto}
+.cuT{width:100%;border-collapse:collapse;font-size:13.5px}.cuT th{position:sticky;top:0;background:#f4f7f9;text-align:left;padding:6px 8px;white-space:nowrap}.cuT td{padding:6px 8px;border-top:1px solid #e3e8ec;vertical-align:top}
+.cuT tr.sel td{background:#fff8e1}.cuEd{border:1px solid #cfd8de;border-radius:12px;padding:12px;margin:0 0 10px;background:#fafcfd}.cuEd label{display:inline-flex;align-items:center;gap:6px;margin:2px 12px 2px 0;font-weight:600;font-size:13.5px}.cuCard .cuEd input[type=checkbox]{width:auto;margin:0;min-height:0}.cuCard .cuEd input[type=text]{margin:0 0 8px}
+@media(max-width:700px){.cuF{grid-template-columns:1fr;gap:2px 0}.cuF>b{margin-top:6px}}
 .clOv{position:fixed;inset:0;z-index:9999;background:rgba(15,32,22,.72);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}.clOv[hidden]{display:none}
 .clCard{background:#fff;border-radius:16px;max-width:460px;width:100%;padding:22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
 .clCard h2{margin:0 0 8px;font-size:22px}.clCard p{margin:0 0 12px;line-height:1.45}.clCard input{width:100%;margin:6px 0 4px}.clCard .clReg{font-size:13px;color:#4a5560;margin:2px 0 10px}.clCard .msg{min-height:20px;margin-top:8px}
@@ -358,6 +368,7 @@ header>span{gap:6px!important;min-width:0}
 <div id="nav4" class="bar" hidden style="margin-top:-4px"></div>
 <div class="lay"><aside id="arbolAdm" class="arbol" aria-label="Menú del Dashboard" hidden></aside>
 <main>
+<div id="cuenta" class="clOv" hidden role="dialog" aria-modal="true" aria-labelledby="cuTit"><div class="clCard cuCard"><div class="cuTop"><h2 id="cuTit">⚙ Mi cuenta</h2><button type="button" id="cuCerrar" class="cuX" aria-label="Cerrar">✕ Cerrar</button></div><div id="cuBody"></div></div></div>
 <div id="cambioLlave" class="clOv" hidden role="dialog" aria-modal="true" aria-labelledby="clTit">
   <div class="clCard">
     <h2 id="clTit">Su llave está vencida</h2>
@@ -368,6 +379,7 @@ header>span{gap:6px!important;min-width:0}
     <input id="clRep" type="text" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="La misma llave" maxlength="40">
     <div class="clReg">Mínimo 8 caracteres. Puede usar letras, números y símbolos. Ej: / & % ( ) # @<br>La llave de administrador se renueva cada 6 meses.</div>
     <button id="clGuardar" style="width:100%">Guardar mi nueva llave</button>
+    <button id="clCancelar" type="button" class="sec" hidden style="width:100%;margin-top:8px">Cancelar</button>
     <div id="clMsg" class="msg"></div>
   </div>
 </div>
@@ -536,9 +548,11 @@ const CDB = (() => {
 const horaTxt = t => { const d = new Date(t), z = n => String(n).padStart(2, '0'); return z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
 function avisoDatos(txt) { const e = $('estado'); if (e) e.textContent = txt || ''; }
 /* ---- Cambio de llave (primer ingreso): la llave vencida se cambia antes de usar el Dashboard; los permisos no cambian ---- */
+let CLVOL = false; // cambio de llave pedido por el administrador desde «Mi cuenta» (no obligatorio)
 function revisarCambioLlave() {
   const o = $('cambioLlave'); if (!o) return;
-  if (!(D && D.cambiarLlave)) { o.hidden = true; return; }
+  if (!(D && D.cambiarLlave)) { if (!CLVOL) o.hidden = true; return; }
+  CLVOL = false; $('clCancelar').hidden = true; $('clTit').textContent = 'Su llave está vencida';
   const nom = String(D.nombre || '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
   $('clTxt').textContent = 'Señor(a) ' + nom + ', su llave está vencida. Por favor, en el campo siguiente cree su nueva llave. Mantendrá los mismos permisos que ya tiene: no cambia nada, solo la llave de acceso a las aplicaciones.';
   if (o.hidden) { o.hidden = false; $('clNueva').value = ''; $('clRep').value = ''; $('clMsg').textContent = ''; setTimeout(() => { try { $('clNueva').focus(); } catch (e) {} }, 150); }
@@ -561,11 +575,114 @@ async function guardarNuevaLlave() {
     CDB.del('admin'); CDB.del('admin_tr'); CDB.del('admin_mq'); CDB.del('admin_oe'); TR = null; MQ = null; OE = null; TRP = null;
     const af = $('acFrame'); if (af) { af.remove(); ACINI = false; } // Acero se vuelve a abrir con la llave nueva
     if (D) D.cambiarLlave = false;
-    $('cambioLlave').hidden = true; b.disabled = false; b.textContent = 'Guardar mi nueva llave';
+    CLVOL = false; $('clCancelar').hidden = true; $('cambioLlave').hidden = true; b.disabled = false; b.textContent = 'Guardar mi nueva llave';
     banner('✔ Llave nueva guardada. Úsela desde ahora para entrar a las aplicaciones.' + (r.vence ? ' Vence el ' + fmtF(r.vence) + '.' : ''), 'ok');
     cargar(false).catch(() => {});
   } catch (e) { m.textContent = 'No se pudo conectar. Intente de nuevo.'; b.disabled = false; b.textContent = 'Guardar mi nueva llave'; }
 }
+
+/* ---- Mi cuenta: información de la llave, cambio de llave y de nombre; el super administrador gestiona a todos. Nunca se muestra una llave. ---- */
+const CU_MODS = [['TODOS', 'Todos'], ['PARTE', 'Parte diario'], ['TRANSPORTES', 'Transportes'], ['MAQUINARIA', 'Maquinaria'], ['ACERO', 'Acero'], ['OE', 'O. Ejecutada']];
+let CU = null, CUTAB = 'yo', CUSEL = '', CUQ = '';
+const cuNomMod = t => (CU_MODS.find(x => x[0] === t) || [0, t])[1];
+const cuChips = (L, vacio) => L && L.length ? L.map(t => h('span', { class: 'cuChip' }, cuNomMod(t))) : [h('span', { class: 'cuChip no' }, vacio)];
+const cuDias = f => f && CU && CU.hoy ? Math.round((Date.parse(f) - Date.parse(CU.hoy)) / 864e5) : null;
+function cuVence(u) {
+  if (!u.admin) return '—';
+  if (!u.cambio) return 'Sin cambiar: la crea al ingresar';
+  const d = cuDias(u.vence); return 'Cambiada el ' + fmtF(u.cambio) + ' · vence el ' + fmtF(u.vence) + (d === null ? '' : d >= 0 ? ' (en ' + d + ' días)' : ' (vencida)');
+}
+async function abrirCuenta() {
+  const o = $('cuenta'); o.hidden = false; const b = $('cuBody'); b.textContent = 'Cargando…';
+  try {
+    const r = await api({ accion: 'admin_cuenta', llave: LLAVE }, 60000);
+    if (!r || !r.ok) { b.textContent = (r && r.mensaje) || 'No se pudo cargar. Intente de nuevo.'; return; }
+    CU = r; if (!r.super) CUTAB = 'yo'; pintarCuenta();
+  } catch (e) { b.textContent = 'Sin señal: no se pudo cargar.'; }
+}
+function cerrarCuenta() { $('cuenta').hidden = true; }
+async function cuGuardarNombre(cod, nombre, msg) {
+  msg.style.color = '#b3261e'; msg.textContent = '';
+  try {
+    const r = await api({ accion: 'admin_cuenta_nombre', llave: LLAVE, cod: cod, nombre: nombre }, 60000);
+    if (!r || !r.ok) { msg.textContent = (r && r.mensaje) || 'No se pudo guardar.'; return false; }
+    const u = r.propio ? CU.yo : null; if (u) { u.nombre = r.nombre; if (D) D.nombre = r.nombre; $('quien').textContent = r.nombre; CDB.del('admin'); }
+    const x = (CU.usuarios || []).find(z => z.cod === r.cod); if (x) x.nombre = r.nombre;
+    if (D && D.usuarios) { /* los nombres de la lista se refrescan al recargar datos */ }
+    banner('✔ Nombre guardado: ' + r.nombre, 'ok'); pintarCuenta(); return true;
+  } catch (e) { msg.textContent = 'Sin señal: no se guardó.'; return false; }
+}
+function cuMiCuenta(c) {
+  const y = CU.yo, msg = h('div', { class: 'small', style: 'min-height:18px;margin-top:2px' });
+  const inp = h('input', { type: 'text', value: y.nombre, maxlength: '60', autocomplete: 'off', 'aria-label': 'Nombre de usuario' });
+  const fila = (t, v) => [h('b', {}, t), h('div', { class: 'v' }, v)];
+  const d = cuDias(y.vence);
+  c.appendChild(h('div', { class: 'cuF' },
+    fila('Nombre de usuario', h('div', {}, h('div', { class: 'cuNom' }, inp, h('button', { type: 'button', onclick: () => { if (inp.value.trim() && inp.value.trim() !== y.nombre) cuGuardarNombre('', inp.value, msg); } }, 'Guardar nombre')), msg)),
+    fila('Código único', h('span', {}, h('b', { style: 'font-size:16px;color:#223' }, y.cod || '—'), h('span', { class: 'small' }, '  lo crea el sistema y no cambia aunque cambie la llave'))),
+    fila('Rol', y.rol), fila('Estado', y.estado), fila('Equipo de', y.equipo || '—'), fila('Responsabilidad', y.resp || '—'),
+    fila('Puede ver', cuChips(y.mod, 'Todo')),
+    fila('Puede editar', cuChips(y.edita, 'Solo ver')),
+    fila('Mi llave', h('div', {}, h('div', { style: 'font-weight:700;color:' + (d !== null && d < 30 ? '#b36b00' : '#0a7a32') }, cuVence(y)), h('div', { style: 'margin-top:6px' }, h('button', { type: 'button', onclick: cambiarLlaveVoluntario }, '🔑 Cambiar mi llave')))),
+    fila('Cambios de llave', y.cambios && y.cambios.length ? y.cambios.map(fmtF).join(' · ') : 'Ninguno antes del actual')));
+  c.appendChild(h('div', { class: 'small', style: 'margin-top:8px' }, 'La llave nunca se muestra. Los permisos los asigna el super administrador.'));
+}
+function cambiarLlaveVoluntario() {
+  CLVOL = true; $('cuenta').hidden = true; $('clTit').textContent = 'Cambiar mi llave';
+  $('clTxt').textContent = 'Escribe tu llave nueva. Mantienes los mismos permisos: solo cambia la llave de acceso a las aplicaciones. La llave anterior deja de servir.';
+  $('clCancelar').hidden = false; $('cambioLlave').hidden = false; $('clNueva').value = ''; $('clRep').value = ''; $('clMsg').textContent = '';
+  setTimeout(() => { try { $('clNueva').focus(); } catch (e) {} }, 150);
+}
+function cuEditor(c, u) {
+  const msg = h('div', { class: 'small', style: 'min-height:18px' });
+  const nom = h('input', { type: 'text', value: u.nombre, maxlength: '60', style: 'width:100%;margin:0 0 8px' });
+  const est = h('select', { style: 'width:auto;margin:0 0 8px' }, ['ACTIVO', 'INACTIVO'].map(x => h('option', { value: x, selected: x === u.estado ? 'selected' : null }, x)));
+  const cb = (L, t) => { const i = h('input', { type: 'checkbox' }); i.checked = L.indexOf(t) >= 0; i.dataset.t = t; return i; };
+  const ver = CU_MODS.map(([t, n]) => h('label', {}, cb(u.mod, t), n)), ed = CU_MODS.map(([t, n]) => h('label', {}, cb(u.edita, t), n));
+  const marcados = L => L.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.dataset.t);
+  const guardar = async () => {
+    msg.style.color = '#b3261e'; msg.textContent = '';
+    if (nom.value.trim() !== u.nombre) { const ok = await cuGuardarNombre(u.cod, nom.value, msg); if (!ok) return; }
+    const campos = { estado: est.value, mod: marcados(ver), edita: marcados(ed) };
+    if (!campos.mod.length) { msg.textContent = 'Elige al menos un módulo que pueda ver.'; return; }
+    try {
+      const r = await api({ accion: 'admin_cuenta_permisos', llave: LLAVE, cod: u.cod, campos: campos }, 60000);
+      if (!r || !r.ok) { msg.textContent = (r && r.mensaje) || 'No se pudo guardar.'; return; }
+      const i = CU.usuarios.findIndex(z => z.cod === u.cod); if (i >= 0) CU.usuarios[i] = r.usuario;
+      CUSEL = ''; CDB.del('admin'); banner(r.cambios ? '✔ Permisos guardados para ' + r.usuario.nombre + '. Rigen en unos minutos.' : 'Sin cambios en los permisos', 'ok'); pintarCuenta();
+    } catch (e) { msg.textContent = 'Sin señal: no se guardó.'; }
+  };
+  c.appendChild(h('div', { class: 'cuEd' }, h('b', {}, 'Editar ' + u.cod + ' · ' + u.rol), h('div', { style: 'margin:8px 0 2px;font-weight:700;font-size:13px' }, 'Nombre de usuario'), nom,
+    h('div', { style: 'font-weight:700;font-size:13px' }, 'Estado ', est), h('div', { style: 'font-weight:700;font-size:13px;margin-top:4px' }, 'Puede ver'), h('div', {}, ver), h('div', { style: 'font-weight:700;font-size:13px;margin-top:6px' }, 'Puede editar (sin marcar = solo ver)'), h('div', {}, ed),
+    h('div', { class: 'small', style: 'margin-top:6px' }, 'Un usuario INACTIVO no entra a ninguna aplicación. La llave no se toca desde aquí.'),
+    h('div', { style: 'display:flex;gap:8px;margin-top:8px' }, h('button', { type: 'button', onclick: guardar }, 'Guardar'), h('button', { type: 'button', class: 'sec', onclick: () => { CUSEL = ''; pintarCuenta(); } }, 'Cancelar')), msg));
+}
+function cuUsuarios(c) {
+  const U = CU.usuarios || [], sel = U.find(u => u.cod === CUSEL);
+  if (sel) cuEditor(c, sel);
+  const q = h('input', { type: 'search', placeholder: 'Buscar por nombre, código o rol', value: CUQ, style: 'margin:0 0 8px', oninput: e => { CUQ = e.target.value; pintaFilas(); } });
+  c.appendChild(q);
+  const tb = h('tbody', {}), norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const pintaFilas = () => {
+    tb.textContent = ''; const k = norm(CUQ);
+    U.filter(u => !k || norm([u.cod, u.nombre, u.rol, u.estado].join(' ')).indexOf(k) >= 0).forEach(u => tb.appendChild(h('tr', { class: u.cod === CUSEL ? 'sel' : '' },
+      h('td', { style: 'white-space:nowrap;font-weight:700' }, u.cod), h('td', {}, u.nombre), h('td', { class: 'small' }, u.rol.replace('ADMINISTRADOR', 'ADMIN.')),
+      h('td', { style: 'font-weight:700;color:' + (u.estado === 'ACTIVO' ? '#0a7a32' : '#b3261e') }, u.estado), h('td', {}, cuChips(u.mod, '—')), h('td', {}, cuChips(u.edita, 'Solo ver')), h('td', { class: 'small' }, cuVence(u)),
+      h('td', {}, u.super ? '' : h('button', { type: 'button', style: 'width:auto;min-height:32px;padding:0 12px', onclick: () => { CUSEL = u.cod; pintarCuenta(); } }, 'Editar')))));
+  };
+  pintaFilas();
+  c.appendChild(h('div', { class: 'tw', style: 'overflow:auto;max-height:55vh' }, h('table', { class: 'cuT' }, h('thead', {}, h('tr', {}, ['Código', 'Nombre', 'Rol', 'Estado', 'Ve', 'Edita', 'Llave', ''].map(t => h('th', {}, t)))), tb)));
+}
+function pintarCuenta() {
+  const b = $('cuBody'), y0 = b.scrollTop; b.textContent = '';
+  if (CU.super) b.appendChild(h('div', { class: 'cuTabs' }, [['yo', '👤 Mi cuenta'], ['usr', '👥 Usuarios (' + (CU.usuarios || []).length + ')']].map(([k, t]) => h('button', { type: 'button', class: CUTAB === k ? 'on' : '', onclick: () => { CUTAB = k; CUSEL = ''; pintarCuenta(); } }, t))));
+  const c = h('div', {}); b.appendChild(c);
+  if (CUTAB === 'usr' && CU.super) cuUsuarios(c); else cuMiCuenta(c);
+  b.scrollTop = y0;
+}
+$('quien').onclick = () => { if (!$('panel').hidden) abrirCuenta(); }; $('quien').title = 'Mi cuenta';
+$('cuCerrar').onclick = cerrarCuenta; $('cuenta').onclick = e => { if (e.target === $('cuenta')) cerrarCuenta(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cuenta').hidden) cerrarCuenta(); });
 async function entrar() {
   const l = $('llave').value.trim(); if (!l) return;
   $('loginmsg').textContent = 'Entrando…'; $('entrar').disabled = true;
@@ -4076,6 +4193,7 @@ function descargarXlsx() {
 
 $('entrar').onclick = entrar;
 $('llave').onkeydown = e => { if (e.key === 'Enter') entrar(); };
+$('clCancelar').onclick = () => { CLVOL = false; $('cambioLlave').hidden = true; $('clCancelar').hidden = true; abrirCuenta(); };
 $('clGuardar').onclick = guardarNuevaLlave; $('clRep').onkeydown = $('clNueva').onkeydown = e => { if (e.key === 'Enter') guardarNuevaLlave(); };
 $('salirTop').onclick = salir;
 $('infSem').onclick = async () => {
