@@ -107,6 +107,11 @@ details.mas summary{font-size:19px;font-weight:700;cursor:pointer;padding:6px 0}
 #cargando .caja{background:#fff;border-radius:12px;padding:22px 26px;text-align:center;max-width:320px;box-shadow:0 8px 30px rgba(0,0,0,.3)}
 #cargando .caja b{display:block;font-size:19px;margin-top:12px;color:#12202b}
 #cargando .caja small{display:block;color:#5b6b78;margin-top:4px;font-size:14px}
+#dlg{position:fixed;inset:0;z-index:9998;background:rgba(18,32,43,.55);display:flex;align-items:center;justify-content:center;padding:24px}
+#dlg .caja{background:#fff;border-radius:12px;padding:20px 22px;max-width:360px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+#dlg .caja b{display:block;font-size:20px;color:#b00020;margin-bottom:10px}
+#dlg .caja p{margin:0 0 10px;font-size:17px;line-height:1.35;color:#12202b}
+#dlg .caja button{width:100%;margin:6px 0 0;font-size:18px;padding:14px}
 .rueda{width:46px;height:46px;margin:0 auto;border:5px solid #d6dde3;border-top-color:#12202b;border-radius:50%;animation:giro .8s linear infinite}
 @keyframes giro{to{transform:rotate(360deg)}}
 #bgpill{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9000;background:#12202b;color:#fff;border-radius:20px;padding:8px 16px;font-size:14px;display:flex;align-items:center;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
@@ -127,6 +132,7 @@ details.mas summary{font-size:19px;font-weight:700;cursor:pointer;padding:6px 0}
 <main>
   <div id="aviso" class="aviso" hidden></div>
   <div id="cargando" hidden role="alert" aria-live="assertive"><div class="caja"><div class="rueda"></div><b id="cargTxt">Cargando datos…</b><small>Espera un momento</small></div></div>
+  <div id="dlg" hidden role="alertdialog" aria-modal="true" aria-labelledby="dlgT"><div class="caja"><b id="dlgT"></b><div id="dlgM"></div><button type="button" id="dlgB">Entendido</button></div></div>
   <div id="bgpill" hidden role="status"><span class="rueda"></span><span>Actualizando datos…</span></div>
   <section id="login" class="card" hidden>
     <img class="marca" data-marca="logo" alt="">
@@ -173,6 +179,13 @@ let tCarga = null;
 function carga(t) { // ventana superpuesta "cargando": bloquea toques mientras se espera; se quita sola a los 60 s por seguridad
   clearTimeout(tCarga); const c = $('cargando'); if (!c) return;
   if (t) { $('cargTxt').textContent = t.replace(/…$/, '') + '…'; c.hidden = false; tCarga = setTimeout(() => { c.hidden = true; }, 60000); } else c.hidden = true;
+}
+let dlgFin = null;
+function dialogo(titulo, lineas, alCerrar) { // aviso propio de la app (reemplaza el recuadro del navegador "laiaat.github.io dice")
+  $('dlgT').textContent = titulo; const m = $('dlgM'); m.textContent = '';
+  lineas.forEach(t => m.appendChild(h('p', {}, t)));
+  dlgFin = alCerrar || null; $('dlgB').onclick = () => { $('dlg').hidden = true; const f = dlgFin; dlgFin = null; if (f) f(); };
+  $('dlg').hidden = false; $('dlgB').focus();
 }
 let bgN = 0;
 function actualizando(on) { bgN = Math.max(0, bgN + (on ? 1 : -1)); const b = $('bgpill'); if (b) b.hidden = bgN === 0; } // aviso pequeño que no bloquea (datos en segundo plano)
@@ -879,7 +892,16 @@ async function guardarViaje() {
     const nv = normA(g('n_valera'));
     const movN = $('mov').value === 'RECIBE' ? 'RECIBE' : 'ENTREGA'; // un albarán que se RECIBE y otro que se ENTREGA son documentos distintos: no es repetido
     const rep = VIAJES.find(x => x.cod !== editandoCod && normA(x.n_valera) === nv && (x.valera_de || '') === ($('valera_de').value || '') && (x.mov === 'RECIBE' ? 'RECIBE' : 'ENTREGA') === movN);
-    if (rep) { alert('🚫 El albarán N° ' + g('n_valera').toUpperCase() + ' ya fue registrado (' + rep.placa + ', ' + rep.fecha + ').\n\nNo se puede registrar dos veces. Revisa el número del albarán.'); $('n_valera').focus(); return; }
+    if (rep) {
+      const nRep = consecDe(rep), dia = repDe(rep), hr = (String(rep.creado || '').match(/\d{2}:\d{2}/) || [''])[0];
+      const mio = String(rep.usuario || '').toUpperCase() === String(user.nombre || '').toUpperCase();
+      dialogo('🚫 Albarán repetido', [
+        'El albarán N° ' + g('n_valera').toUpperCase() + ' ya está guardado' + (nRep !== '—' ? ' como el registro N° ' + nRep + ' del día ' + fmtF(dia) : ' (día ' + fmtF(dia) + ', en revisión de la oficina)') + '.',
+        'Placa ' + rep.placa + ' · ' + (mio ? 'lo registraste tú' : 'lo registró ' + (rep.usuario || 'otra persona')) + (hr ? ' a las ' + hr : '') + '.',
+        'No se puede registrar dos veces. Revisa el número del albarán.'
+      ], () => $('n_valera').focus());
+      return;
+    }
   }
   const rec = $('mov').value === 'RECIBE';
   const antes = editandoCod ? VIAJES.find(x => x.cod === editandoCod) : null;

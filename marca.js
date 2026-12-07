@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   // Versión de la app. AL PUBLICAR: subir este número y CACHE de sw.js (pd-v<número>) al mismo valor.
-  var VERSION = 487;
+  var VERSION = 488;
   var CLAVE = 'pd_marca', DIA = 24 * 3600e3;
   var NEUTRO = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   var K = '', TS = 0, pidiendo = false, esperas = [];
