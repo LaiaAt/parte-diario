@@ -156,6 +156,7 @@ const nomHito = c => { const x = S.cat && S.cat.hitos.find(y => y[0] === c); ret
 /* ---------- Datos del día: se abre al instante con lo guardado y se actualiza por detrás ---------- */
 async function pedirDia() {
   if (!S.ses) return;
+  if (S.fecha !== hoyISO()) { S.fecha = hoyISO(); S.srv = []; }
   const c = lsGet(LSC);
   if (c && c.llave === S.ses.llave && c.f === S.fecha) S.srv = c.r;
   S.pend = (await DB.todos().catch(() => [])).filter(x => x.llave === S.ses.llave);
@@ -176,7 +177,7 @@ async function sincronizar() {
     for (const x of cola) {
       const { llave, error, ...reg } = x;
       let r; try { r = await llamar({ accion: 'oe_guardar', llave: S.ses.llave, reg }, 60000); } catch (e) { S.offline = true; break; }
-      if (r && (r.ok || r.codigo === 'PASADO' || r.codigo === 'REVISADO')) { await DB.quitar(x.id); if (r.codigo === 'REVISADO') toast(r.mensaje); }
+      if (r && (r.ok || r.codigo === 'REVISADO')) { await DB.quitar(x.id); if (r.codigo === 'REVISADO') toast(r.mensaje); }
       else if (r && !r.ok) { x.error = r.mensaje || 'Error'; await DB.poner(x); }
     }
   } finally { S.busy = false; }
@@ -225,9 +226,8 @@ function vBandas() {
   if ((S.cargando || S.cargMis) && !S.busy) h += '<div class="banda info"><span>Actualizando datos…</span></div>';
   return h;
 }
-function vDia() {
-  const hoy = hoyISO();
-  return '<div class="dia"><button class="btn sec" data-a="dia" data-v="-1"' + (S.fecha <= sumDias(hoy, -7) ? ' disabled' : '') + '>◀</button><input type="date" id="fecha" value="' + S.fecha + '" min="' + sumDias(hoy, -7) + '" max="' + hoy + '"><button class="btn sec" data-a="dia" data-v="1"' + (S.fecha >= hoy ? ' disabled' : '') + '>▶</button></div>';
+function vDia() { // los reportes solo se pueden hacer del día de hoy
+  return '<div class="dia" style="justify-content:center"><b style="font-size:1.05rem">📅 Hoy · ' + fechaTxt(hoyISO()) + '</b></div>';
 }
 // Buscador general: busca la actividad en todos los hitos, UF, paquetes y estructuras; un toque arranca el reporte con todo eso elegido
 function idxCat() {
@@ -289,7 +289,7 @@ function vMis() {
       let hit = '';
       reg.forEach(x => {
         if (x.hito !== hit) { hit = x.hito; h += '<div class="hh">' + (ICO[hit] || '') + ' ' + esc(nomHito(hit)) + '</div>'; }
-        h += '<div class="rl"><div><b>' + esc(x.actividad) + '</b><span class="peq mut">' + (x.red ? esc(x.red) + ' · ' : '') + esc(x.uf) + ' · ' + esc(x.costado) + ' · ' + esc(x.abIni) + ' → ' + esc(x.abFin) + (x.cc === 'NUEVA' ? ' · actividad nueva' : '') + (x._ok ? '' : ' · ⏳ por subir') + '</span>' + (x.obs ? '<span class="peq" style="display:block">📝 ' + esc(x.obs) + '</span>' : '') + '</div><div class="rr"><b class="tt">' + fmt(Number(x.total)) + ' ' + undTxt(x.und) + '</b>' + (x.rev ? revTag(x) : '<button type="button" class="btn chico sec" data-a="editar" data-v="' + esc(x.id) + '">✏️ Editar</button>') + '</div></div>';
+        h += '<div class="rl"><div><b>' + esc(x.actividad) + '</b><span class="peq mut">' + (x.red ? esc(x.red) + ' · ' : '') + esc(x.uf) + ' · ' + esc(x.costado) + ' · ' + esc(x.abIni) + ' → ' + esc(x.abFin) + (x.cc === 'NUEVA' ? ' · actividad nueva' : '') + (x._ok ? '' : ' · ⏳ por subir') + '</span>' + (x.obs ? '<span class="peq" style="display:block">📝 ' + esc(x.obs) + '</span>' : '') + '</div><div class="rr"><b class="tt">' + fmt(Number(x.total)) + ' ' + undTxt(x.und) + '</b>' + (x.rev ? revTag(x) : x.fecha !== hoyISO() ? (x._ok ? '<span class="tag">🔒 cerrado</span>' : '<span class="tag pend">por subir' + (x.error ? ' · ' + esc(x.error) : '') + '</span> <button type="button" class="btn chico sec" data-a="descartar" data-v="' + esc(x.id) + '">Descartar</button>') : '<button type="button" class="btn chico sec" data-a="editar" data-v="' + esc(x.id) + '">✏️ Editar</button>') + '</div></div>';
       });
       h += '<div class="rt">Total: ' + totUnd(reg) + '</div>';
     }
@@ -327,7 +327,8 @@ function descargarExcel(f) {
 /* ---- Formulario: un paso por pantalla ---- */
 function idNuevo() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', d = new Date(); let s = ''; for (let i = 0; i < 5; i++) s += a[Math.floor(Math.random() * a.length)]; return 'OE-' + String(d.getFullYear()).slice(2) + z2(d.getMonth() + 1) + z2(d.getDate()) + '-' + s; }
 const OE_MAXF = 5; // fotos por actividad
-function nuevoForm() { return { id: idNuevo(), p: 0, uf: '', costado: '', aI: '', aF: '', pq: '', act: null, otra: false, on: '', ou: '', ot: '', ond: '', largo: '', ancho: '', alto: '', cant: '', desc: '', fac: '1', fotos: [], obs: '', gps: null, gpsMsg: 'Buscando ubicación…', msg: '', guardando: false }; }
+const OWN = () => MARCA.s || 'PROPIA'; // opción «la construimos nosotros»: el nombre sale de la marca cifrada, no del código
+function nuevoForm() { return { id: idNuevo(), p: 0, uf: '', costado: '', aI: '', aF: '', pq: '', act: null, otra: false, on: '', ou: '', ot: '', ond: '', largo: '', ancho: '', alto: '', cant: '', desc: '', fac: '1', fotos: [], obs: '', comp: '', compDet: '', gps: null, gpsMsg: 'Buscando ubicación…', msg: '', guardando: false }; }
 const PASOS = [['uf', '¿En qué UF?'], ['costado', '¿En qué costado?'], ['abs', '¿Entre qué abscisas?'], ['paquete', '¿Qué paquete de trabajo?'], ['act', '¿Qué actividad hiciste?'], ['med', 'Medidas'], ['foto', 'Fotos y ubicación']];
 /* Abscisa en una sola celda: "12+340" o "12340" → K12+340 */
 const UNID = [['UN', 'Unidad (UND)'], ['ML', 'Metro lineal (m)'], ['M2', 'Metro cuadrado (m²)'], ['M3', 'Metro cúbico (m³)'], ['KG', 'Kilo (kg)'], ['GL', 'Global (GL)']];
@@ -434,6 +435,7 @@ function vPaso() {
     h = (lleno ? '<div class="peq mut" style="text-align:center">Máximo ' + OE_MAXF + ' fotos. Quita una para agregar otra.</div>' : '<div class="fila"><label class="lb">📷 Cámara<input type="file" accept="image/*" capture="environment" data-foto style="display:none"></label><label class="lb">🖼 Galería<input type="file" accept="image/*" multiple data-foto style="display:none"></label></div>') +
       (n ? '<div class="peq mut" style="margin-top:8px">' + n + ' de ' + OE_MAXF + ' fotos · se guardan comprimidas</div><div class="fts">' + f.fotos.map((d, i) => '<div class="ft"><img src="' + d + '" alt="Foto ' + (i + 1) + '"><button type="button" data-a="fotoQuitar" data-v="' + i + '" aria-label="Quitar foto">✕</button></div>').join('') + '</div>'
         : (f.tieneFoto ? '<div class="sel" style="margin-top:10px">✔ Ya tiene ' + (f.tieneFoto > 1 ? f.tieneFoto + ' fotos guardadas' : 'foto guardada') + '<small>Las fotos nuevas reemplazan a las guardadas.</small></div>' : '<div class="peq mut" style="margin-top:8px;text-align:center">Hasta ' + OE_MAXF + ' fotos. Se guardan comprimidas.</div>')) +
+      '<label class="f">¿Quién construyó esta actividad?</label>' + grandes([OWN(), 'PROVEEDOR', 'CONTRATISTA'], f.comp || OWN(), 'comp') + ((f.comp || OWN()) !== OWN() ? '<input type="text" data-f="compDet" value="' + esc(f.compDet || '') + '" maxlength="60" autocomplete="off" autocapitalize="characters" placeholder="Nombre del ' + esc(String(f.comp).toLowerCase()) + '. Ej: Pavimentos del Norte">' : '') +
       '<label class="f">¿Qué obra estás reportando?</label><input type="text" data-f="obs" value="' + esc(f.obs || '') + '" maxlength="300" autocomplete="off" autocapitalize="sentences" placeholder="Ej: Tramo K3+200 a K3+260 · Caja ETB 15 · Sumidero S-12">' +
       '<div id="gps" class="gpsl">' + gpsHtml() + '</div>';
   }
@@ -501,16 +503,19 @@ function validarPaso() {
   if (k === 'act' && !f.act) return 'Elige la actividad.';
   if (k === 'med') { const K = calc(); if (isNaN(K.c) || K.c <= 0) return 'Escribe las medidas (mayores que cero).'; if (K.d < 0 || K.d > K.c) return 'El descuento no puede ser mayor que la cantidad.'; if (!(K.fa > 0)) return 'El factor debe ser mayor que cero.'; }
   if (k === 'foto' && !f.fotos.length && !f.tieneFoto) return 'Falta al menos una foto de la actividad.';
+  if (k === 'foto' && f.comp && f.comp !== OWN() && !String(f.compDet || '').trim()) return 'Escribe el nombre del ' + f.comp.toLowerCase() + '.';
+  if (k === 'foto' && String(f.obs || '').trim().length < 4) return 'Escribe qué obra estás reportando. Ej: Tramo K3+200 a K3+260.';
   return '';
 }
 function editar(id) {
   let x = null; for (const d of ultimosDias()) { x = regDe(d).find(y => y.id === id); if (x) break; }
   if (!x) return;
+  if (x.fecha !== hoyISO()) { toast('Los reportes de días anteriores ya no se pueden cambiar.'); return; }
   if (x.rev) { toast('La oficina ya revisó este registro: no se puede editar.'); return; }
   const s0 = v => (v === '' || v == null) ? '' : String(v);
   const n = x.cc === 'NUEVA' ? [x.largo, x.ancho, x.alto].filter(v => v !== '' && v != null).length : (UND[x.und] || 0);
   S.hito = x.hito;
-  const f = nuevoForm(); f.id = x.id; f.edit = true; f.fecha = x.fecha; f.uf = x.uf; f.costado = x.costado;
+  const f = nuevoForm(); f.id = x.id; f.edit = true; f.fecha = x.fecha; f.comp = x.competencia || ''; f.compDet = x.comp_det || ''; f.uf = x.uf; f.costado = x.costado;
   f.aI = String(x.abIni || '').replace(/[^\d.]/g, ''); f.aF = String(x.abFin || '').replace(/[^\d.]/g, '');
   f.red = x.red || (esRed(x.hito) ? 'CAPEX' : '');
   f.pq = (() => { const i = pqs(f, x.hito).findIndex(p => p[0] === x.paquete); return i >= 0 ? i : (x.paquete === 'Sin paquete' ? 'L' : /^OTRO: /.test(x.paquete || '') ? 'O' : ''); })(); if (f.pq === 'O') f.pqOtro = String(x.paquete).replace(/^OTRO: /, '');
@@ -546,7 +551,7 @@ async function guardar() {
   if (m) { f.msg = m; render(); window.scrollTo(0, 0); return; }
   const ma = abMsg(f); if (ma) { ir(ix('abs')); S.f.msg = ma; render(); return; } // por si cambió la UF después de escribir las abscisas
   const K = calc(), n = nd();
-  const reg = { id: f.id, fecha: f.fecha || S.fecha, hito: S.hito, uf: f.uf, costado: f.costado, abIni: abTxt(f.aI), abFin: abTxt(f.aF), paquete: f.pq === 'L' ? 'Sin paquete' : f.pq === 'O' ? 'OTRO: ' + String(f.pqOtro || '').trim().toUpperCase() : (pqs()[f.pq] || ['Sin paquete'])[0], red: f.red || '', cc: f.act.c, actividad: f.act.d, und: f.act.u, nd: n,
+  const reg = { id: f.id, fecha: f.edit ? f.fecha : hoyISO(), lc: hoyISO(), competencia: f.comp || OWN(), comp_det: (f.comp && f.comp !== OWN()) ? String(f.compDet || '').trim().toUpperCase().slice(0, 60) : '', hito: S.hito, uf: f.uf, costado: f.costado, abIni: abTxt(f.aI), abFin: abTxt(f.aF), paquete: f.pq === 'L' ? 'Sin paquete' : f.pq === 'O' ? 'OTRO: ' + String(f.pqOtro || '').trim().toUpperCase() : (pqs()[f.pq] || ['Sin paquete'])[0], red: f.red || '', cc: f.act.c, actividad: f.act.d, und: f.act.u, nd: n,
     largo: n >= 1 ? num(f.largo) : '', ancho: n >= 2 ? num(f.ancho) : '', alto: n >= 3 ? num(f.alto) : '', cantidad: K.c, descuento: K.d, factor: K.fa, total: r3(K.t),
     lat: f.gps ? f.gps.lat : '', lon: f.gps ? f.gps.lon : '', prec: f.gps ? f.gps.prec : '', fotos: f.fotos, obs: String(f.obs || '').replace(/\s+/g, ' ').trim().slice(0, 300), llave: S.ses.llave, creado: new Date().toISOString().slice(0, 19).replace('T', ' ') };
   f.guardando = true; render();
@@ -555,7 +560,6 @@ async function guardar() {
   const ed = f.edit; cerrarForm(); toast(ed ? '✔ Cambios guardados' : '✔ Registro guardado'); render(); window.scrollTo(0, 0);
   sincronizar();
 }
-function cambioDia(n) { const hoy = hoyISO(); if (n && n <= hoy && n >= sumDias(hoy, -7)) { S.fecha = n; S.srv = []; render(); pedirDia(); } }
 
 document.addEventListener('submit', async ev => {
   if (ev.target.id !== 'f-login') return; ev.preventDefault();
@@ -581,7 +585,6 @@ document.addEventListener('click', async ev => {
   if (a === 'abrir') { S.abierto[v] = !S.abierto[v]; render(); return; }
   if (a === 'refrescar') { if (S.tab === 'res') pedirMis(); sincronizar(); if (!navigator.onLine) pedirDia(); return; }
   if (a === 'salir') { if (!S.pend.length || confirm('Hay registros sin subir en este equipo. No se pierden, pero no se subirán hasta que entres de nuevo. ¿Salir?')) { salir(); render(); } return; }
-  if (a === 'dia') { cambioDia(sumDias(S.fecha, Number(v))); return; }
   if (a === 'ufG') { S.ufg = v; lsSet('oe_ufg', v); render(); return; }
   if (a === 'actGG') { const [hh, uf, pi, ...rest] = v.split('|'), c = rest.join('|');
     S.hito = hh; S.f = nuevoForm(); S.f.uf = uf; if (esRed(hh)) { S.f.red = 'CAPEX'; S.f.redTipo = 'CAPEX'; } S.f.pq = String(pi); S.f.atajo = true; S.qg = ''; S.q = '';
@@ -596,6 +599,8 @@ document.addEventListener('click', async ev => {
   if (a === 'pqLista') { S.f.pqEsc = false; S.f.msg = ''; render(); return; }
   if (a === 'pqOtroOk') { const t = String(S.f.pqOtro || '').trim(); if (t.length < 3) { S.f.msg = 'Escribe en qué paquete estás trabajando.'; render(); return; } if (S.f.pq !== 'O') { S.f.act = null; S.f.otra = false; } S.f.pq = 'O'; S.f.pqEsc = false; ir(ix('act')); return; }
   if (a === 'pqLibre') { S.f.pq = 'L'; S.f.act = null; S.f.otra = true; ir(ix('act')); return; }
+  if (a === 'comp') { S.f.comp = v; if (v === OWN()) S.f.compDet = ''; render(); return; }
+  if (a === 'descartar') { if (!confirm('¿Descartar este registro que no se pudo enviar?')) return; await DB.quitar(v); S.pend = (await DB.todos()).filter(x => x.llave === S.ses.llave); render(); return; }
   if (a === 'fotoQuitar') { S.f.fotos.splice(Number(v), 1); render(); return; }
   if (a === 'atras') { if (S.f.p > 0) { ir(S.f.p - 1); return; } if ((!S.f.uf && !S.f.fotos.length) || confirm(S.f.edit ? '¿Descartar los cambios?' : '¿Descartar este registro?')) { cerrarForm(); render(); } return; }
   if (a === 'sig') { sig(); return; }
@@ -630,7 +635,6 @@ document.addEventListener('input', ev => {
 });
 document.addEventListener('change', async ev => {
   const t = ev.target;
-  if (t.id === 'fecha') { const hoy = hoyISO(); if (t.value && t.value <= hoy && t.value >= sumDias(hoy, -7)) cambioDia(t.value); else t.value = S.fecha; return; }
   if (t.dataset && t.dataset.foto !== undefined && t.files && t.files[0]) { // cada foto se comprime (1280 px, menos de 1 MB) antes de guardarse
     const L = Array.from(t.files).slice(0, OE_MAXF - S.f.fotos.length); let mal = 0;
     for (const fl of L) { try { S.f.fotos.push(await reducirFoto(fl)); } catch (e) { mal++; } }
@@ -638,6 +642,7 @@ document.addEventListener('change', async ev => {
     S.f.msg = ''; t.value = ''; render(); }
 });
 window.addEventListener('online', sincronizar);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.ses && S.fecha !== hoyISO()) { S.fecha = hoyISO(); S.srv = []; S.hito = ''; render(); pedirDia(); } });
 window.addEventListener('beforeunload', ev => { if (S.f && (S.f.act || S.f.fotos.length)) { ev.preventDefault(); ev.returnValue = ''; } });
 
 (async () => {
