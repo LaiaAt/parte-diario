@@ -2539,7 +2539,7 @@ function fmArmar(wb, d, FO, lg) { // d: respuesta de admin_oe_formato · FO: { i
   const verde = 'FF1B5E20', claro = 'FFE8F5E9', gris = 'FFF4F6F8', borde = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
   const letra = n => { let s = ''; for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
   const celda = (r, c1, c2, v, o) => { o = o || {}; if (c2 > c1) ws.mergeCells(r, c1, r, c2); const ce = ws.getCell(r, c1); ce.value = v; ce.font = { name: 'Arial', size: o.size || 9, bold: !!o.bold, italic: !!o.italic, color: { argb: o.color || 'FF000000' } }; ce.alignment = { vertical: 'middle', horizontal: o.h || 'left', wrapText: true, indent: (o.h || 'left') === 'left' && o.borde !== false ? 1 : 0 }; if (o.fill) ce.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: o.fill } }; if (o.borde !== false) for (let c = c1; c <= c2; c++) ws.getCell(r, c).border = borde; return ce; };
-  // Escala fija (con «ajustar a una página» Excel ignora los saltos de página que ponemos a mano)
+  // Para calcular dónde cortar cada página se supone una escala fija; al imprimir Excel ajusta a 1 página de ancho
   const escala = Math.max(40, Math.min(100, Math.floor(10.2 * 72 / (W * 0.75) * 100) - 1)), k = escala / 100, CAP = (612 - 36 - 50) / k * 0.93 - (34 + 22 + 24 + 28); // alto útil de cada página menos las 4 filas fijas del encabezado
   // Encabezado fijo (filas 1 a 4: se repite en cada página impresa)
   [34, 22, 24, 28].forEach((hh, i) => { ws.getRow(i + 1).height = hh; });
@@ -2594,7 +2594,7 @@ function fmArmar(wb, d, FO, lg) { // d: respuesta de admin_oe_formato · FO: { i
   blq(1, 8, fi.topo); blq(9, NC, fi.cg);
   fila += 3; usado += SH; ws.getRow(fila).height = 16;
   celda(fila, 1, NC, 'Este formato se cerró automáticamente el domingo a media noche y registra lo reportado por la cuadrilla en campo: no se modifica.', { size: 7, italic: true, borde: false, color: 'FF5B6B78' });
-  ws.pageSetup = { paperSize: 1, orientation: 'landscape', scale: escala, horizontalCentered: true, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.7, header: 0.3, footer: 0.35 }, printTitlesRow: '1:4', printArea: 'A1:' + letra(NC) + fila, firstPageNumber: 1 };
+  ws.pageSetup = { paperSize: 1, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, /* siempre 1 página de ancho en cualquier Excel o impresora; los cortes por alto son manuales */ margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.7, header: 0.3, footer: 0.35 }, printTitlesRow: '1:4', printArea: 'A1:' + letra(NC) + fila, firstPageNumber: 1 };
   ws.headerFooter = { oddFooter: '&L&8' + f.codigo + ' · CUADRILLA ' + String(f.cuadrilla || '').replace(/&/g, '&&') + '&C&9Página &P de &N&R&8Semana del ' + fx(f.ini) + ' al ' + fx(f.fin) };
   return ws;
 }
@@ -2710,12 +2710,13 @@ function pintarOeFormatos(c) {
       h('b', { style: 'font-size:15px;flex:1;min-width:200px' }, 'Semana ' + f0.semana + ' · ' + fmRango(f0.ini, f0.fin)),
       h('span', { style: 'font-size:13px;font-weight:700;color:' + (nF === G.length ? '#1b5e20' : '#8a5a00') }, (nF === G.length ? '✔ ' : '') + nF + '/' + G.length + ' firmados')));
     const cuerpo = h('div', { style: 'padding:0 12px 10px' });
-    if (G.length > 1) cuerpo.appendChild(h('div', { style: 'margin:0 0 8px' }, h('button', { class: 'sec', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => xlsxFormatos(G.map(g => g.codigo), 'AC-' + f0.anio + '-S' + String(f0.semana).padStart(2, '0')) }, '⬇ Excel de la semana')));
+    if (G.length > 1) cuerpo.appendChild(h('div', { style: 'margin:0 0 8px' }, h('button', { class: 'sec', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => xlsxFormatos(G.map(g => g.codigo), 'AC-' + f0.anio + '-S' + String(f0.semana).padStart(2, '0')) }, '⬇ Excel de la semana'), h('button', { class: 'sec', style: 'width:auto;min-height:34px;padding:0 12px;margin-left:8px', onclick: () => xlsxFormatos(G.map(g => g.codigo), 'AC-' + f0.anio + '-S' + String(f0.semana).padStart(2, '0'), 'pdf') }, '⬇ PDF de la semana')));
     G.forEach(g => {
       const fm = g.firmado;
       cuerpo.appendChild(h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)' },
         h('div', { style: 'flex:1;min-width:170px' }, h('b', {}, 'Cuadrilla ' + (g.cuadrilla || '—')), h('span', { class: 'small' }, ' · ' + g.n + (g.n === 1 ? ' actividad' : ' actividades')), buscando ? h('span', { style: 'font-size:12px;font-weight:700;color:#8a5a00' }, ' · ' + FMRES[g.codigo] + ' coincid.') : null, h('div', { class: 'small', style: 'color:#1b5e20' }, g.codigo)),
         h('button', { class: 'sec', style: 'width:auto;min-height:36px;padding:0 12px;white-space:nowrap', onclick: () => xlsxFormatos([g.codigo], g._o ? g._o.codigo : g.codigo) }, '⬇ Excel'),
+        h('button', { class: 'sec', style: 'width:auto;min-height:36px;padding:0 12px;white-space:nowrap', onclick: () => xlsxFormatos([g.codigo], g._o ? g._o.codigo : g.codigo, 'pdf') }, '⬇ PDF'),
         fm ? h('button', { class: 'sec', style: 'width:auto;min-height:36px;padding:0 12px;white-space:nowrap;color:#1b5e20', onclick: () => fmFirmadoVer(g) }, '✔ Firmado ' + fmDiaHora(fm.ts) + ' · Ver') : null,
         h('button', { style: 'width:auto;min-height:36px;padding:0 12px;white-space:nowrap', onclick: ev => fmFirmadoSubir(g, ev) }, fm ? '📤 Subir otra' : '📤 Subir firmado')));
     });
@@ -2728,9 +2729,9 @@ function fmComprimir(src, max, q) { // foto → JPEG liviano (por defecto máx. 
   max = typeof max === 'number' ? max : 900; q = typeof q === 'number' ? q : 0.62;
   return new Promise((res, rej) => { const i = new Image(); i.onload = () => { const e = Math.min(1, max / Math.max(i.naturalWidth, i.naturalHeight)), w = Math.round(i.naturalWidth * e), hh = Math.round(i.naturalHeight * e), cv = document.createElement('canvas'); cv.width = w; cv.height = hh; cv.getContext('2d').drawImage(i, 0, 0, w, hh); res({ data: cv.toDataURL('image/jpeg', q), w: w, h: hh }); }; i.onerror = () => rej(new Error('foto')); i.src = src; });
 }
-async function xlsxFormatos(codigos, nombre) {
-  banner('Preparando el formato…');
-  try { await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'); } catch (e) { banner('Sin señal: no se pudo preparar el Excel', 'mal'); return; }
+async function xlsxFormatos(codigos, nombre, tipo) {
+  const pdf = tipo === 'pdf'; banner('Preparando el formato…');
+  try { if (pdf) { await cargaJs('vendor/jspdf.umd.min.js', () => window.jspdf); await cargaJs('pdf_fm.js', () => window.PDFM); } else await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'); } catch (e) { banner('Sin señal: no se pudo preparar el ' + (pdf ? 'PDF' : 'Excel'), 'mal'); return; }
   try {
     const det = [];
     for (const cod of codigos) { const r = await api({ accion: 'admin_oe_formato', llave: LLAVE, codigo: cod }); if (!r.ok) { banner(r.mensaje || 'No se pudo traer el formato', 'mal'); return; } det.push(r); }
@@ -2739,7 +2740,8 @@ async function xlsxFormatos(codigos, nombre) {
     const una = async r => { for (let k = 0; k < 3; k++) { try { const x = await api({ accion: 'admin_oe_foto', llave: LLAVE, id: r.id }, 60000); if (x.ok) { FO[r.id] = await Promise.all((x.datas || []).slice(0, 1).map(x => fmComprimir(x))); return; } } catch (e) {} } throw new Error('No se pudieron traer las fotos del registro ' + r.id); };
     const obrero = async () => { while (sig < T.length) { const r = T[sig++]; await una(r); hechas++; banner('Preparando las fotos… ' + hechas + ' de ' + T.length); } };
     if (T.length) { banner('Preparando las fotos… 0 de ' + T.length); await Promise.all([obrero(), obrero(), obrero()]); }
-    banner('Armando el Excel…'); await logoPl();
+    banner(pdf ? 'Armando el PDF…' : 'Armando el Excel…'); await logoPl();
+    if (pdf) { const doc = window.PDFM.generar(det, FO, LOGO_PL, FM_COLS, abFm, window.jspdf.jsPDF); bajar(doc.output('blob'), nombre + '.pdf'); banner('✔ PDF descargado', 'ok'); return; }
     const wb = new ExcelJS.Workbook(); wb.creator = MARCA.s || MARCA.t; wb.created = new Date();
     det.forEach(d => fmArmar(wb, d, FO, LOGO_PL));
     const buf = await wb.xlsx.writeBuffer(); bajar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nombre + '.xlsx');
