@@ -2318,7 +2318,7 @@ const oeFmt = n => oeR(n).toLocaleString('es-CO', { maximumFractionDigits: 2 });
 const oeHitoTxt = k => k ? (((OE && OE.hitos) || {})[k] || k) : ''; // sin numeración del hito
 const oeAbs = r => (r.abIni || '') + (r.abFin ? ' → ' + r.abFin : '');
 function navOe() {
-  oeTabsSuper(); const tb = $('nav4'); tb.textContent = '';
+  oeTabsSuper(); const tb = $('nav4'); tb.textContent = ''; $('cPer').hidden = OETAB === 'form'; // Formatos no usa el filtro de periodo del Dashboard
   OE_TABS.forEach(([k, t]) => tb.appendChild(h('button', { class: OETAB === k ? 'on' : '', onclick: () => { if (k === 'avance') { OEVISTA = 'planta'; OEUNIR = false; } OETAB = k; selSet('oe', k); navOe(); if (k === 'form') { pintarOe(); cargarOeFormatos(); } else if (OE) pintarOe(); else cargarOe(); } }, t)));
   pintarArbol();
 }
@@ -2623,7 +2623,7 @@ const fmCorto = v => { const p = fmIso(v).split('-'); return p.length === 3 ? (+
 const fmRango = (a, b) => fmCorto(a) + ' – ' + fmCorto(b);
 const fmDiaHora = ts => { const t = String(ts || ''), m = /^\d{4}-(\d{2})-(\d{2})/.exec(t); return m ? m[2] + '/' + m[1] : ''; };
 const fmAcceso = () => !!(D && D.oeform); // solo super administrador y los dos firmantes: lo decide el servidor
-let FMABIERTAS = {}, FMEDITA = false;
+let FMABIERTAS = {}, FMEDITA = false, FMQ = '', FMRES = null, FMSEQ = 0, FMT = 0;
 function fmFirmadoSubir(g, ev) {
   const inp = h('input', { type: 'file', accept: 'application/pdf,image/jpeg,image/png', hidden: true });
   inp.onchange = async () => {
@@ -2679,15 +2679,33 @@ function pintarOeFormatos(c) {
         h('button', { class: 'sec', style: 'width:auto;min-height:36px;padding:0 14px', onclick: () => { FMEDITA = false; rep(); } }, 'Cancelar'))));
   }
   c.appendChild(h('div', { class: 'small', style: 'margin:0 0 8px' }, 'En curso: ' + fmRango(lun, fmSuma(lun, 6)) + ' · se cierra el domingo'));
+  const cont = h('div'), est = h('span', { class: 'small', style: 'white-space:nowrap' });
+  const buscar = h('input', { type: 'search', value: FMQ, placeholder: '🔎 Buscar semana, código, actividad, ID, UF, abscisa, cuadrilla…', style: 'flex:1;min-width:0;font-size:16px;padding:10px' });
+  buscar.oninput = () => {
+    FMQ = buscar.value; clearTimeout(FMT); const q = FMQ.trim();
+    if (q.length < 2) { FMSEQ++; FMRES = null; est.textContent = ''; lista(); return; }
+    est.textContent = 'Buscando…';
+    FMT = setTimeout(async () => {
+      const mi = ++FMSEQ;
+      try { const r = await api({ accion: 'admin_oe_formatos_buscar', llave: LLAVE, q: q }, 60000); if (mi !== FMSEQ) return; if (!r.ok) { est.textContent = r.mensaje || 'No se pudo buscar'; return; } FMRES = r.res || {}; est.textContent = ''; lista(); }
+      catch (e) { if (mi === FMSEQ) est.textContent = 'Sin señal'; }
+    }, 350);
+  };
+  c.appendChild(h('div', { style: 'display:flex;align-items:center;gap:8px;margin:0 0 10px' }, buscar, est)); c.appendChild(cont);
+  const lista = () => {
+  cont.textContent = '';
   const L = (OEFM.formatos || []).map(f => Object.assign({}, f, { ini: fmIso(f.ini), fin: fmIso(f.fin) }));
   const orig = OEFM.formatos || []; L.forEach((f, k) => { f._o = orig[k]; });
-  if (!L.length) { c.appendChild(h('div', { class: 'trok' }, 'Aún no hay semanas cerradas.')); return; }
-  const S = {}; L.forEach(f => { (S[f.ini] = S[f.ini] || []).push(f); });
+  if (!L.length) { cont.appendChild(h('div', { class: 'trok' }, 'Aún no hay semanas cerradas.')); return; }
+  const buscando = FMQ.trim().length >= 2 && FMRES;
+  const V = buscando ? L.filter(f => FMRES[f.codigo]) : L;
+  if (!V.length) { cont.appendChild(h('div', { class: 'trok' }, 'Ningún formato coincide con la búsqueda.')); return; }
+  const S = {}; V.forEach(f => { (S[f.ini] = S[f.ini] || []).push(f); });
   Object.keys(S).sort().reverse().forEach(ini => {
     const G = S[ini].sort((a, b) => a.cuadrilla.localeCompare(b.cuadrilla, 'es', { numeric: true })), f0 = G[0], nF = G.filter(g => g.firmado).length;
     const det = h('details', { style: 'border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff' });
-    if (FMABIERTAS[ini]) det.open = true;
-    det.addEventListener('toggle', () => { if (det.open) FMABIERTAS[ini] = 1; else delete FMABIERTAS[ini]; });
+    if (FMABIERTAS[ini] || buscando) det.open = true;
+    det.addEventListener('toggle', () => { if (buscando) return; if (det.open) FMABIERTAS[ini] = 1; else delete FMABIERTAS[ini]; });
     det.appendChild(h('summary', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;cursor:pointer;list-style:none' },
       h('b', { style: 'font-size:15px;flex:1;min-width:200px' }, 'Semana ' + f0.semana + ' · ' + fmRango(f0.ini, f0.fin)),
       h('span', { style: 'font-size:13px;font-weight:700;color:' + (nF === G.length ? '#1b5e20' : '#8a5a00') }, (nF === G.length ? '✔ ' : '') + nF + '/' + G.length + ' firmados')));
@@ -2696,13 +2714,15 @@ function pintarOeFormatos(c) {
     G.forEach(g => {
       const fm = g.firmado;
       cuerpo.appendChild(h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)' },
-        h('div', { style: 'flex:1;min-width:170px' }, h('b', {}, 'Cuadrilla ' + (g.cuadrilla || '—')), h('span', { class: 'small' }, ' · ' + g.n + (g.n === 1 ? ' actividad' : ' actividades')), h('div', { class: 'small', style: 'color:#1b5e20' }, g.codigo)),
+        h('div', { style: 'flex:1;min-width:170px' }, h('b', {}, 'Cuadrilla ' + (g.cuadrilla || '—')), h('span', { class: 'small' }, ' · ' + g.n + (g.n === 1 ? ' actividad' : ' actividades')), buscando ? h('span', { style: 'font-size:12px;font-weight:700;color:#8a5a00' }, ' · ' + FMRES[g.codigo] + ' coincid.') : null, h('div', { class: 'small', style: 'color:#1b5e20' }, g.codigo)),
         h('button', { class: 'sec', style: 'width:auto;min-height:36px;padding:0 12px;white-space:nowrap', onclick: () => xlsxFormatos([g.codigo], g._o ? g._o.codigo : g.codigo) }, '⬇ Excel'),
         fm ? h('button', { class: 'sec', style: 'width:auto;min-height:36px;padding:0 12px;white-space:nowrap;color:#1b5e20', onclick: () => fmFirmadoVer(g) }, '✔ Firmado ' + fmDiaHora(fm.ts) + ' · Ver') : null,
         h('button', { style: 'width:auto;min-height:36px;padding:0 12px;white-space:nowrap', onclick: ev => fmFirmadoSubir(g, ev) }, fm ? '📤 Subir otra' : '📤 Subir firmado')));
     });
-    det.appendChild(cuerpo); c.appendChild(det);
+    det.appendChild(cuerpo); cont.appendChild(det);
   });
+  };
+  lista();
 }
 function fmComprimir(src, max, q) { // foto → JPEG liviano (por defecto máx. 900 px para el Excel)
   max = typeof max === 'number' ? max : 900; q = typeof q === 'number' ? q : 0.62;
