@@ -2295,7 +2295,7 @@ function navegacion() {
 /* ---------- OE: obra ejecutada (topógrafos). Todo depende de las fechas del Dashboard ---------- */
 const OE_TABS = [['res', '📊 Resumen'], ['reg', '📋 Registros']]; // Mapa de registros oculto por ahora: ['mapa', '🗺️ Mapa']
 const oeEd = () => !!(D && (D.edita ? D.edita.OE : (D.oeed || D.superadm))); // edita O. Ejecutada
-const oeTabsSuper = () => { OE_TABS.length = 0; OE_TABS.push(['res', '📊 Resumen']); if (oeEd()) OE_TABS.push(['reg', '📋 Registros']); OE_TABS.push(['avance', '🏗️ Avance']); OE_TABS.push(['cuad', '👷 Cuadrillas']); if (oeEd()) OE_TABS.push(['form', '📑 Formatos']); if (D && !OE_TABS.some(x => x[0] === OETAB)) OETAB = 'res'; }; // Registros: super y administradores con módulo OE // Avance (levantamientos TXT): solo super administrador mientras se prueba
+const oeTabsSuper = () => { OE_TABS.length = 0; OE_TABS.push(['res', '📊 Resumen']); if (oeEd()) OE_TABS.push(['reg', '📋 Registros']); OE_TABS.push(['avance', '🏗️ Avance']); OE_TABS.push(['cuad', '👷 Cuadrillas']); if (fmAcceso()) OE_TABS.push(['form', '📑 Formatos']); if (D && !OE_TABS.some(x => x[0] === OETAB)) OETAB = 'res'; }; // Registros: super y administradores con módulo OE // Avance (levantamientos TXT): solo super administrador mientras se prueba
 const OE_REV = { '': ['🟡', 'Por revisar', '#9a6b00'], APROBADO: ['🟢', 'Aprobado', '#0a7a32'], CORREGIDO: ['🔵', 'Corregido', '#1565c0'], RECHAZADO: ['🔴', 'Anulado', '#b3261e'] };
 const oeRev = r => OE_REV[r.rev || ''] || OE_REV[''];
 const oeCuenta = r => r.rev !== 'RECHAZADO'; // los anulados (RECHAZADO en la hoja) no suman en cálculos ni controles
@@ -2528,7 +2528,7 @@ function pintarOeCuad(c) {
   const L = libres(); if (L.length) c.appendChild(h('div', { style: 'margin-top:14px' }, h('b', {}, 'Sin cuadrilla (' + L.length + '): '), h('span', { class: 'small' }, L.map(u => u.nombre).join(', '))));
 }
 // ===== Formato semanal «Actividades de campo registro» (una hoja por cuadrilla). Función pura: arma la hoja con ExcelJS, sin tocar la pantalla.
-const FM_COLS = [['REGISTRO', 24], ['FECHA', 15], ['UF', 10], ['C. COSTOS', 17], ['DESCRIPCIÓN DEL ÍTEM', 22], ['COSTADO', 12], ['ABSCISA\nINICIO', 10], ['ABSCISA\nFIN', 10], ['UND', 5], ['LARGO\n(m)', 7], ['ANCHO\n(m)', 6.5], ['ALTO\n(m)', 6.5], ['DESC.', 6.5], ['CANTIDAD\nTOTAL', 10], ['COMPETENCIA', 12], ['OBSERVACIÓN', 24.5]]; // anchos: fotos en tercios iguales (A:D, E:J, K:P) y firmas en mitades iguales (A:F, G:P)
+const FM_COLS = [['REGISTRO', 17], ['FECHA', 11], ['UF', 6], ['C. COSTOS', 10.5], ['DESCRIPCIÓN DEL ÍTEM', 26.5], ['COSTADO', 13], ['ABSCISA\nINICIO', 11], ['ABSCISA\nFIN', 12], ['UND', 8], ['LARGO\n(m)', 9], ['ANCHO\n(m)', 9], ['ALTO\n(m)', 9], ['DESC.', 9], ['CANTIDAD\nTOTAL', 12.5], ['COMPETENCIA', 16], ['OBSERVACIÓN', 33.5]]; // anchos: fotos en tercios iguales (A:E, F:L, M:P) y firmas en mitades iguales (A:H, I:P)
 function fmArmar(wb, d, FO, lg) { // d: respuesta de admin_oe_formato · FO: { id: [{data,w,h}] } · lg: { data, w, h } o null
   const f = d.formato, R = d.registros || [], fx = x => { const p = String(x || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : (x || ''); };
   const nomHoja = String(f.cuadrilla || 'Sin cuadrilla').replace(/[\\\/*?:\[\]]/g, ' ').trim().slice(0, 31) || 'Cuadrilla';
@@ -2543,16 +2543,16 @@ function fmArmar(wb, d, FO, lg) { // d: respuesta de admin_oe_formato · FO: { i
   const escala = Math.max(40, Math.min(100, Math.floor(10.2 * 72 / (W * 0.75) * 100) - 1)), k = escala / 100, CAP = (612 - 36 - 50) / k * 0.93 - (34 + 22 + 24 + 28); // alto útil de cada página menos las 4 filas fijas del encabezado
   // Encabezado fijo (filas 1 a 4: se repite en cada página impresa)
   [34, 22, 24, 28].forEach((hh, i) => { ws.getRow(i + 1).height = hh; });
-  ws.mergeCells(1, 1, 3, 3); for (let r = 1; r <= 3; r++) for (let c = 1; c <= 3; c++) ws.getCell(r, c).border = borde;
-  celda(1, 4, NC - 3, 'ACTIVIDADES DE CAMPO REGISTRO', { size: 16, bold: true, h: 'center', color: verde });
+  ws.mergeCells(1, 1, 3, 4); for (let r = 1; r <= 3; r++) for (let c = 1; c <= 4; c++) ws.getCell(r, c).border = borde;
+  celda(1, 5, NC - 3, 'ACTIVIDADES DE CAMPO REGISTRO', { size: 16, bold: true, h: 'center', color: verde });
   celda(1, NC - 2, NC, 'F-CONS-60', { size: 10, bold: true, h: 'center' });
   celda(2, NC - 2, NC, 'SEMANA ' + f.semana + ' · ' + f.anio, { size: 9, bold: true, h: 'center', fill: claro });
-  celda(2, 4, NC - 3, 'CUADRILLA ' + f.cuadrilla, { size: 11, bold: true, h: 'center' });
-  celda(3, 4, 10, 'PERÍODO DE LA SEMANA:  DEL LUNES ' + fx(f.ini) + '  AL DOMINGO ' + fx(f.fin), { size: 10, bold: true, h: 'center', fill: claro });
+  celda(2, 5, NC - 3, 'CUADRILLA ' + f.cuadrilla, { size: 11, bold: true, h: 'center' });
+  celda(3, 5, 10, 'PERÍODO DE LA SEMANA:  DEL LUNES ' + fx(f.ini) + '  AL DOMINGO ' + fx(f.fin), { size: 10, bold: true, h: 'center', fill: claro });
   celda(3, 11, NC, 'FORMATO N°  ' + f.codigo, { size: 12, bold: true, h: 'center', fill: claro, color: verde });
   celda(4, 1, NC - 3, 'INTEGRANTES: ' + ((f.miembros || []).map(m => m.nombre + (m.cargo ? ' (' + m.cargo + ')' : '')).join(' · ') || '—'), { size: 8 });
   celda(4, NC - 2, NC, f.n + ' actividades', { size: 9, bold: true, h: 'center' });
-  if (lg && lg.data) { const id = wb.addImage({ base64: lg.data, extension: 'png' }), bw = wpx[0] + wpx[1] + wpx[2] - 12, bh = (34 + 22 + 24) * 4 / 3 - 10, e = Math.min(bw / lg.w, bh / lg.h), iw = lg.w * e, ih = lg.h * e; ws.addImage(id, { tl: ancla(6 + (bw - iw) / 2, 0, 6), ext: { width: iw, height: ih }, editAs: 'oneCell' }); }
+  if (lg && lg.data) { const id = wb.addImage({ base64: lg.data, extension: 'png' }), bw = wpx[0] + wpx[1] + wpx[2] + wpx[3] - 12, bh = (34 + 22 + 24) * 4 / 3 - 10, e = Math.min(bw / lg.w, bh / lg.h), iw = lg.w * e, ih = lg.h * e; ws.addImage(id, { tl: ancla(6 + (bw - iw) / 2, 0, 6), ext: { width: iw, height: ih }, editAs: 'oneCell' }); }
   let fila = 5, usado = 0;
   const saltar = () => { ws.getRow(fila - 1).addPageBreak(); usado = 0; };
   const necesita = (pt, enc) => { if (usado + pt > CAP) { saltar(); if (enc) encabezado(); } };
@@ -2560,7 +2560,7 @@ function fmArmar(wb, d, FO, lg) { // d: respuesta de admin_oe_formato · FO: { i
   // Tabla de actividades
   encabezado();
   R.forEach((r, i) => {
-    const comp = (r.competencia || '') + (r.comp_det ? '\n' + r.comp_det : ''), desc = String(r.actividad || ''), obs = String(r.obs || '').replace(/\s+/g, ' ').trim(), lin = Math.max(Math.ceil(desc.length / 19), Math.ceil(obs.length / 21), comp.split('\n').reduce((a, t) => a + Math.max(1, Math.ceil(t.length / 11)), 0), 1), hh = Math.max(26, 12.5 * lin + 8);
+    const comp = (r.competencia || '') + (r.comp_det ? '\n' + r.comp_det : ''), desc = String(r.actividad || ''), obs = String(r.obs || '').replace(/\s+/g, ' ').trim(), lin = Math.max(Math.ceil(desc.length / 22), Math.ceil(obs.length / 28), comp.split('\n').reduce((a, t) => a + Math.max(1, Math.ceil(t.length / 14)), 0), 1), hh = Math.max(26, 12.5 * lin + 8);
     necesita(hh, true); ws.getRow(fila).height = hh;
     const p = String(r.fecha || '').split('-'), num = v => v === '' || v === null || v === undefined || !isFinite(Number(v)) ? null : Number(v);
     const V = [r.id, fx(r.fecha), r.uf || '', r.cc || '', desc, r.costado || '', abFm(r.abIni), abFm(r.abFin), r.und || '', num(r.largo), num(r.ancho), num(r.alto), num(r.descuento) || 0, num(r.total), comp, obs];
@@ -2572,10 +2572,10 @@ function fmArmar(wb, d, FO, lg) { // d: respuesta de admin_oe_formato · FO: { i
   const fotos = []; R.forEach((r, i) => (FO[r.id] || []).slice(0, 1).forEach(im => fotos.push({ im: im, cap: fx(r.fecha) + ' · ' + String(r.actividad || '').slice(0, 60) })));
   if (fotos.length) {
     if (usado + 22 + 174 > CAP) saltar(); ws.getRow(fila).height = 22; celda(fila, 1, NC, 'REGISTRO FOTOGRÁFICO', { size: 11, bold: true, h: 'center', fill: claro }); fila++; usado += 22;
-    const G = [[1, 4], [5, 10], [11, 16]], FH = 150, CH = 24;
-    for (let i = 0; i < fotos.length; i += 3) {
+    const G = [[1, 4], [5, 6], [7, 10], [11, 14], [15, 16]], FH = 150, CH = 24; // 5 fotos por fila
+    for (let i = 0; i < fotos.length; i += 5) {
       necesita(FH + CH, false); ws.getRow(fila).height = FH; ws.getRow(fila + 1).height = CH;
-      for (let g = 0; g < 3; g++) {
+      for (let g = 0; g < 5; g++) {
         const [c1, c2] = G[g], x0 = xIni[c1 - 1], gw = xIni[c2] - x0; ws.mergeCells(fila, c1, fila, c2); ws.mergeCells(fila + 1, c1, fila + 1, c2);
         for (let c = c1; c <= c2; c++) { ws.getCell(fila, c).border = borde; ws.getCell(fila + 1, c).border = borde; }
         const t = fotos[i + g]; if (!t) continue;
@@ -2591,7 +2591,7 @@ function fmArmar(wb, d, FO, lg) { // d: respuesta de admin_oe_formato · FO: { i
   const SH = 26 + 26 + 72; necesita(SH + 30, false);
   fila++; usado += 10; const fi = d.firmas || {}, blq = (c1, c2, x) => { x = x || {}; celda(fila, c1, c2, 'V/Bo ' + String(x.cargo || '').toUpperCase(), { size: 9, bold: true, h: 'center', fill: claro }); celda(fila + 1, c1, c2, 'NOMBRE:  ' + (x.nombre || ''), { size: 9 }); celda(fila + 2, c1, c2, 'FIRMA:', { size: 9 }); ws.getCell(fila + 2, c1).alignment = { vertical: 'top', horizontal: 'left', indent: 1 }; };
   [26, 26, 72].forEach((hh, i) => { ws.getRow(fila + i).height = hh; });
-  blq(1, 6, fi.topo); blq(7, NC, fi.cg);
+  blq(1, 8, fi.topo); blq(9, NC, fi.cg);
   fila += 3; usado += SH; ws.getRow(fila).height = 16;
   celda(fila, 1, NC, 'Este formato se cerró automáticamente el domingo a media noche y registra lo reportado por la cuadrilla en campo: no se modifica.', { size: 7, italic: true, borde: false, color: 'FF5B6B78' });
   ws.pageSetup = { paperSize: 1, orientation: 'landscape', scale: escala, horizontalCentered: true, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.7, header: 0.3, footer: 0.35 }, printTitlesRow: '1:4', printArea: 'A1:' + letra(NC) + fila, firstPageNumber: 1 };
@@ -2617,38 +2617,96 @@ async function cargarOeFormatos_() {
     CDB.set('admin_oe_formatos', { llave: LLAVE, t: Date.now(), r: r }); const y = window.scrollY; OEFM = r; if (quieta()) { pintarOe(); window.scrollTo(0, y); } avisoDatos(''); finBanner(true);
   } catch (e) { if (OEFM) avisoDatos('📴 Sin señal · formatos guardados'); else if (quieta()) $('oeBody').textContent = 'No se pudo conectar.'; finBanner(false); }
 }
+const FM_MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const fmIso = v => { const t = String(v == null ? '' : v); if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.slice(0, 10); const d = new Date(t); if (isNaN(d)) return t; const b = new Date(d.getTime() - 5 * 3600000); return b.toISOString().slice(0, 10); }; // fechas que lleguen como texto largo de fecha
+const fmCorto = v => { const p = fmIso(v).split('-'); return p.length === 3 ? (+p[2]) + ' ' + FM_MES[+p[1] - 1] : String(v || ''); };
+const fmRango = (a, b) => fmCorto(a) + ' – ' + fmCorto(b);
+const fmDiaHora = ts => { const t = String(ts || ''), m = /^\d{4}-(\d{2})-(\d{2})/.exec(t); return m ? m[2] + '/' + m[1] : ''; };
+const fmAcceso = () => !!(D && D.oeform); // solo super administrador y los dos firmantes: lo decide el servidor
+let FMABIERTAS = {}, FMEDITA = false;
+function fmFirmadoSubir(g, ev) {
+  const inp = h('input', { type: 'file', accept: 'application/pdf,image/jpeg,image/png', hidden: true });
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+    const pdf = f.type === 'application/pdf'; if (!pdf && !/^image\/(jpeg|png)$/.test(f.type)) { banner('Sube el firmado en PDF, JPG o PNG', 'mal'); return; }
+    if (f.size > 10 * 1024 * 1024) { banner('El archivo pesa más de 10 MB', 'mal'); return; }
+    banner('Subiendo el documento firmado…');
+    try {
+      let tipo = f.type, data;
+      const leer = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(b); });
+      if (pdf) data = await leer(f);
+      else { const url = URL.createObjectURL(f); try { const im = await fmComprimir(url, 1800, 0.7); tipo = 'image/jpeg'; data = im.data.split(',')[1]; } finally { URL.revokeObjectURL(url); } }
+      const r = await api({ accion: 'admin_oe_formato_firmado_subir', llave: LLAVE, codigo: g.codigo, tipo: tipo, data: data }, 120000);
+      if (!r.ok) { banner(r.mensaje || 'No se pudo subir', 'mal'); return; }
+      g.firmado = r.firmado; if (g._o) g._o.firmado = r.firmado; CDB.set('admin_oe_formatos', { llave: LLAVE, t: Date.now(), r: OEFM }); const y = window.scrollY; pintarOe(); window.scrollTo(0, y); banner('✔ Documento firmado guardado', 'ok');
+    } catch (e) { banner('Sin señal: no se subió el documento', 'mal'); }
+  };
+  document.body.appendChild(inp); inp.click(); setTimeout(() => inp.remove(), 120000);
+}
+async function fmFirmadoVer(g) {
+  banner('Abriendo el documento firmado…');
+  try {
+    const r = await api({ accion: 'admin_oe_formato_firmado_ver', llave: LLAVE, codigo: g.codigo }, 60000);
+    if (!r.ok) { banner(r.mensaje || 'No se pudo abrir', 'mal'); return; }
+    const bin = atob(r.data), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+    const ext = /pdf/.test(r.tipo) ? 'pdf' : /png/.test(r.tipo) ? 'png' : 'jpg';
+    bajar(new Blob([u], { type: r.tipo }), r.nombre || (g.codigo + '_firmado.' + ext)); banner('✔ Documento descargado', 'ok');
+  } catch (e) { banner('Sin señal: no se pudo abrir', 'mal'); }
+}
 function pintarOeFormatos(c) {
+  if (!fmAcceso()) { c.appendChild(h('div', { class: 'trok' }, 'Esta vista es solo para los firmantes de los formatos y el super administrador.')); return; }
   if (!OEFM) { c.appendChild(h('div', { class: 'trok' }, 'Cargando formatos…')); cargarOeFormatos(); return; }
   const hoy = OEFM.hoy || new Date().toISOString().slice(0, 10), lun = fmLunes(hoy), fi = OEFM.firmas || { topo: {}, cg: {} };
-  const cam = (k, c, ph) => h('input', { type: 'text', value: (fi[k] && fi[k][c]) || '', placeholder: ph, 'data-fk': k, 'data-fc': c, style: 'flex:1;min-width:150px;min-height:36px;padding:4px 8px;font-size:14px' + (c === 'nombre' ? ';text-transform:uppercase' : '') });
-  c.appendChild(h('div', { style: 'border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px;background:#fff' },
-    h('b', { style: 'font-size:15px' }, 'Firmantes del formato'),
-    h('div', { class: 'small', style: 'margin:2px 0 8px' }, 'Salen en el recuadro de firmas de todos los formatos que se descarguen.'),
-    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px' }, h('span', { class: 'small', style: 'width:100%' }, 'Firma de la izquierda'), cam('topo', 'nombre', 'Nombre. Ej: PEDRO PÉREZ'), cam('topo', 'cargo', 'Cargo. Ej: Responsable de Topografía de OT')),
-    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px' }, h('span', { class: 'small', style: 'width:100%' }, 'Firma de la derecha'), cam('cg', 'nombre', 'Nombre. Ej: ANA GÓMEZ'), cam('cg', 'cargo', 'Cargo. Ej: Responsable de Verificación de Cantidades')),
-    h('button', { style: 'width:auto;min-height:36px;padding:0 14px', onclick: async ev => {
-      const q = (k, f) => (c.querySelector('[data-fk="' + k + '"][data-fc="' + f + '"]').value || '').trim(), F = { topo: { nombre: q('topo', 'nombre'), cargo: q('topo', 'cargo') }, cg: { nombre: q('cg', 'nombre'), cargo: q('cg', 'cargo') } };
-      if (!F.topo.nombre || !F.topo.cargo || !F.cg.nombre || !F.cg.cargo) { banner('Escribe el nombre y el cargo de cada firmante', 'mal'); return; }
-      banner('Guardando firmantes…');
-      try { const r = await api({ accion: 'admin_oe_firmas_guardar', llave: LLAVE, firmas: F }); if (!r.ok) { banner(r.mensaje || 'No se pudo guardar', 'mal'); return; } OEFM.firmas = r.firmas; CDB.set('admin_oe_formatos', { llave: LLAVE, t: Date.now(), r: OEFM }); ['topo', 'cg'].forEach(k => ['nombre', 'cargo'].forEach(f => { c.querySelector('[data-fk="' + k + '"][data-fc="' + f + '"]').value = r.firmas[k][f]; })); banner('✔ Firmantes guardados', 'ok'); } catch (e) { banner('Sin señal: no se guardaron los firmantes', 'mal'); }
-    } }, 'Guardar firmantes')));
-  c.appendChild(h('div', { class: 'small', style: 'margin:0 0 10px' }, 'Cada semana (lunes a domingo) se cierra sola el domingo a la medianoche y cada cuadrilla queda con su formato y su código único. Lo que reportó la cuadrilla no cambia: las correcciones de la oficina no entran al formato. Semana en curso: ' + fmtF(lun) + ' al ' + fmtF(fmSuma(lun, 6)) + '.'));
-  const L = OEFM.formatos || [];
+  const rep = () => { const y = window.scrollY; pintarOe(); window.scrollTo(0, y); };
+  // Firmantes: una línea; se edita solo al pulsar Editar
+  const nomF = k => (fi[k] && fi[k].nombre) || '—';
+  if (!FMEDITA) {
+    c.appendChild(h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:0 0 10px;background:#fff' },
+      h('span', { style: 'flex:1;min-width:200px;font-size:14px' }, '✍️ Firman: ', h('b', {}, nomF('topo')), ' · ', h('b', {}, nomF('cg'))),
+      h('button', { class: 'sec', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => { FMEDITA = true; rep(); } }, 'Editar')));
+  } else {
+    const cam = (k, cc, ph) => h('input', { type: 'text', value: (fi[k] && fi[k][cc]) || '', placeholder: ph, 'data-fk': k, 'data-fc': cc, style: 'flex:1;min-width:150px;min-height:36px;padding:4px 8px;font-size:14px' + (cc === 'nombre' ? ';text-transform:uppercase' : '') });
+    c.appendChild(h('div', { style: 'border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:#fff' },
+      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px' }, h('span', { class: 'small', style: 'width:100%' }, 'Firma izquierda'), cam('topo', 'nombre', 'Nombre. Ej: PEDRO PÉREZ'), cam('topo', 'cargo', 'Cargo. Ej: Responsable de Topografía de OT')),
+      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px' }, h('span', { class: 'small', style: 'width:100%' }, 'Firma derecha'), cam('cg', 'nombre', 'Nombre. Ej: ANA GÓMEZ'), cam('cg', 'cargo', 'Cargo. Ej: Responsable de Verificación de Cantidades')),
+      h('div', { style: 'display:flex;gap:8px' },
+        h('button', { style: 'width:auto;min-height:36px;padding:0 14px', onclick: async () => {
+          const q = (k, f) => (c.querySelector('[data-fk="' + k + '"][data-fc="' + f + '"]').value || '').trim(), F = { topo: { nombre: q('topo', 'nombre'), cargo: q('topo', 'cargo') }, cg: { nombre: q('cg', 'nombre'), cargo: q('cg', 'cargo') } };
+          if (!F.topo.nombre || !F.topo.cargo || !F.cg.nombre || !F.cg.cargo) { banner('Escribe el nombre y el cargo de cada firmante', 'mal'); return; }
+          banner('Guardando firmantes…');
+          try { const r = await api({ accion: 'admin_oe_firmas_guardar', llave: LLAVE, firmas: F }); if (!r.ok) { banner(r.mensaje || 'No se pudo guardar', 'mal'); return; } OEFM.firmas = r.firmas; CDB.set('admin_oe_formatos', { llave: LLAVE, t: Date.now(), r: OEFM }); FMEDITA = false; rep(); banner('✔ Firmantes guardados', 'ok'); } catch (e) { banner('Sin señal: no se guardaron los firmantes', 'mal'); }
+        } }, 'Guardar'),
+        h('button', { class: 'sec', style: 'width:auto;min-height:36px;padding:0 14px', onclick: () => { FMEDITA = false; rep(); } }, 'Cancelar'))));
+  }
+  c.appendChild(h('div', { class: 'small', style: 'margin:0 0 8px' }, 'En curso: ' + fmRango(lun, fmSuma(lun, 6)) + ' · se cierra el domingo'));
+  const L = (OEFM.formatos || []).map(f => Object.assign({}, f, { ini: fmIso(f.ini), fin: fmIso(f.fin) }));
+  const orig = OEFM.formatos || []; L.forEach((f, k) => { f._o = orig[k]; });
   if (!L.length) { c.appendChild(h('div', { class: 'trok' }, 'Aún no hay semanas cerradas.')); return; }
   const S = {}; L.forEach(f => { (S[f.ini] = S[f.ini] || []).push(f); });
   Object.keys(S).sort().reverse().forEach(ini => {
-    const G = S[ini].sort((a, b) => a.cuadrilla.localeCompare(b.cuadrilla, 'es', { numeric: true })), f0 = G[0];
-    c.appendChild(h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 6px' },
-      h('b', { style: 'font-size:16px' }, 'Semana ' + f0.semana + ' · ' + fmtF(f0.ini) + ' al ' + fmtF(f0.fin)),
-      G.length > 1 ? h('button', { class: 'sec', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => xlsxFormatos(G.map(g => g.codigo), 'AC-' + f0.anio + '-S' + String(f0.semana).padStart(2, '0')) }, '⬇ Excel de la semana (una hoja por cuadrilla)') : null));
-    G.forEach(g => c.appendChild(h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:#fff' },
-      h('div', { style: 'flex:1;min-width:220px' }, h('div', {}, h('b', {}, 'Cuadrilla ' + (g.cuadrilla || 'sin nombre')), ' · ', h('b', { style: 'color:#1b5e20;white-space:nowrap' }, g.codigo), ' · ' + g.n + (g.n === 1 ? ' actividad' : ' actividades')),
-        h('div', { class: 'small' }, (g.miembros || []).map(m => m.nombre).join(' · ') || 'Sin integrantes registrados')),
-      h('button', { style: 'width:auto;min-height:36px;padding:0 14px;white-space:nowrap', onclick: () => xlsxFormatos([g.codigo], g.codigo) }, '⬇ Excel'))));
+    const G = S[ini].sort((a, b) => a.cuadrilla.localeCompare(b.cuadrilla, 'es', { numeric: true })), f0 = G[0], nF = G.filter(g => g.firmado).length;
+    const det = h('details', { style: 'border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff' });
+    if (FMABIERTAS[ini]) det.open = true;
+    det.addEventListener('toggle', () => { if (det.open) FMABIERTAS[ini] = 1; else delete FMABIERTAS[ini]; });
+    det.appendChild(h('summary', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;cursor:pointer;list-style:none' },
+      h('b', { style: 'font-size:15px;flex:1;min-width:200px' }, 'Semana ' + f0.semana + ' · ' + fmRango(f0.ini, f0.fin)),
+      h('span', { style: 'font-size:13px;font-weight:700;color:' + (nF === G.length ? '#1b5e20' : '#8a5a00') }, (nF === G.length ? '✔ ' : '') + nF + '/' + G.length + ' firmados')));
+    const cuerpo = h('div', { style: 'padding:0 12px 10px' });
+    if (G.length > 1) cuerpo.appendChild(h('div', { style: 'margin:0 0 8px' }, h('button', { class: 'sec', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => xlsxFormatos(G.map(g => g.codigo), 'AC-' + f0.anio + '-S' + String(f0.semana).padStart(2, '0')) }, '⬇ Excel de la semana')));
+    G.forEach(g => {
+      const fm = g.firmado;
+      cuerpo.appendChild(h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)' },
+        h('div', { style: 'flex:1;min-width:170px' }, h('b', {}, 'Cuadrilla ' + (g.cuadrilla || '—')), h('span', { class: 'small' }, ' · ' + g.n + (g.n === 1 ? ' actividad' : ' actividades')), h('div', { class: 'small', style: 'color:#1b5e20' }, g.codigo)),
+        h('button', { class: 'sec', style: 'width:auto;min-height:36px;padding:0 12px;white-space:nowrap', onclick: () => xlsxFormatos([g.codigo], g._o ? g._o.codigo : g.codigo) }, '⬇ Excel'),
+        fm ? h('button', { class: 'sec', style: 'width:auto;min-height:36px;padding:0 12px;white-space:nowrap;color:#1b5e20', onclick: () => fmFirmadoVer(g) }, '✔ Firmado ' + fmDiaHora(fm.ts) + ' · Ver') : null,
+        h('button', { style: 'width:auto;min-height:36px;padding:0 12px;white-space:nowrap', onclick: ev => fmFirmadoSubir(g, ev) }, fm ? '📤 Subir otra' : '📤 Subir firmado')));
+    });
+    det.appendChild(cuerpo); c.appendChild(det);
   });
 }
-function fmComprimir(src) { // foto → JPEG liviano para el Excel (máx. 900 px)
-  return new Promise((res, rej) => { const i = new Image(); i.onload = () => { const e = Math.min(1, 900 / Math.max(i.naturalWidth, i.naturalHeight)), w = Math.round(i.naturalWidth * e), hh = Math.round(i.naturalHeight * e), cv = document.createElement('canvas'); cv.width = w; cv.height = hh; cv.getContext('2d').drawImage(i, 0, 0, w, hh); res({ data: cv.toDataURL('image/jpeg', 0.62), w: w, h: hh }); }; i.onerror = () => rej(new Error('foto')); i.src = src; });
+function fmComprimir(src, max, q) { // foto → JPEG liviano (por defecto máx. 900 px para el Excel)
+  max = typeof max === 'number' ? max : 900; q = typeof q === 'number' ? q : 0.62;
+  return new Promise((res, rej) => { const i = new Image(); i.onload = () => { const e = Math.min(1, max / Math.max(i.naturalWidth, i.naturalHeight)), w = Math.round(i.naturalWidth * e), hh = Math.round(i.naturalHeight * e), cv = document.createElement('canvas'); cv.width = w; cv.height = hh; cv.getContext('2d').drawImage(i, 0, 0, w, hh); res({ data: cv.toDataURL('image/jpeg', q), w: w, h: hh }); }; i.onerror = () => rej(new Error('foto')); i.src = src; });
 }
 async function xlsxFormatos(codigos, nombre) {
   banner('Preparando el formato…');
@@ -2656,9 +2714,9 @@ async function xlsxFormatos(codigos, nombre) {
   try {
     const det = [];
     for (const cod of codigos) { const r = await api({ accion: 'admin_oe_formato', llave: LLAVE, codigo: cod }); if (!r.ok) { banner(r.mensaje || 'No se pudo traer el formato', 'mal'); return; } det.push(r); }
-    const T = []; det.forEach(d => d.registros.forEach(r => { if (r.nfotos > 0) T.push(r); }));
+    const T = []; det.forEach(d => d.registros.filter(r => r.nfotos > 0).slice(0, 15).forEach(r => T.push(r))); // una foto por reporte, máximo 15 por formato
     const FO = {}; let hechas = 0, sig = 0;
-    const una = async r => { for (let k = 0; k < 3; k++) { try { const x = await api({ accion: 'admin_oe_foto', llave: LLAVE, id: r.id }, 60000); if (x.ok) { FO[r.id] = await Promise.all((x.datas || []).slice(0, 1).map(fmComprimir)); return; } } catch (e) {} } throw new Error('No se pudieron traer las fotos del registro ' + r.id); };
+    const una = async r => { for (let k = 0; k < 3; k++) { try { const x = await api({ accion: 'admin_oe_foto', llave: LLAVE, id: r.id }, 60000); if (x.ok) { FO[r.id] = await Promise.all((x.datas || []).slice(0, 1).map(x => fmComprimir(x))); return; } } catch (e) {} } throw new Error('No se pudieron traer las fotos del registro ' + r.id); };
     const obrero = async () => { while (sig < T.length) { const r = T[sig++]; await una(r); hechas++; banner('Preparando las fotos… ' + hechas + ' de ' + T.length); } };
     if (T.length) { banner('Preparando las fotos… 0 de ' + T.length); await Promise.all([obrero(), obrero(), obrero()]); }
     banner('Armando el Excel…'); await logoPl();

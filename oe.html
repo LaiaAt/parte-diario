@@ -436,7 +436,7 @@ function vPaso() {
       (n ? '<div class="peq mut" style="margin-top:8px">' + n + ' de ' + OE_MAXF + ' fotos · se guardan comprimidas</div><div class="fts">' + f.fotos.map((d, i) => '<div class="ft"><img src="' + d + '" alt="Foto ' + (i + 1) + '"><button type="button" data-a="fotoQuitar" data-v="' + i + '" aria-label="Quitar foto">✕</button></div>').join('') + '</div>'
         : (f.tieneFoto ? '<div class="sel" style="margin-top:10px">✔ Ya tiene ' + (f.tieneFoto > 1 ? f.tieneFoto + ' fotos guardadas' : 'foto guardada') + '<small>Las fotos nuevas reemplazan a las guardadas.</small></div>' : '<div class="peq mut" style="margin-top:8px;text-align:center">Hasta ' + OE_MAXF + ' fotos. Se guardan comprimidas.</div>')) +
       '<label class="f">¿Quién construyó esta actividad?</label>' + grandes([OWN(), 'PROVEEDOR', 'CONTRATISTA'], f.comp || OWN(), 'comp') + ((f.comp || OWN()) !== OWN() ? '<input type="text" data-f="compDet" value="' + esc(f.compDet || '') + '" maxlength="60" autocomplete="off" autocapitalize="characters" placeholder="Nombre del ' + esc(String(f.comp).toLowerCase()) + '. Ej: Pavimentos del Norte">' : '') +
-      '<label class="f">¿Qué obra estás reportando?</label><input type="text" data-f="obs" value="' + esc(f.obs || '') + '" maxlength="300" autocomplete="off" autocapitalize="sentences" placeholder="Ej: Tramo K3+200 a K3+260 · Caja ETB 15 · Sumidero S-12">' +
+      '<label class="f">¿De qué obra es esta actividad?</label><input type="text" data-f="obs" value="' + esc(f.obs || '') + '" maxlength="300" autocomplete="off" autocapitalize="sentences" placeholder="Ej: Cuarto carril · Anillos · Reproceso · Reposición">' +
       '<div id="gps" class="gpsl">' + gpsHtml() + '</div>';
   }
   return h;
@@ -504,7 +504,7 @@ function validarPaso() {
   if (k === 'med') { const K = calc(); if (isNaN(K.c) || K.c <= 0) return 'Escribe las medidas (mayores que cero).'; if (K.d < 0 || K.d > K.c) return 'El descuento no puede ser mayor que la cantidad.'; if (!(K.fa > 0)) return 'El factor debe ser mayor que cero.'; }
   if (k === 'foto' && !f.fotos.length && !f.tieneFoto) return 'Falta al menos una foto de la actividad.';
   if (k === 'foto' && f.comp && f.comp !== OWN() && !String(f.compDet || '').trim()) return 'Escribe el nombre del ' + f.comp.toLowerCase() + '.';
-  if (k === 'foto' && String(f.obs || '').trim().length < 4) return 'Escribe qué obra estás reportando. Ej: Tramo K3+200 a K3+260.';
+  if (k === 'foto' && String(f.obs || '').trim().length < 4) return 'Escribe de qué obra es. Ej: Cuarto carril, Anillos, Reproceso, Reposición.';
   return '';
 }
 function editar(id) {
