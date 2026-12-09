@@ -2425,7 +2425,12 @@ async function xlsxOe() {
   // Diccionario de centros de costo (hoja 3): de él salen la actividad, la unidad y el paquete de cada registro. El hito, el tipo de red y la UF los elige quien revisa y se comprueba que el centro exista ahí.
   const AR = await oeArbol(), CAT = await catOe(), NLIB = 300, num0 = (x, y) => x.localeCompare(y, 'es', { numeric: true });
   const cat0 = Object.keys(CAT).filter(k => CAT[k][5] === 'Catálogo').sort(num0), cre0 = Object.keys(CAT).filter(k => CAT[k][5] !== 'Catálogo').sort((x, y) => String(CAT[x][6]).localeCompare(String(CAT[y][6])) || num0(x, y));
-  const cods = cat0.concat(cre0), f3a = cods.length + 2, f3z = cods.length + 1 + NLIB, rg3 = c => "'3. Centros de costo'!$" + c + '$2:$' + c + '$' + f3z; // f3a = primera fila libre (los centros nuevos del mismo Excel se escriben ahí)
+  const cods = cat0.concat(cre0);
+  // Hoja 3: UNA FILA POR CENTRO DE COSTO Y POR HITO (un mismo código puede estar en varios hitos). Las filas de un código van seguidas: así la lista de hitos de la hoja 2 sale del centro elegido.
+  const hitoDe = hc => oeHitoTxt(hc) || ((OE && OE.hitos) || {})[hc] || hc, filas3 = [], primera = {};
+  cods.forEach(k => { const x = CAT[k], hs = x[7].length ? x[7] : ['']; primera[k] = filas3.length + 1;
+    hs.forEach(hc => { let pq = ''; Object.keys(x[9]).forEach(g => { const hg = g === 'MANT' ? 'MANT' : g.indexOf('R|') === 0 ? x[7][0] : g.split('|')[0]; if (!pq && hg === hc && x[9][g]) pq = x[9][g]; }); filas3.push([k, x[0], x[1], x[2], hc ? hitoDe(hc) : '', pq, ccInact(k) ? 'INACTIVO' : 'ACTIVO', x[5], x[6] ? oeTsF(x[6]) : 'Catálogo inicial']); }); });
+  const nF3 = filas3.length, f3a = nF3 + 2, f3z = nF3 + 1 + NLIB, rg3 = c => "'3. Centros de costo'!$" + c + '$2:$' + c + '$' + f3z; // f3a = primera fila libre (los centros nuevos del mismo Excel se escriben ahí)
   // Listas para elegir (hoja oculta)
   const HIk = Object.keys(OE.hitos || {}), HI = HIk.map(k => OE.hitos[k]), wl = wb.addWorksheet('Listas', { state: 'veryHidden' });
   HIk.forEach((k, i) => { wl.getCell(i + 1, 1).value = HI[i]; wl.getCell(i + 1, 2).value = String(k); });
@@ -2434,12 +2439,13 @@ async function xlsxOe() {
   const REDS = ['CAPEX'].concat(AR.redes); REDS.forEach((t, i) => { wl.getCell(i + 1, 8).value = t; });
   // X:Y = (grupo, centro de costo activo) para ofrecer en la lista solo los del hito y la UF del registro · AA:AB = (grupo|centro, paquete) de todos, para que el paquete salga del centro de costo. Grupo = «hito|UF», «R|red» o «MANT»
   const GR = {}; let nP = 0; cods.forEach(k => { const x = CAT[k]; Object.keys(x[9]).forEach(g => { if (x[9][g]) { nP++; wl.getCell(nP, 27).value = g + '|' + k; wl.getCell(nP, 28).value = x[9][g]; } if (!ccInact(k)) (GR[g] = GR[g] || []).push(k); }); });
+  cods.forEach((k, i) => { wl.getCell(i + 1, 32).value = k; }); // AF = códigos sin repetir (para elegir el centro antes que el hito)
   let nG = 0; Object.keys(GR).sort().forEach(g => GR[g].forEach(k => { nG++; wl.getCell(nG, 24).value = g; wl.getCell(nG, 25).value = k; }));
   const dn = (n, ref) => wb.definedNames.add(ref, n);
   dn('lsH', 'Listas!$A$1:$A$' + HI.length); dn('lsHC', 'Listas!$B$1:$B$' + HI.length); dn('lsUF7', 'Listas!$D$2:$D$8'); dn('lsUF8', 'Listas!$D$1:$D$8');
   dn('lsRed', 'Listas!$H$1:$H$' + REDS.length);
   dn('lsGK', 'Listas!$X$1:$X$' + Math.max(nG, 1)); dn('lsGV', 'Listas!$Y$1:$Y$' + Math.max(nG, 1)); dn('lsPK', 'Listas!$AA$1:$AA$' + Math.max(nP, 1)); dn('lsPV', 'Listas!$AB$1:$AB$' + Math.max(nP, 1));
-  dn('ccCod', rg3('A')); dn('ccAct', rg3('B')); dn('ccUnd', rg3('C')); dn('ccUF', rg3('D')); dn('ccHitos', rg3('E')); dn('ccPaq', rg3('F')); dn('ccEst', rg3('G'));
+  dn('lsCcU', 'Listas!$AF$1:$AF$' + Math.max(cods.length, 1)); dn('ccCod', rg3('A')); dn('ccAct', rg3('B')); dn('ccUnd', rg3('C')); dn('ccUF', rg3('D')); dn('ccHitos', rg3('E')); dn('ccPaq', rg3('F')); dn('ccEst', rg3('G'));
   const hcDe = t => { const i = HI.indexOf(t); return i >= 0 ? String(HIk[i]) : ''; };
   // 2. Registros
   const ws = wb.addWorksheet('2. Registros OE', { views: [{ state: 'frozen', xSplit: 1, ySplit: 1 }], properties: { outlineLevelCol: 1, outlineProperties: { summaryRight: true } } });
@@ -2458,13 +2464,13 @@ async function xlsxOe() {
   const R = L.slice().sort((a, b) => (oeSinCc(b) - oeSinCc(a)) || (a.fecha + a.creado).localeCompare(b.fecha + b.creado));
   R.forEach((r, k) => {
     const n = k + 2, p = String(r.fecha).split('-'), dims = [r.largo, r.ancho, r.alto].some(v => v !== '' && v !== null && v !== undefined), an = r.rev === 'RECHAZADO', f = c => '$' + c + n;
-    const hito = oeHitoTxt(r.hito) || '', hc = hcDe(hito), cc = ccKey(r.cc), x = cc && cc !== 'NUEVA' ? CAT[cc] : null, fila = x ? cods.indexOf(cc) + 1 : 0, red = r.red || '';
+    const hito = oeHitoTxt(r.hito) || '', hc = hcDe(hito), cc = ccKey(r.cc), x = cc && cc !== 'NUEVA' ? CAT[cc] : null, fila = x ? (primera[cc] || 0) : 0, red = r.red || '';
     const redOk = (hc === '2.11' || hc === '2.12') && red && oeU(red) !== 'CAPEX' && AR.redes.some(y => oeU(y) === oeU(red)), gr = !hc ? '' : hc === 'MANT' ? 'MANT' : redOk ? 'R|' + red : hc + '|' + (r.uf || '');
-    const pqG = x && gr && x[9][gr] ? x[9][gr] : '', pq = !x ? oeSinProv(r.paquete) : pqG ? pqG : (fila > cods.length && x[4] ? x[4] : oeSinProv(r.paquete)); 
+    const pqG = x && gr && x[9][gr] ? x[9][gr] : '', pq = !x ? oeSinProv(r.paquete) : pqG ? pqG : (fila > nF3 && x[4] ? x[4] : oeSinProv(r.paquete)); 
     const ccTxt = 'TRIM(' + f(K.C) + ')';
     const V = { 'ID': r.id, 'Fecha de ejecución': p.length === 3 ? new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])) : r.fecha, 'Usuario': nomTop(r.topografo, r.llave), 'Estado': oeRev(r)[1], 'Hito': hito, 'Tipo de red': red, 'UF': r.uf || '', 'C. costos': r.cc || '',
-      'Verificación': { formula: 'IF(' + f(K.E) + '="Anulado","—",IF(' + f(K.Zh) + '="","Falta el hito",IF(IF(' + f(K.Zh) + '="MANT",' + f(K.U) + '<>"UF0",COUNTIF(lsUF7,' + f(K.U) + ')=0),"UF no corresponde al hito",IF(OR(' + ccTxt + '="",UPPER(' + ccTxt + ')="NUEVA"),"Falta centro de costo",IF(' + f(K.Zm) + '=0,"El centro de costo no está en la hoja 3",IF(ISERROR(SEARCH(", "&' + f(K.H) + '&",",", "&INDEX(ccHitos,' + f(K.Zm) + ')&",")),"El centro de costo no existe en este hito",IF(AND(LEN(INDEX(ccUF,' + f(K.Zm) + ')&"")>0,UPPER(' + f(K.U) + ')<>UPPER(INDEX(ccUF,' + f(K.Zm) + ')&"")),"UF no corresponde al centro de costo",IF(AND(INDEX(ccEst,' + f(K.Zm) + ')="INACTIVO",UPPER(' + ccTxt + ')<>UPPER(' + f(K.Zc) + ')),"Centro de costo INACTIVO: elige otro","✔"))))))))', result: an ? '—' : (oeVerifica(y => CAT[y] || null, AR, { hito: hc, red: red, uf: r.uf, cc: r.cc }) || '✔') },
-      'Paquete': { formula: 'IF(' + f(K.Zm) + '=0,' + f(K.Zp) + ',IFERROR(INDEX(lsPV,MATCH(' + f(K.Zg) + '&"|"&' + ccTxt + ',lsPK,0))&"",IF(AND(' + f(K.Zm) + '>' + cods.length + ',LEN(INDEX(ccPaq,' + f(K.Zm) + ')&"")>0),INDEX(ccPaq,' + f(K.Zm) + ')&"",' + f(K.Zp) + ')))', result: pq },
+      'Verificación': { formula: 'IF(' + f(K.E) + '="Anulado","—",IF(' + f(K.Zh) + '="","Falta el hito",IF(IF(' + f(K.Zh) + '="MANT",' + f(K.U) + '<>"UF0",COUNTIF(lsUF7,' + f(K.U) + ')=0),"UF no corresponde al hito",IF(OR(' + ccTxt + '="",UPPER(' + ccTxt + ')="NUEVA"),"Falta centro de costo",IF(' + f(K.Zm) + '=0,"El centro de costo no está en la hoja 3",IF(COUNTIFS(ccCod,' + ccTxt + ',ccHitos,' + f(K.H) + ')=0,"El centro de costo no existe en este hito",IF(AND(LEN(INDEX(ccUF,' + f(K.Zm) + ')&"")>0,UPPER(' + f(K.U) + ')<>UPPER(INDEX(ccUF,' + f(K.Zm) + ')&"")),"UF no corresponde al centro de costo",IF(AND(COUNTIFS(ccCod,' + ccTxt + ',ccEst,"INACTIVO")>0,UPPER(' + ccTxt + ')<>UPPER(' + f(K.Zc) + ')),"Centro de costo INACTIVO: elige otro","✔"))))))))', result: an ? '—' : (oeVerifica(y => CAT[y] || null, AR, { hito: hc, red: red, uf: r.uf, cc: r.cc }) || '✔') },
+      'Paquete': { formula: 'IF(' + f(K.Zm) + '=0,' + f(K.Zp) + ',IFERROR(INDEX(lsPV,MATCH(' + f(K.Zg) + '&"|"&' + ccTxt + ',lsPK,0))&"",IF(AND(' + f(K.Zm) + '>' + nF3 + ',LEN(INDEX(ccPaq,' + f(K.Zm) + ')&"")>0),INDEX(ccPaq,' + f(K.Zm) + ')&"",' + f(K.Zp) + ')))', result: pq },
       'Actividad': { formula: 'IF(' + f(K.Zm) + '=0,' + f(K.Za) + ',IF(LEN(INDEX(ccAct,' + f(K.Zm) + ')&"")>0,INDEX(ccAct,' + f(K.Zm) + ')&"",' + f(K.Za) + '))', result: x && x[0] ? x[0] : (r.actividad || '') },
       'Und': { formula: 'IF(' + f(K.Zm) + '=0,' + f(K.Zu) + ',IF(LEN(INDEX(ccUnd,' + f(K.Zm) + ')&"")>0,INDEX(ccUnd,' + f(K.Zm) + ')&"",' + f(K.Zu) + '))', result: x && x[1] ? x[1] : (r.und || '') },
       'Costado': r.costado || '', 'Abscisa inicial': r.abIni || '', 'Abscisa final': r.abFin || '',
@@ -2484,10 +2490,10 @@ async function xlsxOe() {
   });
   const last = R.length + 1, rango = t => col(t) + '2:' + col(t) + last, dv = (t, o) => { ws.dataValidations.add(rango(t), Object.assign({ showErrorMessage: true, errorStyle: 'stop' }, o)); };
   // Elegir: hito → (tipo de red en redes) → UF → centro de costo. La lista del centro trae solo los del hito y la UF; el paquete, la actividad y la unidad salen del centro.
-  dv('Hito', { type: 'list', allowBlank: false, formulae: ['lsH'], errorTitle: 'Hito', error: 'Elige un hito de la lista' });
+  dv('Hito', { type: 'list', allowBlank: false, errorStyle: 'warning', formulae: ['IF($' + K.Zm + '2=0,lsH,OFFSET(ccHitos,$' + K.Zm + '2-1,0,COUNTIF(ccCod,TRIM($' + K.C + '2)),1))'], showInputMessage: true, promptTitle: 'Hito', prompt: 'Si ya elegiste el centro de costo, la lista trae solo los hitos donde ese centro existe.', errorTitle: 'Hito', error: 'Ese hito no es de la lista de este centro de costo. La columna Verificación dirá si corresponde. ¿Continuar?' });
   dv('Tipo de red', { type: 'list', allowBlank: true, formulae: ['lsRed'], errorTitle: 'Tipo de red', error: 'Elige CAPEX o una red de la lista (solo aplica a Redes húmedas y Redes secas)' });
   dv('UF', { type: 'list', allowBlank: false, formulae: ['OFFSET(Listas!$D$1,IF($' + K.Zh + '2="MANT",0,1),0,IF($' + K.Zh + '2="MANT",1,7),1)'], errorTitle: 'UF', error: 'Elige la UF de la lista. Mantenimiento = UF0; los demás, UF1 a UF7' });
-  dv('C. costos', { type: 'list', allowBlank: true, errorStyle: 'warning', formulae: ['IF(COUNTIF(lsGK,$' + K.Zg + '2)=0,OFFSET(ccCod,0,0,MAX(1,COUNTA(ccCod)),1),OFFSET(Listas!$Y$1,MATCH($' + K.Zg + '2,lsGK,0)-1,0,COUNTIF(lsGK,$' + K.Zg + '2),1))'], showInputMessage: true, promptTitle: 'Centro de costo', prompt: 'Elige de la lista (son los del hito y la UF de este registro) o escribe otro código de la hoja «3. Centros de costo». La actividad, la unidad y el paquete se llenan solos.', errorTitle: 'Centro de costo', error: 'Ese código no está en la lista de este hito y UF. La columna Verificación dirá si corresponde. ¿Continuar?' });
+  dv('C. costos', { type: 'list', allowBlank: true, errorStyle: 'warning', formulae: ['IF(COUNTIF(lsGK,$' + K.Zg + '2)=0,OFFSET(lsCcU,0,0,ROWS(lsCcU),1),OFFSET(Listas!$Y$1,MATCH($' + K.Zg + '2,lsGK,0)-1,0,COUNTIF(lsGK,$' + K.Zg + '2),1))'], showInputMessage: true, promptTitle: 'Centro de costo', prompt: 'Elige de la lista (son los del hito y la UF de este registro) o escribe otro código de la hoja «3. Centros de costo». La actividad, la unidad y el paquete se llenan solos.', errorTitle: 'Centro de costo', error: 'Ese código no está en la lista de este hito y UF. La columna Verificación dirá si corresponde. ¿Continuar?' });
   dv('Costado', { type: 'list', allowBlank: false, formulae: ['Listas!$F$1:$F$3'], errorTitle: 'Costado', error: 'Elige ORIENTAL, OCCIDENTAL o NO APLICA' });
   // Medidas: número mayor o igual a 0. En subcuentas (hito 2.11/2.12 y red distinta de CAPEX): UN solo enteros; las demás unidades, hasta 2 decimales
   ['Largo', 'Ancho', 'Alto', 'Descuento'].forEach(t => dv(t, { type: 'decimal', operator: 'greaterThanOrEqual', allowBlank: true, formulae: [0], errorTitle: t, error: 'Escribe un número mayor o igual a 0' }));
@@ -2495,16 +2501,17 @@ async function xlsxOe() {
   dv('Fecha de ejecución', { type: 'date', operator: 'lessThanOrEqual', allowBlank: false, formulae: ['TODAY()'], errorTitle: 'Fecha', error: 'Escribe una fecha válida (dd/mm/aaaa). No puede ser futura' });
   // 3. Centros de costo = el diccionario (un renglón por código). Para uno nuevo se escribe al final de esta hoja y luego se elige en «2. Registros OE».
   const w3c = wb.addWorksheet('3. Centros de costo', { views: [{ state: 'frozen', ySplit: 1 }] }), amar = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF8E1' } };
-  w3c.columns = [['Código', 13], ['Actividad', 60], ['Und', 7], ['UF', 6], ['Hitos donde se usa', 40], ['Paquete', 40], ['Estado', 12], ['Origen', 34], ['Creado (fecha y hora)', 19]].map(x => ({ header: x[0], width: x[1] }));
+  w3c.columns = [['Código', 13], ['Actividad', 60], ['Und', 7], ['UF', 6], ['Hito', 40], ['Paquete', 40], ['Estado', 12], ['Origen', 34], ['Creado (fecha y hora)', 19]].map(x => ({ header: x[0], width: x[1] }));
   const h3c = w3c.getRow(1); h3c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; h3c.eachCell(ce => { ce.fill = verde; });
-  cods.forEach(k => { const x = CAT[k], rw = w3c.addRow([k, x[0], x[1], x[2], x[3], x[4], ccInact(k) ? 'INACTIVO' : 'ACTIVO', x[5], x[6] ? oeTsF(x[6]) : 'Catálogo inicial']); rw.eachCell({ includeEmpty: true }, ce => { ce.protection = { locked: true }; });
+  filas3.forEach(fl => { const rw = w3c.addRow(fl); rw.eachCell({ includeEmpty: true }, ce => { ce.protection = { locked: true }; });
     const ce = rw.getCell(7); ce.protection = { locked: false }; ce.fill = amar; ce.dataValidation = { type: 'list', allowBlank: false, formulae: ['"ACTIVO,INACTIVO"'], showErrorMessage: true, errorTitle: 'Estado', error: 'Elige ACTIVO o INACTIVO' }; });
-  for (let i = 0; i < NLIB; i++) { const rw = w3c.getRow(cods.length + 2 + i); [1, 2, 3, 4, 5, 6].forEach(c => { const ce = rw.getCell(c); ce.protection = { locked: false }; ce.fill = amar; }); }
-  w3c.dataValidations.add('E' + f3a + ':E' + f3z, { type: 'list', allowBlank: true, formulae: ['lsH'], showErrorMessage: true, errorTitle: 'Hito', error: 'Elige un hito de la lista' });
+  for (let i = 0; i < NLIB; i++) { const rw = w3c.getRow(nF3 + 2 + i); [1, 2, 3, 4, 5, 6].forEach(c => { const ce = rw.getCell(c); ce.protection = { locked: false }; ce.fill = amar; }); }
+  w3c.dataValidations.add('A' + f3a + ':A' + f3z, { type: 'custom', allowBlank: true, formulae: ['COUNTIF(ccCod,TRIM(A' + f3a + '))=1'], showErrorMessage: true, errorStyle: 'stop', errorTitle: 'Código repetido', error: 'Ese código ya existe en la lista. Cada código es único: escribe otro.', showInputMessage: true, promptTitle: 'Código nuevo', prompt: 'Debe ser único: no puede estar ya en la lista.' });
+  w3c.dataValidations.add('E' + f3a + ':E' + f3z, { type: 'list', allowBlank: true, formulae: ['lsH'], showErrorMessage: true, errorTitle: 'Hito', error: 'Elige un hito de la lista.', showInputMessage: true, promptTitle: 'Hito', prompt: 'Elige un hito de la lista (obligatorio, uno solo).' });
   w3c.dataValidations.add('D' + f3a + ':D' + f3z, { type: 'list', allowBlank: true, formulae: ['lsUF8'], showErrorMessage: true, errorTitle: 'UF', error: 'Elige UF0 a UF7' });
-  w3c.getRow(cods.length + 2).getCell(8).value = '◀ Escribe aquí los centros de costo nuevos (código, actividad, und, UF, hito y paquete), uno debajo de otro y sin dejar filas vacías. Luego se eligen en la hoja 2. Para dejar de ofrecer uno en la app de los topógrafos, cambia su Estado a INACTIVO.';
-  w3c.autoFilter = { from: { row: 1, column: 1 }, to: { row: cods.length + 1, column: 9 } };
-  w3c.addConditionalFormatting({ ref: 'G2:G' + (cods.length + 1), rules: [{ type: 'cellIs', operator: 'equal', priority: 1, formulae: ['"INACTIVO"'], style: { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFB3261E' } }, font: { bold: true, color: { argb: 'FFFFFFFF' } } } }] });
+  w3c.getRow(nF3 + 2).getCell(8).value = '◀ Escribe aquí los centros de costo nuevos (código, actividad, und, UF, hito y paquete), uno por fila y sin dejar filas vacías. Cada código es único: no se puede repetir, y lleva un solo hito. Luego se eligen en la hoja 2. Para dejar de ofrecer uno en la app de los topógrafos, cambia su Estado a INACTIVO.';
+  w3c.autoFilter = { from: { row: 1, column: 1 }, to: { row: nF3 + 1, column: 9 } };
+  w3c.addConditionalFormatting({ ref: 'G2:G' + (nF3 + 1), rules: [{ type: 'cellIs', operator: 'equal', priority: 1, formulae: ['"INACTIVO"'], style: { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFB3261E' } }, font: { bold: true, color: { argb: 'FFFFFFFF' } } } }] });
   await w3c.protect('', { selectLockedCells: true, selectUnlockedCells: true, formatColumns: true, autoFilter: true });
   const cc = col('C. costos'), vc = col('Verificación'), rojo = { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFFFC7CE' } }, fRojo = { bold: true, color: { argb: 'FF9C0006' } };
   const malEn = (t, msgs, p) => ws.addConditionalFormatting({ ref: rango(t), rules: [{ type: 'expression', priority: p, formulae: ['OR(' + msgs.map(m => '$' + vc + '2="' + m + '"').join(',') + ')'], style: { fill: rojo, font: fRojo } }] });
@@ -4016,20 +4023,27 @@ async function subirXlsOe(file) {
   const igual = (a, b) => (esN(a) && esN(b)) ? Math.abs(Number(nrm(a).replace(',', '.')) - Number(nrm(b).replace(',', '.'))) < 0.0005 : nrm(a).toUpperCase() === nrm(b).toUpperCase();
   const CAT = await catOe(), nuevos = [], verN = [], valido = {}; Object.keys(CAT).forEach(k => { valido[k] = 1; });
   const mods = [], ver = [], errores = errores0.slice();
-  hcc.forEach((f, i) => { const cod = nrm(f['Código']).toUpperCase().replace(/\s+/g, ''); if (!cod || valido[cod] || cod === 'NUEVA') return;
-    const act = nrm(f['Actividad']), und = nrm(f['Und']).toUpperCase(), hn = nrm(f['Hitos donde se usa'] || f['Hitos'] || f['Hito']), hc = hn ? hit[hn.toUpperCase()] : '';
+  // Cada código de la hoja 3 es único (centros de costo e ítems): ni dentro del Excel ni contra lo que ya existe. Un centro nuevo pide un solo hito, de los existentes. Los códigos del catálogo inicial que ya se comparten entre hitos salen en una fila por hito y se permiten solo hasta su cantidad de hitos.
+  const vistoEn = {}, vistoN = {};
+  hcc.forEach((f, i) => { const cod = nrm(f['Código']).toUpperCase().replace(/\s+/g, ''); if (!cod || cod === 'NUEVA') return;
+    const nCat = CAT[cod] ? Math.max(1, CAT[cod][7].length) : 0; vistoN[cod] = (vistoN[cod] || 0) + 1;
+    if (vistoN[cod] > Math.max(nCat, 1)) { errores.push('Centros de costo, fila ' + (i + 2) + ': el código ' + cod + ' ya está en la fila ' + (vistoEn[cod] + 2) + (CAT[cod] ? ' («' + String(CAT[cod][0]).slice(0, 60) + '»)' : '') + '. Los códigos no se pueden repetir (no se crea)'); return; }
+    if (vistoEn[cod] === undefined) vistoEn[cod] = i; if (valido[cod]) return;
+    const act = nrm(f['Actividad']), und = nrm(f['Und']).toUpperCase(), hn = nrm(f['Hitos'] || f['Hito'] || f['Hitos donde se usa']);
     if (!act || !und) { errores.push('Centros de costo, fila ' + (i + 2) + ': a ' + cod + ' le falta la actividad o la unidad (no se crea)'); return; }
-    if (hn && !hc) { errores.push('Centros de costo, fila ' + (i + 2) + ': hito «' + hn + '» no existe (no se crea ' + cod + ')'); return; }
-    valido[cod] = 1; nuevos.push({ cod: cod, act: act, und: und, uf: nrm(f['UF']).toUpperCase(), hito: hc || '', pq: nrm(f['Paquete']) }); verN.push('🆕 ' + cod + ' · ' + act + ' (' + und + ')' + (hc ? ' · ' + oeHitoTxt(hc) : '') + (nrm(f['UF']) ? ' · ' + nrm(f['UF']).toUpperCase() : '')); });
+    if (!hn) { errores.push('Centros de costo, fila ' + (i + 2) + ': a ' + cod + ' le falta el hito: elige uno de la lista (no se crea)'); return; }
+    const hcN = hit[hn.toUpperCase()], hs = hcN ? [hcN] : [];
+    if (!hs.length) { errores.push('Centros de costo, fila ' + (i + 2) + ': ' + (/[,;]/.test(hn) ? 'un código nuevo lleva un solo hito (no se crea ' + cod + ')' : 'hito «' + hn + '» no existe (no se crea ' + cod + ')')); return; }
+    valido[cod] = 1; nuevos.push({ cod: cod, act: act, und: und, uf: nrm(f['UF']).toUpperCase(), hito: hs[0], hitos: hs, pq: nrm(f['Paquete']) }); verN.push('🆕 ' + cod + ' · ' + act + ' (' + und + ') · ' + hs.map(oeHitoTxt).join(', ') + (nrm(f['UF']) ? ' · ' + nrm(f['UF']).toUpperCase() : '')); });
   // Estado de los centros de costo (ACTIVO / INACTIVO) escrito en la hoja «3. Centros de costo»
   const cambEst = { INACTIVO: [], ACTIVO: [] }, verE = [];
-  hcc.forEach(f => { const cod = nrm(f['Código']).toUpperCase().replace(/\s+/g, ''); if (!cod || !CAT[cod] || !('Estado' in f)) return;
+  hcc.forEach(f => { const cod = nrm(f['Código']).toUpperCase().replace(/\s+/g, ''); if (!cod || !CAT[cod] || !('Estado' in f) || cambEst.INACTIVO.indexOf(cod) >= 0 || cambEst.ACTIVO.indexOf(cod) >= 0) return; // un código con varias filas (una por hito): vale el primer cambio que se encuentre
     const e = nrm(f['Estado']).toUpperCase(); if (!e) return; const nv = /^INACT/.test(e) ? 'INACTIVO' : /^ACT/.test(e) ? 'ACTIVO' : ''; if (!nv) return;
     if (nv === (ccInact(cod) ? 'INACTIVO' : 'ACTIVO')) return; cambEst[nv].push(cod); verE.push((nv === 'INACTIVO' ? '⏸ ' : '▶ ') + cod + ' · ' + String(CAT[cod][0]).slice(0, 50) + ' → ' + nv); });
   // Cada fila se revisa completa antes de aplicarla: si algo no corresponde (hito/UF/paquete/centro de costo, abscisas, números, fecha), la fila NO se aplica y se explica por qué.
   // Pegar valores en Excel se salta las listas desplegables, por eso esta revisión se repite aquí.
   const AR = await oeArbol(), nSet = new Set(nuevos.map(x => x.cod)), hoyS = D.hoy || bogota(), CST = ['ORIENTAL', 'OCCIDENTAL', 'NO APLICA'], NUM = ['largo', 'ancho', 'alto', 'cantidad', 'descuento'], nuevoPor = {}; nuevos.forEach(x => { nuevoPor[x.cod] = x; });
-  const infoCc = cc => CAT[cc] || (nuevoPor[cc] ? [nuevoPor[cc].act, nuevoPor[cc].und, nuevoPor[cc].uf, oeHitoTxt(nuevoPor[cc].hito), nuevoPor[cc].pq, '', '', nuevoPor[cc].hito ? [nuevoPor[cc].hito] : [], '', {}] : null); // ficha del centro (catOe) o la del que se crea en esta misma subida
+  const infoCc = cc => CAT[cc] || (nuevoPor[cc] ? [nuevoPor[cc].act, nuevoPor[cc].und, nuevoPor[cc].uf, nuevoPor[cc].hitos.map(oeHitoTxt).join(', '), nuevoPor[cc].pq, '', '', nuevoPor[cc].hitos, '', {}] : null); // ficha del centro (catOe) o la del que se crea en esta misma subida
   const inactEf = c => cambEst.INACTIVO.indexOf(c) >= 0 ? true : cambEst.ACTIVO.indexOf(c) >= 0 ? false : ccInact(c), rangoUf = uf => UF_ABS[uf] ? abK(UF_ABS[uf][0]) + ' a ' + abK(UF_ABS[uf][1]) : '';
   filas.forEach((f, i) => {
     const id = nrm(f['ID']).toUpperCase(); if (!id) return;
@@ -4074,7 +4088,7 @@ async function subirXlsOe(file) {
       h('div', { style: 'display:flex;gap:8px;justify-content:flex-end' }, h('button', { class: 'sec', onclick: () => ov.remove() }, 'Cancelar'), h('button', { style: 'background:#0a7a32;color:#fff;border:0', onclick: async () => { ov.remove();
         const res = { cc: 0, ccErr: [], ap: 0, err: [], falla: '' }, lote = oeLoteNuevo();
         if (nuevos.length) { banner('Creando centros de costo…');
-          const x = await apiReint({ accion: 'admin_oe_ccnuevo', llave: LLAVE, lista: nuevos, lote: lote });
+          const x = await apiReint({ accion: 'admin_oe_ccnuevo', llave: LLAVE, lista: nuevos.map(x => ({ cod: x.cod, act: x.act, und: x.und, uf: x.uf, hito: x.hito, pq: x.pq })), lote: lote });
           if (!x || !x.ok) { banner((x && x.mensaje) || 'Sin señal: no se guardó', 'mal'); alertaOe('No se aplicó nada', [(x && x.mensaje) || 'Sin señal con el servidor.', 'Vuelve a subir el mismo Excel.']); return; }
           OE.ccs = x.ccs; CDB.del('admin_oe'); res.cc = x.creados || 0; res.ccErr = x.errores || []; }
         for (const est of ['INACTIVO', 'ACTIVO']) { if (!cambEst[est].length) continue; banner('Cambiando estado de centros de costo…');
