@@ -137,7 +137,11 @@ function conNuevos(L, h, uf) {
   const resto = X.filter(x => !usados.has(x[0]) && !L.some(p => String(p[0]).toUpperCase() === String(x[5]).toUpperCase())).map(x => [x[0], x[1], x[2]]);
   return resto.length ? R.concat([['Nuevos centros de costo', resto]]) : R;
 }
-function pqs(f, h) {
+// Centros de costo inactivos (los marca la oficina en el Dashboard): ya no se ofrecen. Se guardan en el celular para que también valga sin señal.
+S.inact = (lsGet('oe_inact') || []).reduce((o, c) => { o[String(c).toUpperCase()] = 1; return o; }, {});
+const sinInact = L => { if (!Object.keys(S.inact).length) return L; return L.map(p => [p[0], p[1].filter(a => !S.inact[String(a[0]).toUpperCase()])]).filter(p => p[1].length); };
+function pqs(f, h) { return sinInact(pqs0(f, h)); }
+function pqs0(f, h) {
   f = f || S.f; h = h || S.hito; if (!S.cat) return [];
   if (esMant(h)) return conNuevos((S.cat.sub && S.cat.sub.UF0) || [], h, 'UF0');
   if (esRed(h) && f.red && f.red !== 'CAPEX') return (S.cat.sub && S.cat.sub[f.red]) || [];
@@ -164,7 +168,7 @@ async function pedirDia() {
   try {
     const r = await llamar({ accion: 'oe_lista', llave: S.ses.llave, fecha: S.fecha });
     S.offline = false;
-    if (r && r.ok) { S.srv = r.registros; S.mis[S.fecha] = r.registros; lsSet(LSC, { llave: S.ses.llave, f: S.fecha, r: r.registros }); if (Array.isArray(r.ccs)) { S.idx = null; S.ccx = r.ccs; lsSet('oe_ccx', r.ccs); } }
+    if (r && r.ok) { S.srv = r.registros; S.mis[S.fecha] = r.registros; lsSet(LSC, { llave: S.ses.llave, f: S.fecha, r: r.registros }); if (Array.isArray(r.ccs)) { S.idx = null; S.ccx = r.ccs; lsSet('oe_ccx', r.ccs); } if (Array.isArray(r.inact)) { S.idx = null; S.inact = r.inact.reduce((o, c) => { o[String(c).toUpperCase()] = 1; return o; }, {}); lsSet('oe_inact', r.inact); } }
     else if (r && /Llave/.test(r.mensaje || '')) { salir(); S.loginErr = 'Tu llave ya no es válida.'; render(); return; }
   } catch (e) { S.offline = true; }
   S.cargando = false; render();
