@@ -2295,12 +2295,12 @@ function navegacion() {
 /* ---------- OE: obra ejecutada (topógrafos). Todo depende de las fechas del Dashboard ---------- */
 const OE_TABS = [['res', '📊 Resumen'], ['reg', '📋 Registros']]; // Mapa de registros oculto por ahora: ['mapa', '🗺️ Mapa']
 const oeEd = () => !!(D && (D.edita ? D.edita.OE : (D.oeed || D.superadm))); // edita O. Ejecutada
-const oeTabsSuper = () => { OE_TABS.length = 0; OE_TABS.push(['res', '📊 Resumen']); if (oeEd()) OE_TABS.push(['reg', '📋 Registros']); OE_TABS.push(['avance', '🏗️ Avance']); OE_TABS.push(['cuad', '👷 Cuadrillas']); if (fmAcceso()) OE_TABS.push(['form', '📑 Formatos']); if (D && !OE_TABS.some(x => x[0] === OETAB)) OETAB = 'res'; }; // Registros: super y administradores con módulo OE // Avance (levantamientos TXT): solo super administrador mientras se prueba
+const oeTabsSuper = () => { OE_TABS.length = 0; OE_TABS.push(['res', '📊 Resumen']); if (oeEd()) OE_TABS.push(['reg', '📋 Registros']); OE_TABS.push(['avance', '🏗️ Avance']); if (fmAcceso()) OE_TABS.push(['form', '📑 Formatos']); if (D && !OE_TABS.some(x => x[0] === OETAB)) OETAB = 'res'; }; // Registros: super y administradores con módulo OE // Avance (levantamientos TXT): solo super administrador mientras se prueba
 const OE_REV = { '': ['🟡', 'Por revisar', '#9a6b00'], APROBADO: ['🟢', 'Aprobado', '#0a7a32'], CORREGIDO: ['🔵', 'Corregido', '#1565c0'], RECHAZADO: ['🔴', 'Anulado', '#b3261e'] };
 const oeRev = r => OE_REV[r.rev || ''] || OE_REV[''];
 const oeCuenta = r => r.rev !== 'RECHAZADO'; // los anulados (RECHAZADO en la hoja) no suman en cálculos ni controles
 const oeSinCc = r => !String(r.cc || '').trim() || String(r.cc).toUpperCase() === 'NUEVA';
-let OE = null, OETAB = selGet('oe', 'res', v => ['res', 'reg', 'avance', 'cuad', 'form'].includes(v)), OEF = { top: selGet('oetop', '', () => true), hito: '', red: '', rev: '', q: '' }, OEN = 60;
+let OE = null, OETAB = selGet('oe', 'res', v => ['res', 'reg', 'avance', 'form'].includes(v)), OEF = { top: selGet('oetop', '', () => true), hito: '', red: '', rev: '', q: '' }, OEN = 60;
 // Filtro de topógrafo de O. Ejecutada: va junto a las fechas (arriba) y aplica a Resumen y Registros
 function selTopOe() { // filtro de topógrafo: va encima de la tabla (Resumen y Registros)
   const M = {};
@@ -2354,7 +2354,7 @@ function oeTablas(L) {
   };
 }
 // Columnas del Excel de O. Ejecutada: [título, campo, ancho]. Campo null = bloqueado (ID, topógrafo, GPS); Total es fórmula.
-const OE_XL = [['ID', null, 17], ['Fecha de ejecución', 'fecha', 12], ['Fecha de registro', null, 17], ['Usuario', null, 20], ['Cuadrilla', null, 16], ['Hito', 'hito', 17], ['Tipo de red', 'red', 14], ['UF', 'uf', 6], ['Costado', 'costado', 12], ['Abscisa inicial', 'abIni', 13], ['Abscisa final', 'abFin', 13], ['Paquete', 'paquete', 34], ['C. costos', 'cc', 12], ['Estado C. costo', null, 15], ['Actividad', 'actividad', 46], ['Und', 'und', 6], ['Ejecutó', null, 13], ['Contratista / proveedor', null, 22], ['Largo', 'largo', 8], ['Ancho', 'ancho', 8], ['Alto', 'alto', 8], ['Cantidad', 'cantidad', 10], ['Descuento', 'descuento', 10], ['Factor', null, 8], ['Total', null, 10], ['Latitud', null, 11], ['Longitud', null, 12], ['Precisión GPS (m)', null, 18], ['Fotos', null, 7], ['Observaciones', 'obs', 30], ['Formato semanal', null, 19], ['Estado', null, 12], ['Revisión', null, 13], ['Revisado por', null, 20], ['Fecha de revisión', null, 17], ['Motivo de la revisión', null, 30], ['C. costo reasignado', null, 13], ['Reasignado por · cuándo', null, 26], ['Última modificación', null, 17]];
+const OE_XL = [['ID', null, 17], ['Fecha de ejecución', 'fecha', 12], ['Fecha de registro', null, 17], ['Usuario', null, 20], ['Cuadrilla', null, 16], ['Hito', 'hito', 17], ['Tipo de red', 'red', 14], ['UF', 'uf', 6], ['Costado', 'costado', 12], ['Abscisa inicial', 'abIni', 13], ['Abscisa final', 'abFin', 13], ['Paquete', 'paquete', 34], ['C. costos', 'cc', 12], ['Estado C. costo', null, 15], ['Verificación', null, 30], ['Actividad', 'actividad', 46], ['Und', 'und', 6], ['Ejecutó', null, 13], ['Contratista / proveedor', null, 22], ['Largo', 'largo', 8], ['Ancho', 'ancho', 8], ['Alto', 'alto', 8], ['Cantidad', 'cantidad', 10], ['Descuento', 'descuento', 10], ['Factor', null, 8], ['Total', null, 10], ['Latitud', null, 11], ['Longitud', null, 12], ['Precisión GPS (m)', null, 18], ['Fotos', null, 7], ['Observaciones', 'obs', 30], ['Formato semanal', null, 19], ['Estado', null, 12], ['Revisión', null, 13], ['Revisado por', null, 20], ['Fecha de revisión', null, 17], ['Motivo de la revisión', null, 30], ['C. costo reasignado', null, 13], ['Reasignado por · cuándo', null, 26], ['Última modificación', null, 17], ['· Cód. hito', null, 9], ['· Grupo', null, 12], ['· Clave paquete', null, 20], ['· Actividad del reporte', null, 20], ['· Und del reporte', null, 8], ['· C. costo del reporte', null, 12]]; // las 6 últimas son auxiliares de las listas dependientes (van ocultas)
 // Dos fechas por registro: «fecha» = día en que se ejecutó la obra (la elige el topógrafo); «creado» = fecha y hora reales en que se guardó (la pone el servidor y nunca se edita)
 const oeTsF = t => { t = String(t || ''); return /^\d{4}-\d{2}-\d{2}/.test(t) ? t.slice(8, 10) + '/' + t.slice(5, 7) + '/' + t.slice(0, 4) + (t.length > 10 ? ' ' + t.slice(11, 16) : '') : ''; };
 const oeRegTxt = r => oeTsF(r.creado) || '—';
@@ -2375,35 +2375,69 @@ async function xlsxOe() {
   w1.columns = [{ width: 44 }, { width: 44 }]; D1.aoa.forEach(r => w1.addRow(r));
   w1.getCell('A1').font = { bold: true, size: 14, color: { argb: 'FF1B5E20' } };
   w1.eachRow(r => { const t = String(r.getCell(1).value || ''); if (/^(RANGO|KPI)/.test(t)) r.font = { bold: true }; });
+  // Árbol de centros de costo (el mismo de la app): alimenta las listas dependientes Hito → UF → Paquete → Centro de costo
+  const AR = await oeArbol(), CAT = await catOe(), NLIB = 300, num0 = (x, y) => x.localeCompare(y, 'es', { numeric: true });
+  const cat0 = Object.keys(CAT).filter(k => CAT[k][5] === 'Catálogo').sort(num0), cre0 = Object.keys(CAT).filter(k => CAT[k][5] !== 'Catálogo').sort((x, y) => String(CAT[x][6]).localeCompare(String(CAT[y][6])) || num0(x, y));
+  const cods = cat0.concat(cre0), f3a = cat0.length + 2, f3z = cods.length + 1 + NLIB, rg3 = c => "'3. Centros de costo'!$" + c + '$2:$' + c + '$' + f3z; // f3a = primera fila de los centros creados (los nuevos del mismo Excel se escriben debajo)
   // Listas para elegir (hoja oculta)
-  const HI = Object.keys(OE.hitos || {}).map(k => OE.hitos[k]), wl = wb.addWorksheet('Listas', { state: 'veryHidden' });
-  HI.forEach((t, i) => { wl.getCell(i + 1, 1).value = t; }); ['UF0', 'UF1', 'UF2', 'UF3', 'UF4', 'UF5', 'UF6', 'UF7'].forEach((t, i) => { wl.getCell(i + 1, 2).value = t; }); ['ORIENTAL', 'OCCIDENTAL', 'NO APLICA'].forEach((t, i) => { wl.getCell(i + 1, 3).value = t; });
+  const HIk = Object.keys(OE.hitos || {}), HI = HIk.map(k => OE.hitos[k]), wl = wb.addWorksheet('Listas', { state: 'veryHidden' }), REDS = ['CAPEX'].concat(AR.redes);
+  HIk.forEach((k, i) => { wl.getCell(i + 1, 1).value = HI[i]; wl.getCell(i + 1, 2).value = String(k); });
+  ['UF0', 'UF1', 'UF2', 'UF3', 'UF4', 'UF5', 'UF6', 'UF7'].forEach((t, i) => { wl.getCell(i + 1, 4).value = t; }); ['ORIENTAL', 'OCCIDENTAL', 'NO APLICA'].forEach((t, i) => { wl.getCell(i + 1, 6).value = t; }); REDS.forEach((t, i) => { wl.getCell(i + 1, 8).value = t; });
+  let nP = 0, nC = 0, nA = 0; // J:K = (grupo, paquete) · M:N = (grupo|paquete, centro) solo activos, para elegir · P:Q = igual con todos, para verificar
+  AR.G.forEach(o => o.pqs.forEach(p => { nP++; wl.getCell(nP, 10).value = o.g; wl.getCell(nP, 11).value = p.pq; const k2 = o.g + '|' + p.pq;
+    p.ccs.forEach(c => { nA++; wl.getCell(nA, 16).value = k2; wl.getCell(nA, 17).value = c.cod; if (!ccInact(c.cod)) { nC++; wl.getCell(nC, 13).value = k2; wl.getCell(nC, 14).value = c.cod; } }); }));
+  const dn = (n, ref) => wb.definedNames.add(ref, n);
+  dn('lsH', 'Listas!$A$1:$A$' + HI.length); dn('lsHC', 'Listas!$B$1:$B$' + HI.length); dn('lsUF7', 'Listas!$D$2:$D$8'); dn('lsRed', 'Listas!$H$1:$H$' + REDS.length);
+  dn('lsPqK', 'Listas!$J$1:$J$' + Math.max(nP, 1)); dn('lsPqV', 'Listas!$K$1:$K$' + Math.max(nP, 1)); dn('lsCcK', 'Listas!$M$1:$M$' + Math.max(nC, 1)); dn('lsAllK', 'Listas!$P$1:$P$' + Math.max(nA, 1)); dn('lsAllV', 'Listas!$Q$1:$Q$' + Math.max(nA, 1));
+  dn('ccCod', rg3('A')); dn('ccAct', rg3('B')); dn('ccUnd', rg3('C')); dn('ccNew', "'3. Centros de costo'!$A$" + f3a + ':$A$' + f3z);
   // 2. Registros
   const ws = wb.addWorksheet('2. Registros OE', { views: [{ state: 'frozen', xSplit: 1, ySplit: 1 }] });
   ws.columns = OE_XL.map(x => ({ header: x[0], width: x[2] }));
-  const AZ = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF455A64' } }; // columnas de solo lectura: encabezado gris azulado; las que se pueden editar: verde
-  const hr = ws.getRow(1); hr.font = { bold: true, color: { argb: 'FFFFFFFF' } }; hr.eachCell((ce, c) => { ce.fill = OE_XL[c - 1] && OE_XL[c - 1][1] ? verde : AZ; });
+  const AZ = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF455A64' } }, AUTO = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1565C0' } }; // encabezados: verde = se edita · gris azulado = solo lectura · azul = se llena sola
+  const hr = ws.getRow(1); hr.font = { bold: true, color: { argb: 'FFFFFFFF' } }; hr.eachCell((ce, c) => { const t = OE_XL[c - 1]; ce.fill = t && (t[0] === 'Actividad' || t[0] === 'Und') ? AUTO : (t && t[1] ? verde : AZ); });
   const ix = t => OE_XL.findIndex(x => x[0] === t) + 1, col = t => ws.getColumn(ix(t)).letter, num = v => v === '' || v === null || v === undefined ? null : (isFinite(Number(v)) ? Number(v) : v);
-  const R = L.slice().sort((a, b) => (oeSinCc(b) - oeSinCc(a)) || (a.fecha + a.creado).localeCompare(b.fecha + b.creado));
+  const nota = (t, txt) => { hr.getCell(ix(t)).note = txt; };
+  nota('Hito', 'Elige de la lista. Si lo cambias, vuelve a elegir UF, paquete y centro de costo: cada lista depende de la anterior.'); nota('UF', 'Depende del hito: Mantenimiento = UF0; los demás UF1 a UF7.');
+  nota('Paquete', 'Depende del hito, la UF y el tipo de red. Para un centro de costo nuevo creado en este Excel elige «' + OE_NUEVOS + '».'); nota('C. costos', 'Depende del paquete. Al elegirlo, Actividad y Und se llenan solas.');
+  nota('Actividad', 'Automático: sale del centro de costo que elijas (no se escribe).'); nota('Und', 'Automático: sale del centro de costo que elijas (no se escribe).'); nota('Verificación', '✔ = hito, UF, paquete y centro de costo corresponden. Si dice otra cosa, corrige esa fila antes de subir el Excel.');
+  const L1 = n => ({ H: col('Hito'), R: col('Tipo de red'), U: col('UF'), P: col('Paquete'), C: col('C. costos'), E: col('Estado'), Zh: col('· Cód. hito'), Zg: col('· Grupo'), Zq: col('· Clave paquete'), Za: col('· Actividad del reporte'), Zu: col('· Und del reporte'), Zc: col('· C. costo del reporte') });
+  const K = L1(), R = L.slice().sort((a, b) => (oeSinCc(b) - oeSinCc(a)) || (a.fecha + a.creado).localeCompare(b.fecha + b.creado));
   R.forEach((r, k) => {
     const n = k + 2, p = String(r.fecha).split('-'), dims = [r.largo, r.ancho, r.alto].some(v => v !== '' && v !== null && v !== undefined), an = r.rev === 'RECHAZADO';
+    const hc = OE.hitos && OE.hitos[r.hito] ? String(r.hito) : '', ch = oeChequea(AR, { hito: hc, red: oeRedCanon(AR, r.red) || r.red, uf: r.uf, pq: r.paquete, cc: r.cc }), f = (c, x) => '$' + c + n; // fórmulas de las listas: relativas a esta fila
     const V = { 'ID': r.id, 'Fecha de ejecución': p.length === 3 ? new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])) : r.fecha, 'Fecha de registro': oeRegTxt(r), 'Usuario': nomTop(r.topografo, r.llave), 'Cuadrilla': r.cuad || '', 'Hito': oeHitoTxt(r.hito), 'Tipo de red': r.red || '', 'UF': r.uf || '', 'Costado': r.costado || '', 'Abscisa inicial': r.abIni || '', 'Abscisa final': r.abFin || '', 'Paquete': r.paquete || '', 'C. costos': r.cc || '',
-      'Estado C. costo': r.cc ? (ccInact(r.cc) ? 'INACTIVO' : 'ACTIVO') : '', 'Actividad': r.actividad || '', 'Und': r.und || '', 'Ejecutó': r.competencia || MARCA.s || '', 'Contratista / proveedor': r.comp_det || '',
+      'Estado C. costo': r.cc ? (ccInact(r.cc) ? 'INACTIVO' : 'ACTIVO') : '',
+      'Verificación': { formula: 'IF(' + f(K.E) + '="ANULADO","—",IF(' + f(K.Zh) + '="","Falta el hito",IF(IF(' + f(K.Zh) + '="MANT",' + f(K.U) + '<>"UF0",COUNTIF(lsUF7,' + f(K.U) + ')=0),"UF no corresponde al hito",IF(COUNTIFS(lsPqK,' + f(K.Zg) + ',lsPqV,' + f(K.P) + ')=0,"Paquete no corresponde",IF(OR(' + f(K.C) + '="",UPPER(' + f(K.C) + ')="NUEVA"),"Falta centro de costo",IF(IF(' + f(K.P) + '="' + OE_NUEVOS + '",COUNTIF(ccNew,' + f(K.C) + ')=0,COUNTIFS(lsAllK,' + f(K.Zq) + ',lsAllV,' + f(K.C) + ')=0),"C. costo no corresponde al paquete","✔"))))))', result: an ? '—' : (ch.msg || '✔') },
+      'Actividad': { formula: 'IF(OR(' + f(K.C) + '="",UPPER(' + f(K.C) + ')="NUEVA",' + f(K.C) + '=' + f(K.Zc) + '),' + f(K.Za) + ',IFERROR(INDEX(ccAct,MATCH(' + f(K.C) + ',ccCod,0))&"",' + f(K.Za) + '))', result: r.actividad || '' },
+      'Und': { formula: 'IF(OR(' + f(K.C) + '="",UPPER(' + f(K.C) + ')="NUEVA",' + f(K.C) + '=' + f(K.Zc) + '),' + f(K.Zu) + ',IFERROR(INDEX(ccUnd,MATCH(' + f(K.C) + ',ccCod,0))&"",' + f(K.Zu) + '))', result: r.und || '' },
+      'Ejecutó': r.competencia || MARCA.s || '', 'Contratista / proveedor': r.comp_det || '',
       'Largo': num(r.largo), 'Ancho': num(r.ancho), 'Alto': num(r.alto),
       'Cantidad': dims ? { formula: 'PRODUCT(' + col('Largo') + n + ':' + col('Alto') + n + ')', result: num(r.cantidad) } : num(r.cantidad), 'Descuento': num(r.descuento) || 0,
       'Factor': num(r.factor) || 1, 'Total': { formula: '(' + col('Cantidad') + n + '-' + col('Descuento') + n + ')*IF(' + col('Factor') + n + '="",1,' + col('Factor') + n + ')', result: num(r.total) },
       'Latitud': num(r.lat), 'Longitud': num(r.lon), 'Precisión GPS (m)': num(r.prec), 'Fotos': r.nfotos || 0, 'Observaciones': r.obs || '', 'Formato semanal': r.formato || '',
       'Estado': an ? 'ANULADO' : 'APROBADO', 'Revisión': oeRev(r)[1], 'Revisado por': r.rev_por || '', 'Fecha de revisión': oeTsF(r.rev_ts), 'Motivo de la revisión': r.rev_motivo || '',
-      'C. costo reasignado': r.cc_re || '', 'Reasignado por · cuándo': [r.cc_re_por, oeTsF(r.cc_re_ts)].filter(Boolean).join(' · '), 'Última modificación': oeTsF(r.actualizado) };
+      'C. costo reasignado': r.cc_re || '', 'Reasignado por · cuándo': [r.cc_re_por, oeTsF(r.cc_re_ts)].filter(Boolean).join(' · '), 'Última modificación': oeTsF(r.actualizado),
+      '· Cód. hito': { formula: 'IFERROR(INDEX(lsHC,MATCH(' + f(K.H) + ',lsH,0)),"")', result: hc },
+      '· Grupo': { formula: 'IF(' + f(K.Zh) + '="","",IF(' + f(K.Zh) + '="MANT","MANT",IF(AND(OR(' + f(K.Zh) + '="2.11",' + f(K.Zh) + '="2.12"),' + f(K.R) + '<>"",' + f(K.R) + '<>"CAPEX",COUNTIF(lsRed,' + f(K.R) + ')>0),"R|"&' + f(K.R) + ',' + f(K.Zh) + '&"|"&' + f(K.U) + ')))', result: ch.g },
+      '· Clave paquete': { formula: 'IF(OR(' + f(K.Zg) + '="",' + f(K.P) + '=""),"",' + f(K.Zg) + '&"|"&' + f(K.P) + ')', result: ch.q },
+      '· Actividad del reporte': r.actividad || '', '· Und del reporte': r.und || '', '· C. costo del reporte': r.cc || '' };
     const row = ws.addRow(OE_XL.map(x => V[x[0]]));
     row.getCell(ix('Fecha de ejecución')).numFmt = 'dd/mm/yyyy'; row.getCell(ix('Fecha de registro')).font = { color: { argb: 'FF5B6B78' } };
-    OE_XL.forEach(([t, campo], c) => { const ce = row.getCell(c + 1); const libre = campo && !(t === 'Cantidad' && dims); ce.protection = { locked: !libre }; if (!libre) ce.fill = gris; });
-    row.getCell(ix('Hito')).dataValidation = { type: 'list', allowBlank: false, formulae: ['Listas!$A$1:$A$' + HI.length], showErrorMessage: true, errorTitle: 'Hito', error: 'Elige un hito de la lista' };
-    row.getCell(ix('UF')).dataValidation = { type: 'list', allowBlank: false, formulae: ['Listas!$B$1:$B$8'], showErrorMessage: true, errorTitle: 'UF', error: 'Elige UF0 a UF7' };
-    row.getCell(ix('Costado')).dataValidation = { type: 'list', allowBlank: false, formulae: ['Listas!$C$1:$C$3'], showErrorMessage: true, errorTitle: 'Costado', error: 'Elige ORIENTAL, OCCIDENTAL o NO APLICA' };
+    OE_XL.forEach(([t, campo], c) => { const ce = row.getCell(c + 1); const libre = campo && !(t === 'Cantidad' && dims) && t !== 'Actividad' && t !== 'Und'; ce.protection = { locked: !libre }; if (!libre) ce.fill = gris; });
   });
-  // 3. Centros de costo: lista válida. Para uno nuevo se escribe al final de esta hoja y luego se asigna.
-  const CAT = await catOe(), cods = Object.keys(CAT).sort((a, b) => a.localeCompare(b, 'es', { numeric: true })), w3c = wb.addWorksheet('3. Centros de costo', { views: [{ state: 'frozen', ySplit: 1 }] }), NLIB = 300;
+  const last = R.length + 1, rango = t => col(t) + '2:' + col(t) + last, dv = (t, o) => { ws.dataValidations.add(rango(t), Object.assign({ showErrorMessage: true, errorStyle: 'stop' }, o)); };
+  // Listas dependientes (las fórmulas son relativas a la primera fila: valen para todas las filas del rango)
+  dv('Hito', { type: 'list', allowBlank: false, formulae: ['lsH'], errorTitle: 'Hito', error: 'Elige un hito de la lista' });
+  dv('Tipo de red', { type: 'list', allowBlank: true, formulae: ['lsRed'], errorTitle: 'Tipo de red', error: 'Elige CAPEX o una red de la lista (solo aplica a Redes húmedas y Redes secas)' });
+  dv('UF', { type: 'list', allowBlank: false, formulae: ['OFFSET(Listas!$D$1,IF($' + K.Zh + '2="MANT",0,1),0,IF($' + K.Zh + '2="MANT",1,7),1)'], errorTitle: 'UF', error: 'Elige la UF de la lista. Depende del hito: Mantenimiento = UF0; los demás, UF1 a UF7' });
+  dv('Costado', { type: 'list', allowBlank: false, formulae: ['Listas!$F$1:$F$3'], errorTitle: 'Costado', error: 'Elige ORIENTAL, OCCIDENTAL o NO APLICA' });
+  dv('Paquete', { type: 'list', allowBlank: false, formulae: ['OFFSET(Listas!$K$1,MATCH($' + K.Zg + '2,lsPqK,0)-1,0,COUNTIF(lsPqK,$' + K.Zg + '2),1)'], errorTitle: 'Paquete', error: 'Elige un paquete de la lista. Depende del hito, la UF y el tipo de red: elige primero esos' });
+  dv('C. costos', { type: 'list', allowBlank: true, formulae: ['IF($' + K.P + '2="' + OE_NUEVOS + '",OFFSET(ccNew,0,0,MAX(1,COUNTA(ccNew)),1),OFFSET(Listas!$N$1,MATCH($' + K.Zq + '2,lsCcK,0)-1,0,COUNTIF(lsCcK,$' + K.Zq + '2),1))'], errorTitle: 'Centro de costo', error: 'Elige un centro de costo de la lista. Depende del paquete: elige primero hito, UF y paquete. Uno nuevo se crea al final de la hoja «3. Centros de costo» y se elige en el paquete «' + OE_NUEVOS + '»' });
+  ['Largo', 'Ancho', 'Alto', 'Descuento'].forEach(t => dv(t, { type: 'decimal', operator: 'greaterThanOrEqual', allowBlank: true, formulae: [0], errorTitle: t, error: 'Escribe un número mayor o igual a 0' }));
+  dv('Cantidad', { type: 'decimal', operator: 'greaterThan', allowBlank: true, formulae: [0], errorTitle: 'Cantidad', error: 'Escribe un número mayor que 0' });
+  dv('Fecha de ejecución', { type: 'date', operator: 'lessThanOrEqual', allowBlank: false, formulae: ['TODAY()'], errorTitle: 'Fecha', error: 'Escribe una fecha válida (dd/mm/aaaa). No puede ser futura' });
+  // 3. Centros de costo: lista válida. Para uno nuevo se escribe al final de esta hoja y luego se elige en el paquete «Nuevos centros de costo».
+  const w3c = wb.addWorksheet('3. Centros de costo', { views: [{ state: 'frozen', ySplit: 1 }] });
   w3c.columns = [['Código', 13], ['Actividad', 60], ['Und', 7], ['UF', 6], ['Hito', 22], ['Paquete', 40], ['Origen', 34], ['Creado (fecha y hora)', 19], ['Estado', 12]].map(x => ({ header: x[0], width: x[1] }));
   const h3c = w3c.getRow(1); h3c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; h3c.eachCell(ce => { ce.fill = verde; });
   cods.forEach(k => { const x = CAT[k], rw = w3c.addRow([k, x[0], x[1], x[2], x[3], x[4], x[5], x[6] ? oeTsF(x[6]) : 'Catálogo inicial', ccInact(k) ? 'INACTIVO' : 'ACTIVO']); rw.eachCell({ includeEmpty: true }, ce => { ce.protection = { locked: true }; });
@@ -2413,13 +2447,15 @@ async function xlsxOe() {
   w3c.autoFilter = { from: { row: 1, column: 1 }, to: { row: cods.length + 1, column: 9 } };
   w3c.addConditionalFormatting({ ref: 'I2:I' + (cods.length + 1), rules: [{ type: 'cellIs', operator: 'equal', priority: 1, formulae: ['"INACTIVO"'], style: { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFB3261E' } }, font: { bold: true, color: { argb: 'FFFFFFFF' } } } }] });
   await w3c.protect('', { selectLockedCells: true, selectUnlockedCells: true, formatColumns: true, autoFilter: true });
-  const cc = col('C. costos'), last = R.length + 1, rgCc = "'3. Centros de costo'!$A$2:$A$" + (cods.length + 1 + NLIB);
-  for (let n = 2; n <= last; n++) ws.getCell(cc + n).dataValidation = { type: 'list', allowBlank: true, formulae: [rgCc], showErrorMessage: true, errorStyle: 'stop', errorTitle: 'Centro de costo', error: 'Ese centro de costo no está en la hoja «3. Centros de costo». Créalo primero al final de esa hoja.' };
+  const cc = col('C. costos'), rgCc = rg3('A'), vc = col('Verificación'), mal = (t, p) => ({ ref: rango(t), rules: [{ type: 'expression', priority: p, formulae: ['$' + vc + '2="' + (t === 'Hito' ? 'Falta el hito' : t === 'UF' ? 'UF no corresponde al hito' : t === 'Paquete' ? 'Paquete no corresponde' : 'C. costo no corresponde al paquete') + '"'], style: { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFFFC7CE' } }, font: { bold: true, color: { argb: 'FF9C0006' } } } }] });
   ws.addConditionalFormatting({ ref: cc + '2:' + cc + last, rules: [{ type: 'expression', priority: 1, formulae: ['OR(TRIM(' + cc + '2)="",UPPER(TRIM(' + cc + '2))="NUEVA",COUNTIF(' + rgCc + ',' + cc + '2)=0)'], style: { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFFFC000' } }, font: { bold: true, color: { argb: 'FF7A3E00' } } } }] });
+  ['Hito', 'UF', 'Paquete', 'C. costos'].forEach((t, i) => ws.addConditionalFormatting(mal(t, 5 + i)));
+  ws.addConditionalFormatting({ ref: rango('Verificación'), rules: [{ type: 'expression', priority: 9, formulae: ['AND($' + vc + '2<>"✔",$' + vc + '2<>"—",$' + vc + '2<>"")'], style: { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFFFC7CE' } }, font: { bold: true, color: { argb: 'FF9C0006' } } } }, { type: 'cellIs', operator: 'equal', priority: 10, formulae: ['"✔"'], style: { font: { bold: true, color: { argb: 'FF0A7A32' } } } }] });
   { const es = col('Estado'), ec = col('Estado C. costo'), ult = ws.getColumn(OE_XL.length).letter;
     ws.addConditionalFormatting({ ref: es + '2:' + es + last, rules: [{ type: 'cellIs', operator: 'equal', priority: 2, formulae: ['"ANULADO"'], style: { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFB3261E' } }, font: { bold: true, strike: false, color: { argb: 'FFFFFFFF' } } } }] });
     ws.addConditionalFormatting({ ref: 'A2:' + ult + last, rules: [{ type: 'expression', priority: 3, formulae: ['$' + es + '2="ANULADO"'], style: { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFFDE7E6' } }, font: { color: { argb: 'FF8A1C1C' }, strike: true } } }] });
     ws.addConditionalFormatting({ ref: ec + '2:' + ec + last, rules: [{ type: 'cellIs', operator: 'equal', priority: 4, formulae: ['"INACTIVO"'], style: { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFFFE0B2' } }, font: { bold: true, color: { argb: 'FF9A4A00' } } } }] }); }
+  OE_XL.forEach(x => { if (x[0].charAt(0) === '·') ws.getColumn(ix(x[0])).hidden = true; }); // columnas auxiliares de las listas
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: last, column: OE_XL.length } };
   await ws.protect('', { selectLockedCells: true, selectUnlockedCells: true, formatColumns: true, formatRows: true, autoFilter: true, sort: false });
   // 3. Control de cambios
@@ -2476,29 +2512,27 @@ async function pintarOeResumen(c) {
   } else filas = U.map(u => ({ nombre: u.nombre, llaves: [u.llave] }));
   if (OEF.top) filas = filas.filter(f => f.llaves && f.llaves.indexOf(OEF.top) >= 0);
   oeMatriz(c, filas, nomU);
+  if (OERESV === 'cuad') { c.appendChild(h('h3', { style: 'margin:18px 0 6px' }, '👷 Cuadrillas')); pintarOeCuad(c); }
   if (OEF.top) oeHistorialTop(c, nomU(OEF.top));
 }
-// Cuadrícula de cumplimiento: una fila por usuario o cuadrilla, una columna por día (el más reciente primero)
+// Cuadrícula de cumplimiento: igual a la del Parte diario (una fila por usuario o cuadrilla, los últimos 14 días del rango del más antiguo al más reciente, hoy resaltado)
 function oeMatriz(c, filas, nomU) {
-  const dias = []; for (let f = $('hasta').value > bogota() ? bogota() : $('hasta').value; f && f >= $('desde').value && dias.length < 62; f = sumDias(f, -1)) dias.push(f);
+  const desde = $('desde').value, hasta = $('hasta').value > bogota() ? bogota() : $('hasta').value, hoy = (D && D.hoy) || bogota(), dias = [];
+  for (let f = hasta; f && f >= desde && dias.length < 14; f = sumDias(f, -1)) dias.unshift(f);
   if (!filas.some(f => f.llaves) || !dias.length) { c.appendChild(h('div', { class: 'trok' }, 'No hay usuarios para mostrar en estas fechas')); return; }
-  const R = (OE.registros || []).filter(oeCuenta), DS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
-  const movil = window.innerWidth < 700, w1 = movil ? 150 : 260, wN = ' overflow:hidden;' + (movil ? 'white-space:normal;line-height:1.15;' : 'white-space:nowrap;text-overflow:ellipsis;');
-  const th = h('tr', {}, h('th', { style: 'position:sticky;left:0;background:#f4f7f9;z-index:1;text-align:left;border-right:1px solid #d9e1e7' }, OERESV === 'cuad' ? 'Cuadrilla' : 'Usuario'), h('th', { style: 'text-align:center;padding:4px' }, '✔'),
-    dias.map(f => h('th', { style: 'text-align:center;padding:4px 2px;line-height:1.1' }, f.slice(8, 10) + '/' + f.slice(5, 7), h('div', { class: 'small', style: 'font-weight:500' }, DS[new Date(f + 'T12:00:00').getDay()]))));
-  const tb = h('tbody', {}); let tOk = 0, tN = 0;
+  const R = (OE.registros || []).filter(oeCuenta), DS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], total = Math.round((Date.parse(hasta + 'T12:00:00Z') - Date.parse(desde + 'T12:00:00Z')) / 864e5) + 1;
+  const th = h('tr', {}, h('th', {}, OERESV === 'cuad' ? 'Cuadrilla' : 'Usuario'),
+    dias.map(f => h('th', { class: f === hoy ? 'c-hoy' : '' }, h('div', { style: 'font-size:11px;font-weight:700;color:#5b6672;text-transform:lowercase' }, DS[new Date(f + 'T12:00:00').getDay()]), f.slice(8) + '/' + f.slice(5, 7))));
+  const tb = h('tbody', {});
   filas.forEach(fi => {
-    if (fi.sep) { tb.appendChild(h('tr', {}, h('td', { colspan: dias.length + 2, class: 'small', style: 'font-weight:800;background:#f4f7f9;position:sticky;left:0' }, fi.sep))); return; }
-    let ok = 0;
-    const celdas = dias.map(f => { const rs = R.filter(r => r.fecha === f && fi.llaves.indexOf(r.llave) >= 0); if (rs.length) ok++;
-      const quien = Array.from(new Set(rs.map(r => nomU(r.llave)))).join(', ');
-      return h('td', { title: rs.length ? 'Reportó · ' + quien : 'Sin reporte', style: 'text-align:center;padding:4px 2px;font-weight:800;' + (rs.length ? 'background:#e3f4e8;color:#0a7a32' : 'background:#fdecea;color:#b3261e') }, rs.length ? '✔' : '✖'); });
-    tOk += ok; tN += dias.length;
-    tb.appendChild(h('tr', {}, h('td', { title: fi.nombre + (fi.sub ? ' · ' + fi.sub : ''), style: 'position:sticky;left:0;background:#fff;z-index:1;font-weight:700;font-size:13.5px;border-right:1px solid #d9e1e7;' + wN }, fi.nombre, fi.sub ? h('div', { class: 'small', style: 'font-weight:500;' + wN }, fi.sub) : null),
-      h('td', { style: 'text-align:center;font-weight:800;white-space:nowrap;padding:4px' }, ok + '/' + dias.length), celdas));
+    if (fi.sep) { tb.appendChild(h('tr', {}, h('td', { colspan: dias.length + 1, class: 'small', style: 'font-weight:800;background:#f4f7f9;text-align:left' }, fi.sep))); return; }
+    const celdas = dias.map(f => { const rs = R.filter(r => r.fecha === f && fi.llaves.indexOf(r.llave) >= 0), quien = Array.from(new Set(rs.map(r => nomU(r.llave)))).join(', ');
+      return h('td', { class: (rs.length ? 'c-ok' : 'c-no') + (f === hoy ? ' c-hoy' : ''), title: rs.length ? 'Reportó · ' + quien : 'Sin reporte', style: 'cursor:default' }, rs.length ? '✔' : '✖'); });
+    tb.appendChild(h('tr', {}, h('td', { title: fi.nombre + (fi.sub ? ' · ' + fi.sub : '') }, fi.nombre, fi.sub ? h('div', { class: 'small', style: 'font-weight:400' }, fi.sub) : null), celdas));
   });
-  c.appendChild(h('div', { class: 'small', style: 'margin:0 0 6px' }, '✔ reportó · ✖ sin reporte'));
-  c.appendChild(h('div', { class: 'tw', style: 'overflow-x:auto' }, h('table', { style: 'table-layout:fixed;max-width:none;width:' + (w1 + 52 + dias.length * 44) + 'px' }, h('colgroup', {}, h('col', { style: 'width:' + w1 + 'px' }), h('col', { style: 'width:52px' }), dias.map(() => h('col', { style: 'width:44px' }))), h('thead', {}, th), tb)));
+  c.appendChild(h('div', { class: 'small' }, '✔ reportó · ✖ sin reporte · verde = hoy'));
+  if (total > 14) c.appendChild(h('div', { class: 'small' }, 'Se muestran los últimos 14 días del rango.'));
+  c.appendChild(h('div', { class: 'tw', style: 'margin-top:8px' }, h('table', { class: 'mx' }, h('thead', {}, th), tb)));
 }
 // Historial del usuario filtrado: totales del periodo y día a día (sin anulados), en lista compacta
 function oeHistorialTop(c, nombre) {
@@ -2682,6 +2716,7 @@ function pintarOeFormatos(c) {
     c.appendChild(h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:0 0 10px;background:#fff' },
       h('span', { style: 'flex:1;min-width:200px;font-size:14px' }, '✍️ Firman: ', h('b', {}, nomF('topo')), ' · ', h('b', {}, nomF('cg'))),
       h('span', { class: 'small' }, 'En curso: ' + fmRango(lun, fmSuma(lun, 6))),
+      OEFM.carpeta ? h('a', { href: OEFM.carpeta, target: '_blank', rel: 'noopener noreferrer', title: 'Abre la carpeta de Drive con los formatos firmados (solo para ver)', style: 'display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid #bcd0e6;border-radius:10px;background:#eef5fc;color:#0d3c7a;font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap' }, '📁 Ver PDF firmados en Drive') : null,
       h('button', { class: 'sec', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => { FMEDITA = true; rep(); } }, 'Editar')));
   } else {
     const cam = (k, cc, ph) => h('input', { type: 'text', value: (fi[k] && fi[k][cc]) || '', placeholder: ph, 'data-fk': k, 'data-fc': cc, style: 'flex:1;min-width:150px;min-height:36px;padding:4px 8px;font-size:14px' + (cc === 'nombre' ? ';text-transform:uppercase' : '') });
@@ -2786,7 +2821,6 @@ function pintarOe() {
   if (OETAB === 'form') { pintarOeFormatos(c); return; }
   if (OETAB === 'avance') { pintarOeAvance(c); return; }
   if (OETAB === 'res') { pintarOeResumen(c); return; }
-  if (OETAB === 'cuad') { pintarOeCuad(c); return; }
   const R = OE.registros || [];
   if (!R.length) { c.appendChild(h('div', { class: 'trok' }, 'No hay registros de OE en estas fechas')); return; }
   const tops = Array.from(new Set(R.map(r => r.llave))).sort((a, b) => (nomDe(a) || '').localeCompare(nomDe(b) || '')), hitos = Array.from(new Set(R.map(r => r.hito).filter(Boolean))).sort(), reds = Array.from(new Set(R.map(r => r.red).filter(Boolean))).sort();
@@ -2813,6 +2847,7 @@ function pintarOe() {
     c.appendChild(h('div', { class: 'row', style: 'margin-bottom:8px;gap:8px;align-items:center;flex-wrap:wrap' },
       h('button', { onclick: xlsxOe }, '⬇ Descargar Excel (' + L.length + ')'),
       OE.editor ? h('button', { style: 'background:#0a7a32;color:#fff;border:0', onclick: () => file.click() }, '⬆ Subir Excel modificado') : null, file,
+      OE.editor ? h('button', { class: 'sec', title: 'Ver las últimas cargas por Excel y deshacer una', onclick: oeLotesVer }, '↩ Deshacer carga') : null,
       h('span', { class: 'small' }, (nS ? '🟠 ' + nS + ' sin centro de costo. ' : '') + (OE.editor ? 'Edita el Excel (menos el ID) y súbelo: verás los cambios antes de aplicar.' : 'Solo el administrador de O. Ejecutada puede subir cambios.')))); }
   const th = ['Ejecutada', 'ID', OEF.top ? null : 'Usuario', 'Hito', 'Red', 'UF · Costado', 'Abscisas', 'Actividad', 'Und', 'Total', 'Estado', ''];
   const estadoOe = r => { const an = r.rev === 'RECHAZADO', txt = an ? '🔴 Anulado' : '🟢 Aprobado', tit = an ? 'Anulado por ' + (r.rev_por || '—') + (r.rev_motivo ? ': ' + r.rev_motivo : '') : (r.rev_por ? 'Revisado por ' + r.rev_por : 'Cuenta en los cálculos');
@@ -2851,11 +2886,11 @@ async function apiReint(d, intentos) {
   return x;
 }
 // res (opcional): si viene, no muestra avisos sueltos; deja el resultado en res para mostrar un solo resumen al final
-async function enviarRevOe(cambios, silencio, res) {
+async function enviarRevOe(cambios, silencio, res, lote) {
   banner(res ? 'Asignando centros de costo…' : 'Guardando revisión…');
   let ap = 0, err = [];
   for (let i = 0; i < cambios.length; i += 300) {
-    const x = await apiReint({ accion: 'admin_oe_rev', llave: LLAVE, cambios: cambios.slice(i, i + 300) });
+    const x = await apiReint({ accion: 'admin_oe_rev', llave: LLAVE, cambios: cambios.slice(i, i + 300), lote: lote || '' });
     if (!x || !x.ok) { const m = x ? (x.mensaje || 'No se pudo guardar') : 'Sin señal: no se guardó'; banner(m, 'mal'); if (res) { res.falla = m; res.ap = ap; res.err = err; } if (ap) { CDB.del('admin_oe'); pintarOe(); } return false; }
     ap += x.aplicados; err = err.concat(x.errores || []);
     (x.registros || []).forEach(n => { const k = OE.registros.findIndex(r => r.id === n.id); if (k >= 0) OE.registros[k] = n; });
@@ -2867,9 +2902,41 @@ async function enviarRevOe(cambios, silencio, res) {
   if (err.length && !silencio) alertaOe('Algunos cambios no se aplicaron', err);
   return true;
 }
-function alertaOe(t, L) {
+function alertaOe(t, L, extra) { // extra: botón(es) que se suman junto a «Entendido» (ej. Deshacer esta carga)
+  const acc = h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, h('button', { style: 'width:auto;padding:0 18px', onclick: () => ov.remove() }, 'Entendido'));
   const ov = h('div', { style: 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px', onclick: e => { if (e.target === ov) ov.remove(); } },
-    h('div', { style: 'background:#fff;border-radius:12px;padding:16px;width:min(560px,100%);max-height:80vh;overflow:auto' }, h('b', {}, t), h('ul', {}, L.slice(0, 200).map(x => h('li', { class: 'small' }, x))), h('button', { onclick: () => ov.remove() }, 'Entendido')));
+    h('div', { style: 'background:#fff;border-radius:12px;padding:16px;width:min(560px,100%);max-height:80vh;overflow:auto' }, h('b', {}, t), h('ul', {}, L.slice(0, 200).map(x => h('li', { class: 'small' }, x))),
+      acc));
+  if (extra) acc.appendChild(typeof extra === 'function' ? extra(ov) : extra);
+  document.body.appendChild(ov);
+}
+// ===== Deshacer una carga de Excel: cada subida lleva un número de lote y el servidor guarda cómo estaban los registros antes de aplicarla
+const oeLoteNuevo = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return 'LT-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(); };
+async function oeLoteDeshacer(lote, etq) {
+  if (!(await avDialogo({ titulo: '¿Deshacer esta carga?', ayuda: (etq ? etq + '\n' : '') + 'Los registros vuelven a como estaban antes de subir ese Excel. Si alguno se modificó después, no se toca y te lo aviso. Los centros de costo nuevos de esa carga se quitan (si ya tienen reportes quedan inactivos). Todo queda en el control de cambios.', ok: 'Deshacer carga', peligro: true }))) return false;
+  banner('Deshaciendo la carga…'); let x = null; try { x = await api({ accion: 'admin_oe_lote_deshacer', llave: LLAVE, lote: lote }, 120000); } catch (e) { x = null; }
+  if (!x || !x.ok) { banner((x && x.mensaje) || 'Sin señal: no se deshizo nada', 'mal'); alertaOe('No se deshizo la carga', [(x && x.mensaje) || 'Sin señal con el servidor. Inténtalo de nuevo: no se duplica nada.']); return false; }
+  OE.ccs = x.ccs || OE.ccs; OE.ccest = x.ccest || OE.ccest; CDB.del('admin_oe'); await cargarOe();
+  const L = ['✔ ' + x.restaurados + ' registro(s) volvieron a como estaban'];
+  if (x.ccEstados) L.push('✔ ' + x.ccEstados + ' centro(s) de costo recuperaron su estado anterior');
+  if (x.ccQuitados) L.push('✔ ' + x.ccQuitados + ' centro(s) de costo nuevo(s) de esa carga se quitaron');
+  if (x.ccInactivados) L.push('⏸ ' + x.ccInactivados + ' centro(s) de costo nuevo(s) ya tienen reportes: quedaron INACTIVOS (no se borran)');
+  (x.saltados || []).slice(0, 100).forEach(m => L.push('⚠ ' + m));
+  banner(x.saltados && x.saltados.length ? 'Carga deshecha con avisos' : '✔ Carga deshecha', x.saltados && x.saltados.length ? 'mal' : 'ok');
+  alertaOe(x.saltados && x.saltados.length ? 'Carga deshecha (con avisos)' : 'Carga deshecha', L); return true;
+}
+async function oeLotesVer() { // lista de las últimas cargas por Excel, para deshacer una
+  banner('Buscando las últimas cargas…'); let x = null; try { x = await api({ accion: 'admin_oe_lotes', llave: LLAVE }); } catch (e) { x = null; }
+  if (!x || !x.ok) { banner((x && x.mensaje) || 'Sin señal', 'mal'); return; } finBanner(true);
+  const tf = t => { t = String(t || ''); return t.length >= 16 ? fmtF(t.slice(0, 10)) + ' ' + t.slice(11, 16) : t; }, plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+  const ov = h('div', { style: 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px', onclick: e => { if (e.target === ov) ov.remove(); } },
+    h('div', { style: 'background:#fff;border-radius:12px;padding:16px;width:min(640px,100%);max-height:85vh;overflow:auto' }, h('b', { style: 'font-size:17px' }, '↩ Cargas por Excel'), h('div', { class: 'small', style: 'margin:4px 0 8px' }, 'Las últimas 15 subidas. Deshacer devuelve los registros a como estaban antes de esa carga.'),
+      x.lotes.length ? x.lotes.map(l => { const det = [l.reg ? plural(l.reg, 'registro', 'registros') : '', l.ccNuevos ? plural(l.ccNuevos, 'centro nuevo', 'centros nuevos') : '', l.ccEstados ? plural(l.ccEstados, 'cambio de estado', 'cambios de estado') : ''].filter(Boolean).join(' · ') || 'sin cambios';
+        return h('div', { style: 'display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid #e6ebef' },
+          h('div', {}, h('b', {}, tf(l.ts)), ' · ' + l.por, h('div', { class: 'small' }, det)),
+          l.deshecho ? h('span', { class: 'small', style: 'font-weight:700;color:#5b6672' }, '✔ Deshecha ' + tf(l.deshecho.ts) + ' · ' + l.deshecho.por) : h('button', { class: 'sec', style: 'width:auto;min-height:34px;padding:0 12px;color:#b3261e', onclick: async () => { ov.remove(); await oeLoteDeshacer(l.lote, tf(l.ts) + ' · ' + l.por + ' · ' + det); } }, '↩ Deshacer'));
+      }) : h('div', { class: 'trok' }, 'Aún no hay cargas por Excel con opción de deshacer.'),
+      h('div', { style: 'margin-top:10px' }, h('button', { style: 'width:auto;padding:0 18px', onclick: () => ov.remove() }, 'Cerrar'))));
   document.body.appendChild(ov);
 }
 const OE_EDIT = [['uf', 'UF'], ['costado', 'Costado'], ['abIni', 'Abscisa inicial'], ['abFin', 'Abscisa final'], ['paquete', 'Paquete'], ['cc', 'Centro de costo'], ['actividad', 'Actividad'], ['und', 'Unidad'], ['largo', 'Largo'], ['ancho', 'Ancho'], ['alto', 'Alto'], ['cantidad', 'Cantidad'], ['descuento', 'Descuento']];
@@ -3824,13 +3891,55 @@ async function pintarOeAvance(c) {
 }
 // Centros de costo válidos: catálogo de la app (incluye UF6/UF7 con su código), subcuentas y los creados por la oficina. código → [actividad, und, UF, hito, paquete, origen]
 let OE_CATJ = null;
+// ===== Árbol de centros de costo: igual al de la app de los topógrafos (hito → UF → paquete → actividad). Lo usan el Excel (listas dependientes) y la revisión al subirlo.
+const OE_UFS = ['UF1', 'UF2', 'UF3', 'UF4', 'UF5', 'UF6', 'UF7'], OE_NUEVOS = 'Nuevos centros de costo', oeU = t => String(t === null || t === undefined ? '' : t).trim().toUpperCase();
+// Abscisas como en la app: «4500», «K4+500» o «4+500» quedan como K4+500
+const abTxt = v => { let t = String(v == null ? '' : v).toUpperCase().replace(/[K\s]/g, '').replace(',', '.'); if (!t) return ''; let dec = ''; const i = t.indexOf('.'); if (i >= 0) { dec = t.slice(i + 1); t = t.slice(0, i); if (!/^\d{1,2}$/.test(dec)) return ''; } let k, m; if (t.includes('+')) { [k, m] = t.split('+'); } else { m = t.slice(-3); k = t.slice(0, -3) || '0'; } if (!/^\d+$/.test(k) || !/^\d{1,3}$/.test(m)) return ''; return 'K' + Number(k) + '+' + String(m).padStart(3, '0') + (dec ? '.' + dec : ''); };
+const UF_ABS = { UF1: [2600, 5800], UF3: [2600, 5800], UF2: [0, 2600], UF4: [0, 2600] }; // metros, extremos incluidos; las demás UF no tienen límite
+const abM = v => { const x = /^K(\d+)\+(\d{3})(?:\.(\d+))?$/.exec(abTxt(v)); return x ? Number(x[1]) * 1000 + Number(x[2]) + (x[3] ? Number('0.' + x[3]) : 0) : NaN; };
+const abK = m => 'K' + Math.floor(m / 1000) + '+' + String(m % 1000).padStart(3, '0');
+const abFuera = (uf, v) => { const r = UF_ABS[uf], m = abM(v); return !!r && !isNaN(m) && (m < r[0] || m > r[1]); };
+function oePaquetesDe(c, hc, uf) { // si el hito no tiene lista propia en esa UF se usa la de la primera UF que la tenga, con el dígito de la UF (igual que la app)
+  if (c.cat[hc + '|' + uf]) return c.cat[hc + '|' + uf];
+  const base = ['UF1', 'UF2', 'UF3', 'UF4', 'UF5'].find(u => c.cat[hc + '|' + u]), d = uf.slice(2);
+  return base ? c.cat[hc + '|' + base].map(p => [p[0], p[1].map(a => [String(a[0]).replace(/^\d/, d), a[1], a[2]])]) : [];
+}
+async function oeArbol() {
+  await catOe(); const c = OE_CATJ, X = ((OE && OE.ccs) || []).filter(x => x && x.cod), G = [], redes = [];
+  const armar = (g, L, X2) => { // X2: centros creados por la oficina que caben en este grupo (null = el grupo no los lleva)
+    const pqs = [], ix = {}, usados = new Set();
+    const nuevo = (pq) => { const k = oeU(pq); if (!(k in ix)) { ix[k] = pqs.length; pqs.push({ pq: String(pq), ccs: [] }); } return pqs[ix[k]]; };
+    L.forEach(p => { const o = nuevo(p[0]); p[1].forEach(a => { const cod = ccKey(a[0]); usados.add(cod); o.ccs.push({ cod: cod, act: a[1], und: a[2] }); }); });
+    (X2 || []).forEach(x => { const cod = ccKey(x.cod); if (usados.has(cod)) return; usados.add(cod); nuevo(x.pq && oeU(x.pq) in ix && !/[*?~]/.test(x.pq) ? x.pq : OE_NUEVOS).ccs.push({ cod: cod, act: x.act, und: x.und }); });
+    if (X2) nuevo(OE_NUEVOS); // todos los grupos (menos las subcuentas) tienen «Nuevos centros de costo» para los que se crean en el mismo Excel
+    G.push({ g: g, pqs: pqs });
+  };
+  (c.hitos || []).forEach(([hc]) => { if (hc === 'MANT') armar('MANT', (c.sub && c.sub.UF0) || [], X.filter(x => x.hito === 'MANT' && (!x.uf || x.uf === 'UF0'))); else OE_UFS.forEach(uf => armar(hc + '|' + uf, oePaquetesDe(c, hc, uf), X.filter(x => x.hito === hc && (!x.uf || x.uf === uf)))); });
+  (c.redes || []).forEach(([r]) => { if (c.sub && c.sub[r]) { redes.push(r); armar('R|' + r, c.sub[r], null); } });
+  const A = { G: G, redes: redes, pqU: {}, ccs: {}, crea: new Set(X.map(x => ccKey(x.cod))), info: {}, X: {} };
+  X.forEach(x => { A.X[ccKey(x.cod)] = x; if (!A.info[ccKey(x.cod)]) A.info[ccKey(x.cod)] = { act: x.act, und: x.und }; });
+  G.forEach(o => { A.pqU[o.g] = new Set(o.pqs.map(p => oeU(p.pq))); o.pqs.forEach(p => { A.ccs[o.g + '|' + oeU(p.pq)] = new Set(p.ccs.map(x => x.cod)); p.ccs.forEach(x => { if (!A.info[x.cod]) A.info[x.cod] = { act: x.act, und: x.und }; }); }); });
+  return A;
+}
+const oeRedCanon = (A, r) => { const t = oeU(r); if (!t) return ''; if (t === 'CAPEX') return 'CAPEX'; return A.redes.find(x => oeU(x) === t) || ''; };
+function oeGrupoDe(A, hc, red, uf) { if (!hc) return ''; if (hc === 'MANT') return 'MANT'; const r = (hc === '2.11' || hc === '2.12') && oeU(red) && oeU(red) !== 'CAPEX' ? A.redes.find(x => oeU(x) === oeU(red)) : ''; return r ? 'R|' + r : hc + '|' + uf; }
+// Revisa que hito, UF, paquete y centro de costo vayan juntos (lo mismo que calcula la columna «Verificación» del Excel). msg vacío = todo corresponde.
+function oeChequea(A, f, nuevos) { // f: { hito (código), red, uf, pq, cc } · nuevos: Set de centros que se crean en esta misma subida
+  const hc = String(f.hito || ''), uf = oeU(f.uf), g = oeGrupoDe(A, hc, f.red, uf), pq = String(f.pq || ''), cc = ccKey(f.cc), r = m => ({ g: g, q: g && pq ? g + '|' + pq : '', msg: m });
+  if (!hc) return r('Falta el hito');
+  if (hc === 'MANT' ? uf !== 'UF0' : OE_UFS.indexOf(uf) < 0) return r('UF no corresponde al hito');
+  if (!A.pqU[g] || !A.pqU[g].has(oeU(pq))) return r('Paquete no corresponde');
+  if (!cc || cc === 'NUEVA') return r('Falta centro de costo');
+  if (nuevos && nuevos.has(cc)) return r('');
+  const bien = oeU(pq) === oeU(OE_NUEVOS) ? A.crea.has(cc) : (A.ccs[g + '|' + oeU(pq)] || new Set()).has(cc);
+  return r(bien ? '' : 'C. costo no corresponde al paquete');
+}
 async function catOe() {
   if (!OE_CATJ) { try { OE_CATJ = await MARCA.datos('oe/c.dat'); } catch (e) { OE_CATJ = { cat: {}, sub: {}, hitos: [] }; } }
   const c = OE_CATJ, m = {}, HN = {}; (c.hitos || []).forEach(x => { HN[x[0]] = x[1]; });
   const add = (cod, a, und, uf, hi, pq, org, ts) => { cod = String(cod).toUpperCase(); if (!m[cod]) m[cod] = [a, und, uf, hi, pq, org, ts || '']; };
   Object.keys(c.cat || {}).forEach(k => { const [hc, uf] = k.split('|'); c.cat[k].forEach(p => p[1].forEach(a => add(a[0], a[1], a[2], uf, oeHitoTxt(hc) || HN[hc] || hc, p[0], 'Catálogo'))); });
-  (c.hitos || []).forEach(([hc]) => ['UF6', 'UF7'].forEach(uf => { if (c.cat[hc + '|' + uf]) return; const b = ['UF1', 'UF2', 'UF3', 'UF4', 'UF5'].find(u => c.cat[hc + '|' + u]); if (!b) return;
-    c.cat[hc + '|' + b].forEach(p => p[1].forEach(a => add(String(a[0]).replace(/^\d/, uf.slice(2)), a[1], a[2], uf, oeHitoTxt(hc) || HN[hc] || hc, p[0], 'Catálogo'))); }));
+  (c.hitos || []).forEach(([hc]) => { if (hc === 'MANT') return; OE_UFS.forEach(uf => { if (c.cat[hc + '|' + uf]) return; oePaquetesDe(c, hc, uf).forEach(p => p[1].forEach(a => add(a[0], a[1], a[2], uf, oeHitoTxt(hc) || HN[hc] || hc, p[0], 'Catálogo'))); }); }); // UF sin lista propia (UF6, UF7 y algunos hitos): usan la de otra UF con su propio código
   Object.keys(c.sub || {}).forEach(k => c.sub[k].forEach(p => p[1].forEach(a => add(a[0], a[1], a[2], k === 'UF0' ? 'UF0' : '', k === 'UF0' ? 'MANTENIMIENTO' : k, p[0], 'Catálogo'))));
   ((OE && OE.ccs) || []).forEach(x => add(x.cod, x.act, x.und, x.uf, oeHitoTxt(x.hito), x.pq, 'Creado por ' + x.por + ' · ' + String(x.ts).slice(0, 10), x.ts));
   return m;
@@ -3861,20 +3970,35 @@ async function subirXlsOe(file) {
   hcc.forEach(f => { const cod = nrm(f['Código']).toUpperCase().replace(/\s+/g, ''); if (!cod || !CAT[cod] || !('Estado' in f)) return;
     const e = nrm(f['Estado']).toUpperCase(); if (!e) return; const nv = /^INACT/.test(e) ? 'INACTIVO' : /^ACT/.test(e) ? 'ACTIVO' : ''; if (!nv) return;
     if (nv === (ccInact(cod) ? 'INACTIVO' : 'ACTIVO')) return; cambEst[nv].push(cod); verE.push((nv === 'INACTIVO' ? '⏸ ' : '▶ ') + cod + ' · ' + String(CAT[cod][0]).slice(0, 50) + ' → ' + nv); });
+  // Cada fila se revisa completa antes de aplicarla: si algo no corresponde (hito/UF/paquete/centro de costo, abscisas, números, fecha), la fila NO se aplica y se explica por qué.
+  // Pegar valores en Excel se salta las listas desplegables, por eso esta revisión se repite aquí.
+  const AR = await oeArbol(), nSet = new Set(nuevos.map(x => x.cod)), hoyS = D.hoy || bogota(), CST = ['ORIENTAL', 'OCCIDENTAL', 'NO APLICA'], NUM = ['largo', 'ancho', 'alto', 'cantidad', 'descuento'], nuevoPor = {}; nuevos.forEach(x => { nuevoPor[x.cod] = x; });
+  const inactEf = c => cambEst.INACTIVO.indexOf(c) >= 0 ? true : cambEst.ACTIVO.indexOf(c) >= 0 ? false : ccInact(c), rangoUf = uf => UF_ABS[uf] ? abK(UF_ABS[uf][0]) + ' a ' + abK(UF_ABS[uf][1]) : '';
   filas.forEach((f, i) => {
     const id = nrm(f['ID']).toUpperCase(); if (!id) return;
     const r = por[id]; if (!r) { errores.push('Fila ' + (i + 2) + ': el ID ' + id + ' no existe en las fechas filtradas (no se toca)'); return; }
-    const campos = {}, dif = [];
+    const campos = {}, dif = [], mal = [], anul = r.rev === 'RECHAZADO' || nrm(f['Estado']).toUpperCase() === 'ANULADO';
     OE_XL.forEach(([t0, k]) => { let t = t0;
       if (k === 'fecha' && !(t in f) && 'Fecha' in f) t = 'Fecha'; // Excel descargados antes del cambio de nombre
-      if (!k || !(t in f)) return;
+      if (!k || !(t in f) || k === 'actividad' || k === 'und') return; // Actividad y Und salen del centro de costo (se llenan solas)
       let nv = f[t], ant = r[k];
-      if (k === 'fecha') { nv = fecha(nv); ant = r.fecha; }
-      else if (k === 'hito') { const c = hit[nrm(nv).toUpperCase()]; if (!c) { errores.push('Fila ' + (i + 2) + ': hito «' + nrm(nv) + '» no existe'); return; } nv = c; }
+      if (k === 'fecha') { nv = fecha(nv); ant = r.fecha; if (!igual(nv, ant)) { if (!/^\d{4}-\d{2}-\d{2}$/.test(nv) || isNaN(Date.parse(nv))) { mal.push('fecha no válida'); return; } if (nv > hoyS) { mal.push('la fecha no puede ser futura'); return; } } }
+      else if (k === 'hito') { if (!nrm(nv) && !nrm(ant)) return; const c = hit[nrm(nv).toUpperCase()]; if (!c) { mal.push('hito «' + nrm(nv) + '» no existe'); return; } nv = c; }
+      else if (k === 'red') { const c = oeRedCanon(AR, nv); if (nrm(nv) && !c) { mal.push('tipo de red «' + nrm(nv) + '» no existe (elige CAPEX o una red de la lista)'); return; } nv = c; }
+      else if (k === 'uf') { if (!nrm(nv) && !nrm(ant)) return; nv = oeU(nv); if (!/^UF[0-7]$/.test(nv)) { mal.push('UF «' + nrm(f[t]) + '» no es válida (UF0 a UF7)'); return; } }
+      else if (k === 'costado') { nv = nrm(nv).toUpperCase(); if (nv && CST.indexOf(nv) < 0) { mal.push('costado «' + nrm(f[t]) + '» no es válido (ORIENTAL, OCCIDENTAL o NO APLICA)'); return; } }
+      else if (k === 'abIni' || k === 'abFin') { if (nrm(nv)) { const a = abTxt(nv); if (!a) { mal.push(t + ' «' + nrm(nv) + '» no es válida (ej. K12+340)'); return; } nv = a; if (abTxt(ant) === a) return; } else nv = ''; } // si solo cambia la forma de escribirla (K01+640 = K1+640) no es un cambio
+      else if (NUM.indexOf(k) >= 0) { if (nrm(nv) !== '') { if (!esN(nv) || Number(nrm(nv).replace(',', '.')) < 0) { mal.push(t + ' «' + nrm(nv) + '» debe ser un número mayor o igual a 0'); return; } nv = Number(nrm(nv).replace(',', '.')); } else nv = ''; if (k === 'descuento' && (nv === '' || nv === 0) && (nrm(ant) === '' || Number(ant) === 0)) return; } // descuento vacío = 0
       if (igual(nv, ant)) return;
-      if (k === 'cc' && !valido[nrm(nv).toUpperCase().replace(/\s+/g, '')]) { errores.push('Fila ' + (i + 2) + ' (' + id + '): el centro de costo «' + nrm(nv) + '» no está en la hoja Centros de costo (no se asigna)'); return; }
-      campos[k] = k === 'cc' ? nrm(nv).toUpperCase().replace(/\s+/g, '') : nrm(nv); dif.push(t + ': ' + (k === 'hito' ? oeHitoTxt(ant) : k === 'fecha' ? fmtF(ant) : nrm(ant) || '—') + ' → ' + (k === 'hito' ? oeHitoTxt(nv) : k === 'fecha' ? fmtF(nv) : nrm(nv) || '—'));
+      if (k === 'cc') { const cc = ccKey(nv); if (!valido[cc] || cc === 'NUEVA') { mal.push('el centro de costo «' + nrm(nv) + '» no está en la hoja Centros de costo'); return; } if (inactEf(cc)) { mal.push('el centro de costo ' + cc + ' está INACTIVO (no se asigna)'); return; } nv = cc; }
+      campos[k] = nrm(nv); dif.push(t + ': ' + (k === 'hito' ? oeHitoTxt(ant) : k === 'fecha' ? fmtF(ant) : nrm(ant) || '—') + ' → ' + (k === 'hito' ? oeHitoTxt(nv) : k === 'fecha' ? fmtF(nv) : nrm(nv) || '—'));
     });
+    const fin = k => k in campos ? campos[k] : r[k];
+    if (!mal.length && !anul && ['hito', 'red', 'uf', 'paquete', 'cc'].some(k => k in campos)) { // el árbol hito → UF → paquete → centro de costo debe quedar coherente
+      const ch = oeChequea(AR, { hito: fin('hito'), red: oeRedCanon(AR, fin('red')) || fin('red'), uf: fin('uf'), pq: fin('paquete'), cc: fin('cc') }, nSet); if (ch.msg) mal.push(ch.msg + ' (hito, UF, paquete y centro de costo deben corresponder entre sí)'); }
+    if (!mal.length && ['abIni', 'abFin', 'uf'].some(k => k in campos)) [['Abscisa inicial', fin('abIni')], ['Abscisa final', fin('abFin')]].forEach(([t, v]) => { if (v && abFuera(oeU(fin('uf')), v)) mal.push(t + ' ' + abTxt(v) + ' está fuera de la ' + oeU(fin('uf')) + ' (va de ' + rangoUf(oeU(fin('uf'))) + ')'); });
+    if (mal.length) { errores.push('Fila ' + (i + 2) + ' (' + id + '): ' + mal.join(' · ') + ' → esta fila NO se aplica'); return; }
+    if ('cc' in campos) { const x = CAT[campos.cc] || (nuevoPor[campos.cc] && [nuevoPor[campos.cc].act, nuevoPor[campos.cc].und]); if (x) { if (nrm(x[0]) !== nrm(r.actividad)) { campos.actividad = nrm(x[0]); dif.push('Actividad: ' + (nrm(r.actividad) || '—') + ' → ' + nrm(x[0])); } if (nrm(x[1]).toUpperCase() !== nrm(r.und).toUpperCase()) { campos.und = nrm(x[1]); dif.push('Und: ' + (nrm(r.und) || '—') + ' → ' + nrm(x[1])); } } }
     if (dif.length) { mods.push({ id: id, campos: campos, motivo: 'Modificación masiva por Excel' }); ver.push('✏️ ' + id + ' · ' + nrm(r.actividad).slice(0, 35) + ' · ' + dif.join(' · ')); }
   });
   const nEst = cambEst.INACTIVO.length + cambEst.ACTIVO.length;
@@ -3889,15 +4013,15 @@ async function subirXlsOe(file) {
       ver.length ? h('b', {}, 'Registros modificados') : null,
       h('ul', { style: 'margin:8px 0' }, ver.slice(0, 300).map(x => h('li', { class: 'small' }, x))), ver.length > 300 ? h('div', { class: 'small' }, '… y ' + (ver.length - 300) + ' más') : null,
       h('div', { style: 'display:flex;gap:8px;justify-content:flex-end' }, h('button', { class: 'sec', onclick: () => ov.remove() }, 'Cancelar'), h('button', { style: 'background:#0a7a32;color:#fff;border:0', onclick: async () => { ov.remove();
-        const res = { cc: 0, ccErr: [], ap: 0, err: [], falla: '' };
+        const res = { cc: 0, ccErr: [], ap: 0, err: [], falla: '' }, lote = oeLoteNuevo();
         if (nuevos.length) { banner('Creando centros de costo…');
-          const x = await apiReint({ accion: 'admin_oe_ccnuevo', llave: LLAVE, lista: nuevos });
+          const x = await apiReint({ accion: 'admin_oe_ccnuevo', llave: LLAVE, lista: nuevos, lote: lote });
           if (!x || !x.ok) { banner((x && x.mensaje) || 'Sin señal: no se guardó', 'mal'); alertaOe('No se aplicó nada', [(x && x.mensaje) || 'Sin señal con el servidor.', 'Vuelve a subir el mismo Excel.']); return; }
           OE.ccs = x.ccs; CDB.del('admin_oe'); res.cc = x.creados || 0; res.ccErr = x.errores || []; }
         for (const est of ['INACTIVO', 'ACTIVO']) { if (!cambEst[est].length) continue; banner('Cambiando estado de centros de costo…');
-          const x = await apiReint({ accion: 'admin_oe_cc_estado', llave: LLAVE, codigos: cambEst[est], estado: est, motivo: 'Modificación masiva por Excel' });
+          const x = await apiReint({ accion: 'admin_oe_cc_estado', llave: LLAVE, codigos: cambEst[est], estado: est, motivo: 'Modificación masiva por Excel', lote: lote });
           if (x && x.ok) { OE.ccest = x.estados; CDB.del('admin_oe'); res.est = (res.est || 0) + (x.cambiados || 0); } else res.err.push('No se cambió el estado de ' + cambEst[est].length + ' centro(s) de costo: ' + ((x && x.mensaje) || 'sin señal') + '. Vuelve a subir el Excel.'); }
-        if (mods.length) await enviarRevOe(mods, true, res);
+        if (mods.length) await enviarRevOe(mods, true, res, lote);
         const L = [], malo = !!res.falla || res.err.length > 0 || res.ccErr.length > 0;
         if (res.cc) L.push('✔ ' + res.cc + ' centro(s) de costo nuevo(s) creados');
         if (res.est) L.push('✔ ' + res.est + ' centro(s) de costo con estado cambiado');
@@ -3905,7 +4029,7 @@ async function subirXlsOe(file) {
         if (mods.length) { if (res.falla) { L.push('✖ NO se guardaron los cambios en los registros: ' + res.falla); L.push('Los centros de costo nuevos ya quedaron creados. Vuelve a subir el mismo Excel para terminar: no se duplica nada.'); } else L.push('✔ ' + res.ap + ' de ' + mods.length + ' registro(s) actualizados'); }
         res.err.forEach(m => L.push('✖ ' + m));
         banner(malo ? 'La subida no quedó completa: revisa el resumen' : '✔ Excel aplicado: ' + (res.cc ? res.cc + ' centro(s) nuevo(s) · ' : '') + (res.est ? res.est + ' estado(s) de centros · ' : '') + res.ap + ' registro(s)', malo ? 'mal' : 'ok');
-        alertaOe(malo ? 'Resultado de la subida (con avisos)' : 'Excel aplicado', L);
+        alertaOe(malo ? 'Resultado de la subida (con avisos)' : 'Excel aplicado', L, (res.cc || res.est || res.ap) ? ov2 => h('button', { class: 'sec', style: 'width:auto;padding:0 14px;color:#b3261e', onclick: () => { ov2.remove(); oeLoteDeshacer(lote, ''); } }, '↩ Deshacer esta carga') : null);
       } }, '✔ Aplicar'))));
   document.body.appendChild(ov);
 }
