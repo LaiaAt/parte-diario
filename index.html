@@ -416,8 +416,8 @@ function semanaPartes(todos, h0) {
   return fila;
 }
 async function pintarBiblio(lista) {
-  lista = lista.filter(x => !estaElim(x.fecha, x.n));
-  const cola = ((await kv.get('cola')) || []).filter(e => e.llave === user.llave && !estaElim(e.parte.fecha, e.parte.n));
+  lista = (Array.isArray(lista) ? lista : []).filter(x => x && x.fecha && !estaElim(x.fecha, x.n));
+  const cola = ((await kv.get('cola')) || []).filter(e => e && e.parte && e.parte.fecha && e.llave === user.llave && !estaElim(e.parte.fecha, e.parte.n)); // datos guardados por versiones viejas no deben trabar la pantalla
   const h0 = hoy(), por = {}, permit = fechasPermitidas();
   const K = (f, n) => f + '|' + (n || 1);
   lista.forEach(x => { por[K(x.fecha, x.n)] = { fecha: x.fecha, n: x.n || 1, pdf: x.pdf, rev: x.rev || 1, pend: false, creado: x.creado || '' }; });
