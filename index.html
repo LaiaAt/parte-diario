@@ -366,8 +366,23 @@ function cajaAvisos() {
   return c;
 }
 
+// Si algo falla al abrir «Mis partes» no se deja el «Cargando…» eterno: a los 12 s avisa, muestra el motivo y deja reintentar
+const ERRS = [];
+window.addEventListener('error', e => { ERRS.push(String(e.message || e).slice(0, 120)); });
+window.addEventListener('unhandledrejection', e => { ERRS.push(String(e.reason && e.reason.message || e.reason || '').slice(0, 120)); });
+function vigilarCarga() {
+  setTimeout(() => {
+    const B = $('biblio'); if (!B || B.hidden || !user) return;
+    if (/Mis partes|Crear parte/.test(B.textContent)) return;
+    B.appendChild(h('div', { class: 'card', style: 'margin-top:12px;border:2px solid #e65100' },
+      h('b', {}, 'Tarda más de lo normal'), h('br'),
+      h('small', {}, 'Revisa tu señal. ' + (ERRS.length ? 'Detalle: ' + ERRS.slice(-2).join(' | ') : '')),
+      h('div', { style: 'margin-top:8px' }, h('button', { onclick: () => location.reload() }, '🔄 Reintentar'))));
+  }, 12000);
+}
 let ult = null;
 async function abrir(r) {
+  vigilarCarga();
   ['login', 'listo', 'app', 'barra'].forEach(i => $(i).hidden = true);
   $('biblio').hidden = false;
   $('biblio').textContent = '';
@@ -380,8 +395,8 @@ async function abrir(r) {
       else if (/no v[aá]lida|inactiv/i.test(x.mensaje || '')) await cerrarSesion(x.mensaje);
     }).catch(() => {});
   }
-  await biblioteca(true);
-  sincronizar(false);
+  try { await biblioteca(true); } catch (e) { ERRS.push('biblioteca: ' + String(e && e.message || e).slice(0, 100)); if (!/Mis partes|Crear parte/.test($('biblio').textContent)) $('biblio').appendChild(h('div', { class: 'card', style: 'margin-top:12px;border:2px solid #e65100' }, h('b', {}, 'No se pudieron abrir tus partes'), h('br'), h('small', {}, 'Detalle: ' + ERRS.slice(-2).join(' | ')), h('div', { style: 'margin-top:8px' }, h('button', { onclick: () => location.reload() }, '🔄 Reintentar')))); }
+  try { sincronizar(false); } catch (e) { ERRS.push('sincronizar: ' + String(e && e.message || e).slice(0, 100)); }
 }
 
 const ELIM = {};
