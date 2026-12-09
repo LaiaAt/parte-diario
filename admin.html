@@ -231,7 +231,7 @@ header>span{gap:6px!important;min-width:0}
 @media (max-width:700px){.oefil{display:flex!important;flex-direction:column;align-items:stretch!important}.oefil>*{width:100%!important;min-width:0!important;max-width:100%!important}}
 #quien{cursor:pointer;border-radius:8px;padding:2px 4px}#quien:hover{background:rgba(255,255,255,.14)}#quien:not(:empty)::before{content:"⚙ ";opacity:.85}
 .clCard.cuCard{max-width:1020px;padding:16px 18px;max-height:calc(100vh - 32px);overflow:auto}.cuTop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.cuTop h2{margin:0;font-size:20px}
-.cuX{width:auto;min-height:36px;padding:0 12px;background:#e7ebef;color:#223;border:0}.cuTabs{display:inline-flex;gap:4px;background:#e7ebef;border-radius:12px;padding:4px;margin:0 0 10px}
+.cuX{width:auto;min-height:32px;padding:0 10px;background:#e7ebef;color:#223;border:0}.cuTabs{display:inline-flex;gap:4px;background:#e7ebef;border-radius:12px;padding:4px;margin:0 0 10px}
 .cuTabs button{width:auto;min-height:34px;padding:0 14px;border:0;border-radius:9px;font-weight:800;background:transparent;color:#334}.cuTabs button.on{background:#0a7a32;color:#fff}
 .cuF{display:grid;grid-template-columns:150px 1fr;gap:8px 12px;align-items:start;margin:0 0 6px}.cuF>b{color:#4a5560;font-weight:700;font-size:13px;padding-top:2px}.cuF .v{min-width:0}
 .cuChip{display:inline-block;background:#e3f4e8;color:#0a7a32;border-radius:999px;padding:2px 10px;margin:0 4px 2px 0;font-size:13px;font-weight:700}.cuChip.no{background:#eef1f4;color:#5b6670}
@@ -2663,6 +2663,7 @@ function pintarOeFormatos(c) {
   if (!FMEDITA) {
     c.appendChild(h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:0 0 10px;background:#fff' },
       h('span', { style: 'flex:1;min-width:200px;font-size:14px' }, '✍️ Firman: ', h('b', {}, nomF('topo')), ' · ', h('b', {}, nomF('cg'))),
+      h('span', { class: 'small' }, 'En curso: ' + fmRango(lun, fmSuma(lun, 6))),
       h('button', { class: 'sec', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => { FMEDITA = true; rep(); } }, 'Editar')));
   } else {
     const cam = (k, cc, ph) => h('input', { type: 'text', value: (fi[k] && fi[k][cc]) || '', placeholder: ph, 'data-fk': k, 'data-fc': cc, style: 'flex:1;min-width:150px;min-height:36px;padding:4px 8px;font-size:14px' + (cc === 'nombre' ? ';text-transform:uppercase' : '') });
@@ -2678,7 +2679,6 @@ function pintarOeFormatos(c) {
         } }, 'Guardar'),
         h('button', { class: 'sec', style: 'width:auto;min-height:36px;padding:0 14px', onclick: () => { FMEDITA = false; rep(); } }, 'Cancelar'))));
   }
-  c.appendChild(h('div', { class: 'small', style: 'margin:0 0 8px' }, 'En curso: ' + fmRango(lun, fmSuma(lun, 6)) + ' · se cierra el domingo'));
   const cont = h('div'), est = h('span', { class: 'small', style: 'white-space:nowrap' });
   const buscar = h('input', { type: 'search', value: FMQ, placeholder: '🔎 Buscar semana, código, actividad, ID, UF, abscisa, cuadrilla…', style: 'flex:1;min-width:0;font-size:16px;padding:10px' });
   buscar.oninput = () => {
@@ -2706,19 +2706,21 @@ function pintarOeFormatos(c) {
     const det = h('details', { style: 'border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff' });
     if (FMABIERTAS[ini] || buscando) det.open = true;
     det.addEventListener('toggle', () => { if (buscando) return; if (det.open) FMABIERTAS[ini] = 1; else delete FMABIERTAS[ini]; });
-    det.appendChild(h('summary', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;cursor:pointer;list-style:none' },
-      h('b', { style: 'font-size:15px;flex:1;min-width:200px' }, 'Semana ' + f0.semana + ' · ' + fmRango(f0.ini, f0.fin)),
-      h('span', { style: 'font-size:13px;font-weight:700;color:' + (nF === G.length ? '#1b5e20' : '#8a5a00') }, (nF === G.length ? '✔ ' : '') + nF + '/' + G.length + ' firmados')));
-    const cuerpo = h('div', { style: 'padding:0 12px 10px' });
-    if (G.length > 1) cuerpo.appendChild(h('div', { style: 'margin:0 0 8px' }, h('button', { class: 'sec', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => xlsxFormatos(G.map(g => g.codigo), 'AC-' + f0.anio + '-S' + String(f0.semana).padStart(2, '0')) }, '⬇ Excel de la semana'), h('button', { class: 'sec', style: 'width:auto;min-height:34px;padding:0 12px;margin-left:8px', onclick: () => xlsxFormatos(G.map(g => g.codigo), 'AC-' + f0.anio + '-S' + String(f0.semana).padStart(2, '0'), 'pdf') }, '⬇ PDF de la semana')));
+    const nomSem = 'AC-' + f0.anio + '-S' + String(f0.semana).padStart(2, '0'), codS = G.map(g => g.codigo);
+    const bt = (t, tipo) => h('button', { class: 'sec', 'data-sem': tipo || 'xlsx', style: 'width:auto;min-height:32px;padding:0 10px;white-space:nowrap', onclick: ev => { ev.preventDefault(); ev.stopPropagation(); xlsxFormatos(codS, nomSem, tipo); } }, t);
+    det.appendChild(h('summary', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;cursor:pointer;list-style:none' },
+      h('b', { style: 'font-size:15px;flex:1;min-width:190px' }, 'Semana ' + f0.semana + ' · ' + fmRango(f0.ini, f0.fin)),
+      h('span', { style: 'font-size:13px;font-weight:700;color:' + (nF === G.length ? '#1b5e20' : '#8a5a00') }, (nF === G.length ? '✔ ' : '') + nF + '/' + G.length + ' firmados'),
+      bt('⬇ Excel'), bt('⬇ PDF', 'pdf')));
+    const cuerpo = h('div', { style: 'padding:0 12px 6px' });
     G.forEach(g => {
       const fm = g.firmado;
-      cuerpo.appendChild(h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)' },
-        h('div', { style: 'flex:1;min-width:170px' }, h('b', {}, 'Cuadrilla ' + (g.cuadrilla || '—')), h('span', { class: 'small' }, ' · ' + g.n + (g.n === 1 ? ' actividad' : ' actividades')), buscando ? h('span', { style: 'font-size:12px;font-weight:700;color:#8a5a00' }, ' · ' + FMRES[g.codigo] + ' coincid.') : null, h('div', { class: 'small', style: 'color:#1b5e20' }, g.codigo)),
-        h('button', { class: 'sec', style: 'width:auto;min-height:36px;padding:0 12px;white-space:nowrap', onclick: () => xlsxFormatos([g.codigo], g._o ? g._o.codigo : g.codigo) }, '⬇ Excel'),
-        h('button', { class: 'sec', style: 'width:auto;min-height:36px;padding:0 12px;white-space:nowrap', onclick: () => xlsxFormatos([g.codigo], g._o ? g._o.codigo : g.codigo, 'pdf') }, '⬇ PDF'),
-        fm ? h('button', { class: 'sec', style: 'width:auto;min-height:36px;padding:0 12px;white-space:nowrap;color:#1b5e20', onclick: () => fmFirmadoVer(g) }, '✔ Firmado ' + fmDiaHora(fm.ts) + ' · Ver') : null,
-        h('button', { style: 'width:auto;min-height:36px;padding:0 12px;white-space:nowrap', onclick: ev => fmFirmadoSubir(g, ev) }, fm ? '📤 Subir otra' : '📤 Subir firmado')));
+      cuerpo.appendChild(h('div', { 'data-c': g.codigo, style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)' },
+        h('div', { style: 'flex:1;min-width:190px' }, h('b', {}, 'Cuadrilla ' + (g.cuadrilla || '—')), h('span', { class: 'small' }, ' · ' + g.codigo + ' · ' + g.n + (g.n === 1 ? ' act.' : ' act.')), buscando ? h('span', { style: 'font-size:12px;font-weight:700;color:#8a5a00' }, ' · ' + FMRES[g.codigo] + ' coincid.') : null),
+        h('button', { class: 'sec', style: 'width:auto;min-height:32px;padding:0 10px;white-space:nowrap', onclick: () => xlsxFormatos([g.codigo], g._o ? g._o.codigo : g.codigo) }, '⬇ Excel'),
+        h('button', { class: 'sec', style: 'width:auto;min-height:32px;padding:0 10px;white-space:nowrap', onclick: () => xlsxFormatos([g.codigo], g._o ? g._o.codigo : g.codigo, 'pdf') }, '⬇ PDF'),
+        fm ? h('button', { class: 'sec', style: 'width:auto;min-height:32px;padding:0 10px;white-space:nowrap;color:#1b5e20', onclick: () => fmFirmadoVer(g) }, '✔ Firmado ' + fmDiaHora(fm.ts) + ' · Ver') : null,
+        h('button', { style: 'width:auto;min-height:32px;padding:0 10px;white-space:nowrap', onclick: ev => fmFirmadoSubir(g, ev) }, fm ? '📤 Subir otra' : '📤 Subir firmado')));
     });
     det.appendChild(cuerpo); cont.appendChild(det);
   });
@@ -2729,22 +2731,35 @@ function fmComprimir(src, max, q) { // foto → JPEG liviano (por defecto máx. 
   max = typeof max === 'number' ? max : 900; q = typeof q === 'number' ? q : 0.62;
   return new Promise((res, rej) => { const i = new Image(); i.onload = () => { const e = Math.min(1, max / Math.max(i.naturalWidth, i.naturalHeight)), w = Math.round(i.naturalWidth * e), hh = Math.round(i.naturalHeight * e), cv = document.createElement('canvas'); cv.width = w; cv.height = hh; cv.getContext('2d').drawImage(i, 0, 0, w, hh); res({ data: cv.toDataURL('image/jpeg', q), w: w, h: hh }); }; i.onerror = () => rej(new Error('foto')); i.src = src; });
 }
+// Descarga de formatos: una barra de avance tapa el Dashboard (no deja tocar nada) hasta que termina
 async function xlsxFormatos(codigos, nombre, tipo) {
-  const pdf = tipo === 'pdf'; banner('Preparando el formato…');
-  try { if (pdf) { await cargaJs('vendor/jspdf.umd.min.js', () => window.jspdf); await cargaJs('pdf_fm.js', () => window.PDFM); } else await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'); } catch (e) { banner('Sin señal: no se pudo preparar el ' + (pdf ? 'PDF' : 'Excel'), 'mal'); return; }
+  if (document.getElementById('fmBloq')) return;
+  const pdf = tipo === 'pdf', barra = h('div', { style: 'height:100%;width:0;background:#1b5e20;transition:width .25s' }), txt = h('div', { style: 'font-size:14px;margin-top:8px;color:#333' }, 'Preparando…'), pct = h('b', { style: 'float:right' }, '0%');
+  const ov = h('div', { id: 'fmBloq', style: 'position:fixed;inset:0;z-index:99999;background:rgba(255,255,255,.82);display:flex;align-items:center;justify-content:center;padding:20px', onclick: e => e.stopPropagation() },
+    h('div', { style: 'background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:18px;width:min(420px,100%)' },
+      h('div', { style: 'font-weight:800;font-size:15px;margin-bottom:10px' }, pct, (pdf ? '📄 Generando PDF' : '📊 Generando Excel') + ' · ' + (codigos.length > 1 ? 'semana completa' : codigos[0])),
+      h('div', { style: 'height:12px;background:#e8ece9;border-radius:6px;overflow:hidden' }, barra), txt,
+      h('div', { class: 'small', style: 'margin-top:6px' }, 'No cierres ni muevas esta pantalla hasta que termine.')));
+  document.body.appendChild(ov);
+  const prog = (n, m) => { n = Math.max(0, Math.min(100, Math.round(n))); barra.style.width = n + '%'; pct.textContent = n + '%'; if (m) txt.textContent = m; };
+  try { await xlsxFormatos_(codigos, nombre, tipo, prog); } finally { prog(100); setTimeout(() => ov.remove(), 250); }
+}
+async function xlsxFormatos_(codigos, nombre, tipo, prog) {
+  const pdf = tipo === 'pdf'; prog(3, 'Preparando…');
+  try { if (pdf) { await cargaJs('vendor/jspdf.umd.min.js', () => window.jspdf); await cargaJs('pdf_fm.js', () => window.PDFM); } else await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'); prog(10, 'Trayendo los datos…'); } catch (e) { banner('Sin señal: no se pudo preparar el ' + (pdf ? 'PDF' : 'Excel'), 'mal'); return; }
   try {
     const det = [];
-    for (const cod of codigos) { const r = await api({ accion: 'admin_oe_formato', llave: LLAVE, codigo: cod }); if (!r.ok) { banner(r.mensaje || 'No se pudo traer el formato', 'mal'); return; } det.push(r); }
+    for (const cod of codigos) { const r = await api({ accion: 'admin_oe_formato', llave: LLAVE, codigo: cod }); if (!r.ok) { banner(r.mensaje || 'No se pudo traer el formato', 'mal'); return; } det.push(r); prog(10 + 20 * det.length / codigos.length, 'Trayendo los datos… ' + det.length + ' de ' + codigos.length); }
     const T = []; det.forEach(d => d.registros.filter(r => r.nfotos > 0).slice(0, 15).forEach(r => T.push(r))); // una foto por reporte, máximo 15 por formato
     const FO = {}; let hechas = 0, sig = 0;
     const una = async r => { for (let k = 0; k < 3; k++) { try { const x = await api({ accion: 'admin_oe_foto', llave: LLAVE, id: r.id }, 60000); if (x.ok) { FO[r.id] = await Promise.all((x.datas || []).slice(0, 1).map(x => fmComprimir(x))); return; } } catch (e) {} } throw new Error('No se pudieron traer las fotos del registro ' + r.id); };
-    const obrero = async () => { while (sig < T.length) { const r = T[sig++]; await una(r); hechas++; banner('Preparando las fotos… ' + hechas + ' de ' + T.length); } };
-    if (T.length) { banner('Preparando las fotos… 0 de ' + T.length); await Promise.all([obrero(), obrero(), obrero()]); }
-    banner(pdf ? 'Armando el PDF…' : 'Armando el Excel…'); await logoPl();
+    const obrero = async () => { while (sig < T.length) { const r = T[sig++]; await una(r); hechas++; prog(30 + 55 * hechas / T.length, 'Preparando las fotos… ' + hechas + ' de ' + T.length); } };
+    if (T.length) { prog(30, 'Preparando las fotos… 0 de ' + T.length); await Promise.all([obrero(), obrero(), obrero()]); }
+    prog(88, pdf ? 'Armando el PDF…' : 'Armando el Excel…'); await logoPl();
     if (pdf) { const doc = window.PDFM.generar(det, FO, LOGO_PL, FM_COLS, abFm, window.jspdf.jsPDF); bajar(doc.output('blob'), nombre + '.pdf'); banner('✔ PDF descargado', 'ok'); return; }
     const wb = new ExcelJS.Workbook(); wb.creator = MARCA.s || MARCA.t; wb.created = new Date();
     det.forEach(d => fmArmar(wb, d, FO, LOGO_PL));
-    const buf = await wb.xlsx.writeBuffer(); bajar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nombre + '.xlsx');
+    prog(95, 'Guardando el archivo…'); const buf = await wb.xlsx.writeBuffer(); bajar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nombre + '.xlsx');
     banner('✔ Excel descargado', 'ok');
   } catch (e) { console.error(e); banner(String(e && e.message || 'No se pudo armar el Excel') + '. Reintenta.', 'mal'); }
 }
