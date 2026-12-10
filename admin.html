@@ -2509,9 +2509,10 @@ async function xlsxOe() {
   w3c.dataValidations.add('A' + f3a + ':A' + f3z, { type: 'custom', allowBlank: true, formulae: ['COUNTIF(ccCod,TRIM(A' + f3a + '))=1'], showErrorMessage: true, errorStyle: 'stop', errorTitle: 'Código repetido', error: 'Ese código ya existe en la lista. Cada código es único: escribe otro.', showInputMessage: true, promptTitle: 'Código nuevo', prompt: 'Debe ser único: no puede estar ya en la lista.' });
   w3c.dataValidations.add('E' + f3a + ':E' + f3z, { type: 'list', allowBlank: true, formulae: ['lsH'], showErrorMessage: true, errorTitle: 'Hito', error: 'Elige un hito de la lista.', showInputMessage: true, promptTitle: 'Hito', prompt: 'Elige un hito de la lista (obligatorio, uno solo).' });
   w3c.dataValidations.add('D' + f3a + ':D' + f3z, { type: 'list', allowBlank: true, formulae: ['lsUF8'], showErrorMessage: true, errorTitle: 'UF', error: 'Elige UF0 a UF7' });
-  w3c.getRow(nF3 + 2).getCell(8).value = '◀ Escribe aquí los centros de costo nuevos (código, actividad, und, UF, hito y paquete), uno por fila y sin dejar filas vacías. Cada código es único: no se puede repetir, y lleva un solo hito. Luego se eligen en la hoja 2. Para dejar de ofrecer uno en la app de los topógrafos, cambia su Estado a INACTIVO.';
+  w3c.getRow(nF3 + 2).getCell(8).value = '◀ Escribe aquí los centros de costo nuevos (código, actividad, und, UF, hito y paquete), uno por fila y sin dejar filas vacías. Cada código es único: no se puede repetir, y lleva un solo hito. Si una fila sale en rojo, su código está repetido y no se crea. Luego se eligen en la hoja 2. Para dejar de ofrecer uno en la app de los topógrafos, cambia su Estado a INACTIVO.';
   w3c.autoFilter = { from: { row: 1, column: 1 }, to: { row: nF3 + 1, column: 9 } };
   w3c.addConditionalFormatting({ ref: 'G2:G' + (nF3 + 1), rules: [{ type: 'cellIs', operator: 'equal', priority: 1, formulae: ['"INACTIVO"'], style: { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFB3261E' } }, font: { bold: true, color: { argb: 'FFFFFFFF' } } } }] });
+  w3c.addConditionalFormatting({ ref: 'A' + f3a + ':F' + f3z, rules: [{ type: 'expression', priority: 2, formulae: ['AND($A' + f3a + '<>"",OR(COUNTIFS($A$2:$A$' + f3z + ',$A' + f3a + ',$E$2:$E$' + f3z + ',$E' + f3a + ')>1,COUNTIF($A$2:$A$' + f3z + ',$A' + f3a + ')>1))'], style: { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFFFC7CE' } }, font: { bold: true, color: { argb: 'FF9C0006' } } } }] });
   await w3c.protect('', { selectLockedCells: true, selectUnlockedCells: true, formatColumns: true, autoFilter: true });
   const cc = col('C. costos'), vc = col('Verificación'), rojo = { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFFFC7CE' } }, fRojo = { bold: true, color: { argb: 'FF9C0006' } };
   const malEn = (t, msgs, p) => ws.addConditionalFormatting({ ref: rango(t), rules: [{ type: 'expression', priority: p, formulae: ['OR(' + msgs.map(m => '$' + vc + '2="' + m + '"').join(',') + ')'], style: { fill: rojo, font: fRojo } }] });
@@ -4024,10 +4025,11 @@ async function subirXlsOe(file) {
   const CAT = await catOe(), nuevos = [], verN = [], valido = {}; Object.keys(CAT).forEach(k => { valido[k] = 1; });
   const mods = [], ver = [], errores = errores0.slice();
   // Cada código de la hoja 3 es único (centros de costo e ítems): ni dentro del Excel ni contra lo que ya existe. Un centro nuevo pide un solo hito, de los existentes. Los códigos del catálogo inicial que ya se comparten entre hitos salen en una fila por hito y se permiten solo hasta su cantidad de hitos.
-  const vistoEn = {}, vistoN = {};
+  const vistoEn = {}, vistoN = {}, vistoK = {};
   hcc.forEach((f, i) => { const cod = nrm(f['Código']).toUpperCase().replace(/\s+/g, ''); if (!cod || cod === 'NUEVA') return;
     const nCat = CAT[cod] ? Math.max(1, CAT[cod][7].length) : 0; vistoN[cod] = (vistoN[cod] || 0) + 1;
-    if (vistoN[cod] > Math.max(nCat, 1)) { errores.push('Centros de costo, fila ' + (i + 2) + ': el código ' + cod + ' ya está en la fila ' + (vistoEn[cod] + 2) + (CAT[cod] ? ' («' + String(CAT[cod][0]).slice(0, 60) + '»)' : '') + '. Los códigos no se pueden repetir (no se crea)'); return; }
+    const hKey = cod + '|' + nrm(f['Hito'] || f['Hitos'] || f['Hitos donde se usa']).toUpperCase(); vistoK[hKey] = (vistoK[hKey] || 0) + 1;
+    if (vistoN[cod] > Math.max(nCat, 1) || vistoK[hKey] > 1) { errores.push('Centros de costo, fila ' + (i + 2) + ': el código ' + cod + ' ya está en la fila ' + (vistoEn[cod] + 2) + (CAT[cod] ? ' («' + String(CAT[cod][0]).slice(0, 60) + '»)' : '') + '. Los códigos no se pueden repetir (no se crea)'); return; }
     if (vistoEn[cod] === undefined) vistoEn[cod] = i; if (valido[cod]) return;
     const act = nrm(f['Actividad']), und = nrm(f['Und']).toUpperCase(), hn = nrm(f['Hitos'] || f['Hito'] || f['Hitos donde se usa']);
     if (!act || !und) { errores.push('Centros de costo, fila ' + (i + 2) + ': a ' + cod + ' le falta la actividad o la unidad (no se crea)'); return; }
@@ -4229,9 +4231,10 @@ function autLista() {
     ed ? h('button', { class: 'sec', onclick: () => autorizarParte({ llave: a.llave, nombre: a.usuario }, a.fecha, true) }, 'Quitar') : null)));
 }
 async function autorizarParte(u, f, quitar) {
-  const txt = quitar ? '¿Quitar la autorización de ' + u.nombre + ' para el parte del ' + fmtF(f) + '?'
-    : '¿Autorizar a ' + u.nombre + ' a crear el parte del ' + fmtF(f) + '?\n\nSolo vale HOY (' + fmtF(D.hoy) + '); mañana se vence.';
-  if (!confirm(txt)) return;
+  const txt = quitar ? u.nombre + ' deja de poder crear el parte del ' + fmtF(f) + '.'
+    : u.nombre + ' podrá crear el parte del ' + fmtF(f) + '.\n\nSolo vale HOY (' + fmtF(D.hoy) + '); mañana se vence.';
+  // Cuadro dentro de la página: el aviso nativo del navegador lo bloquean muchos celulares y entonces el toque no hacía nada
+  if (!(await avDialogo({ titulo: quitar ? 'Quitar autorización' : 'Autorizar parte', ayuda: txt, ok: quitar ? 'Quitar' : 'Autorizar', peligro: !!quitar }))) return;
   banner('Guardando autorización…');
   try {
     const r = await api({ accion: 'admin_autorizar_parte', llave: LLAVE, destino: u.llave, fecha: f, quitar: !!quitar });
