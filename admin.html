@@ -378,6 +378,7 @@ header>span{gap:6px!important;min-width:0}
 .av-grid.av-full .av-panel{top:0!important;z-index:1600!important}}
 /* ===== Celular: diseño compacto (no cambia el PC) ===== */
 @media (min-width:900px){.vistaAct{display:none}}
+.fmBtns{display:contents}
 @media (max-width:899px){
   header .logo{display:none!important}
   .ayu{display:none!important}
@@ -417,6 +418,16 @@ header>span{gap:6px!important;min-width:0}
   .bajasTr button{width:100%!important;margin:0!important;padding:9px 6px!important;font-size:13.5px!important;line-height:1.2}
   .chips{gap:6px!important;margin:4px 0 8px!important}
   .chip{padding:7px 11px!important;font-size:14px!important}
+  .fmFila{display:block!important;padding:8px 0!important}
+  .fmBtns{display:grid!important;grid-template-columns:1fr 1fr 1.5fr;gap:6px;margin-top:6px}
+  .fmBtns button{width:100%!important;margin:0!important;padding:0 4px!important;min-height:38px!important;font-size:14px}
+  .fmBtns .fmVer{grid-column:1/-1}
+  .fmSum>b{flex:1 1 100%!important;min-width:0!important}
+  .fmSum>span{flex:1}
+  .oeAcc{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important}
+  .oeAcc>*{grid-column:auto!important}
+  .oeAcc>button{width:100%!important;margin:0!important;font-size:14.5px!important;padding:0 6px!important;min-height:42px}
+  .oeAcc>button:first-child,.oeAcc>span{grid-column:1/-1!important}
 }
 </style>
 <script src="marca.js"></script>
@@ -2906,19 +2917,20 @@ function pintarOeFormatos(c) {
     det.addEventListener('toggle', () => { if (buscando) return; if (det.open) FMABIERTAS[ini] = 1; else delete FMABIERTAS[ini]; });
     const nomSem = 'AC-' + f0.anio + '-S' + String(f0.semana).padStart(2, '0'), codS = G.map(g => g.codigo);
     const bt = (t, tipo) => h('button', { class: 'sec', 'data-sem': tipo || 'xlsx', style: 'width:auto;min-height:32px;padding:0 10px;white-space:nowrap', onclick: ev => { ev.preventDefault(); ev.stopPropagation(); xlsxFormatos(codS, nomSem, tipo); } }, t);
-    det.appendChild(h('summary', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;cursor:pointer;list-style:none' },
+    det.appendChild(h('summary', { class: 'fmSum', style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;cursor:pointer;list-style:none' },
       h('b', { style: 'font-size:15px;flex:1;min-width:190px' }, 'Semana ' + f0.semana + ' · ' + fmRango(f0.ini, f0.fin)),
       h('span', { style: 'font-size:13px;font-weight:700;color:' + (nF === G.length ? '#1b5e20' : '#8a5a00') }, (nF === G.length ? '✔ ' : '') + nF + '/' + G.length + ' firmados'),
       bt('⬇ Excel'), bt('⬇ PDF', 'pdf')));
     const cuerpo = h('div', { style: 'padding:0 12px 6px' });
     G.forEach(g => {
       const fm = g.firmado;
-      cuerpo.appendChild(h('div', { 'data-c': g.codigo, style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)' },
-        h('div', { style: 'flex:1;min-width:190px' }, h('b', {}, 'Cuadrilla ' + (g.cuadrilla || '—')), h('span', { class: 'small' }, ' · ' + g.codigo + ' · ' + g.n + (g.n === 1 ? ' act.' : ' act.')), buscando ? h('span', { style: 'font-size:12px;font-weight:700;color:#8a5a00' }, ' · ' + FMRES[g.codigo] + ' coincid.') : null),
+      cuerpo.appendChild(h('div', { class: 'fmFila', 'data-c': g.codigo, style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)' },
+        h('div', { class: 'fmNom', style: 'flex:1;min-width:190px' }, h('b', {}, 'Cuadrilla ' + (g.cuadrilla || '—')), h('span', { class: 'small' }, ' · ' + g.codigo + ' · ' + g.n + (g.n === 1 ? ' act.' : ' act.')), buscando ? h('span', { style: 'font-size:12px;font-weight:700;color:#8a5a00' }, ' · ' + FMRES[g.codigo] + ' coincid.') : null),
+        h('div', { class: 'fmBtns' },
         h('button', { class: 'sec', style: 'width:auto;min-height:32px;padding:0 10px;white-space:nowrap', onclick: () => xlsxFormatos([g.codigo], g._o ? g._o.codigo : g.codigo) }, '⬇ Excel'),
         h('button', { class: 'sec', style: 'width:auto;min-height:32px;padding:0 10px;white-space:nowrap', onclick: () => xlsxFormatos([g.codigo], g._o ? g._o.codigo : g.codigo, 'pdf') }, '⬇ PDF'),
-        fm ? h('button', { class: 'sec', style: 'width:auto;min-height:32px;padding:0 10px;white-space:nowrap;color:#1b5e20', onclick: () => fmFirmadoVer(g) }, '✔ Firmado ' + fmDiaHora(fm.ts) + ' · Ver') : null,
-        h('button', { style: 'width:auto;min-height:32px;padding:0 10px;white-space:nowrap', onclick: ev => fmFirmadoSubir(g, ev) }, fm ? '📤 Subir otra' : '📤 Subir firmado')));
+        h('button', { style: 'width:auto;min-height:32px;padding:0 10px;white-space:nowrap', onclick: ev => fmFirmadoSubir(g, ev) }, fm ? '📤 Subir otra' : '📤 Subir firmado'),
+        fm ? h('button', { class: 'sec fmVer', style: 'width:auto;min-height:32px;padding:0 10px;white-space:nowrap;color:#1b5e20', onclick: () => fmFirmadoVer(g) }, '✔ Firmado ' + fmDiaHora(fm.ts) + ' · Ver') : null)));
     });
     det.appendChild(cuerpo); cont.appendChild(det);
   });
@@ -2989,10 +3001,10 @@ function pintarOe() {
   const vis = L.slice(0, OEN);
   { const file = h('input', { type: 'file', accept: '.xlsx,.xls', hidden: true }); file.onchange = () => { const f = file.files && file.files[0]; file.value = ''; if (f) subirXlsOe(f); };
     const nS = L.filter(oeSinCc).length;
-    c.appendChild(h('div', { class: 'row', style: 'margin-bottom:8px;gap:8px;align-items:center;flex-wrap:wrap' },
+    c.appendChild(h('div', { class: 'row oeAcc', style: 'margin-bottom:8px;gap:8px;align-items:center;flex-wrap:wrap' },
       h('button', { onclick: xlsxOe }, '⬇ Descargar Excel (' + L.length + ')'),
       OE.editor ? h('button', { style: 'background:#0a7a32;color:#fff;border:0', onclick: () => file.click() }, '⬆ Subir Excel modificado') : null, file,
-      OE.editor ? h('button', { class: 'sec', title: 'Ver las últimas cargas por Excel y deshacer una', onclick: oeLotesVer }, '↩ Deshacer carga') : null,
+      OE.editor ? h('button', { class: 'sec', title: 'Elegir una carga de Excel y deshacerla', onclick: () => oeLotesVer() }, '↩ Deshacer una carga') : null,
       h('span', { class: 'small' }, (nS ? '🟠 ' + nS + ' sin centro de costo. ' : ''), h('span', { class: 'ayu' }, OE.editor ? 'Edita el Excel (menos el ID) y súbelo: verás los cambios antes de aplicar.' : 'Solo el administrador de O. Ejecutada puede subir cambios.')))); }
   const th = ['Ejecutada', 'ID', OEF.top ? null : 'Usuario', 'Hito', 'Red', 'UF · Costado', 'Abscisas', 'Actividad', 'Und', 'Total', 'Estado', ''];
   const estadoOe = r => { const an = r.rev === 'RECHAZADO', txt = an ? '🔴 Anulado' : '🟢 Aprobado', tit = an ? 'Anulado por ' + (r.rev_por || '—') + (r.rev_motivo ? ': ' + r.rev_motivo : '') : (r.rev_por ? 'Revisado por ' + r.rev_por : 'Cuenta en los cálculos');
@@ -3057,32 +3069,62 @@ function alertaOe(t, L, extra) { // extra: botón(es) que se suman junto a «Ent
 }
 // ===== Deshacer una carga de Excel: cada subida lleva un número de lote y el servidor guarda cómo estaban los registros antes de aplicarla
 const oeLoteNuevo = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return 'LT-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(); };
-async function oeLoteDeshacer(lote, etq) {
-  if (!(await avDialogo({ titulo: '¿Deshacer esta carga?', ayuda: (etq ? etq + '\n' : '') + 'Los registros vuelven a como estaban antes de subir ese Excel. Si alguno se modificó después, no se toca y te lo aviso. Los centros de costo nuevos de esa carga se quitan (si ya tienen reportes quedan inactivos). Todo queda en el control de cambios.', ok: 'Deshacer carga', peligro: true }))) return false;
-  banner('Deshaciendo la carga…'); let x = null; try { x = await api({ accion: 'admin_oe_lote_deshacer', llave: LLAVE, lote: lote }, 120000); } catch (e) { x = null; }
-  if (!x || !x.ok) { banner((x && x.mensaje) || 'Sin señal: no se deshizo nada', 'mal'); alertaOe('No se deshizo la carga', [(x && x.mensaje) || 'Sin señal con el servidor. Inténtalo de nuevo: no se duplica nada.']); return false; }
-  OE.ccs = x.ccs || OE.ccs; OE.ccest = x.ccest || OE.ccest; CDB.del('admin_oe'); await cargarOe();
-  const L = ['✔ ' + x.restaurados + ' registro(s) volvieron a como estaban'];
-  if (x.ccEstados) L.push('✔ ' + x.ccEstados + ' centro(s) de costo recuperaron su estado anterior');
-  if (x.ccQuitados) L.push('✔ ' + x.ccQuitados + ' centro(s) de costo nuevo(s) de esa carga se quitaron');
-  if (x.ccInactivados) L.push('⏸ ' + x.ccInactivados + ' centro(s) de costo nuevo(s) ya tienen reportes: quedaron INACTIVOS (no se borran)');
-  (x.saltados || []).slice(0, 100).forEach(m => L.push('⚠ ' + m));
-  banner(x.saltados && x.saltados.length ? 'Carga deshecha con avisos' : '✔ Carga deshecha', x.saltados && x.saltados.length ? 'mal' : 'ok');
-  alertaOe(x.saltados && x.saltados.length ? 'Carga deshecha (con avisos)' : 'Carga deshecha', L); return true;
-}
-async function oeLotesVer() { // lista de las últimas cargas por Excel, para deshacer una
+function oeLoteDeshacer(lote) { return oeLotesVer(lote); } // tras subir un Excel: abre el mismo cuadro con esa carga ya elegida
+async function oeLotesVer(pre) { // 1) elegir la carga  2) confirmar  3) barra de avance  4) resultado
   banner('Buscando las últimas cargas…'); let x = null; try { x = await api({ accion: 'admin_oe_lotes', llave: LLAVE }); } catch (e) { x = null; }
   if (!x || !x.ok) { banner((x && x.mensaje) || 'Sin señal', 'mal'); return; } finBanner(true);
   const tf = t => { t = String(t || ''); return t.length >= 16 ? fmtF(t.slice(0, 10)) + ' ' + t.slice(11, 16) : t; }, plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
-  const ov = h('div', { style: 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px', onclick: e => { if (e.target === ov) ov.remove(); } },
-    h('div', { style: 'background:#fff;border-radius:12px;padding:16px;width:min(640px,100%);max-height:85vh;overflow:auto' }, h('b', { style: 'font-size:17px' }, '↩ Cargas por Excel'), h('div', { class: 'small', style: 'margin:4px 0 8px' }, 'Las últimas 15 subidas. Deshacer devuelve los registros a como estaban antes de esa carga.'),
-      x.lotes.length ? x.lotes.map(l => { const det = [l.reg ? plural(l.reg, 'registro', 'registros') : '', l.ccNuevos ? plural(l.ccNuevos, 'centro nuevo', 'centros nuevos') : '', l.ccEstados ? plural(l.ccEstados, 'cambio de estado', 'cambios de estado') : ''].filter(Boolean).join(' · ') || 'sin cambios';
-        return h('div', { style: 'display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid #e6ebef' },
-          h('div', {}, h('b', {}, tf(l.ts)), ' · ' + l.por, h('div', { class: 'small' }, det)),
-          l.deshecho ? h('span', { class: 'small', style: 'font-weight:700;color:#5b6672' }, '✔ Deshecha ' + tf(l.deshecho.ts) + ' · ' + l.deshecho.por) : h('button', { class: 'sec', style: 'width:auto;min-height:34px;padding:0 12px;color:#b3261e', onclick: async () => { ov.remove(); await oeLoteDeshacer(l.lote, tf(l.ts) + ' · ' + l.por + ' · ' + det); } }, '↩ Deshacer'));
-      }) : h('div', { class: 'trok' }, 'Aún no hay cargas por Excel con opción de deshacer.'),
-      h('div', { style: 'margin-top:10px' }, h('button', { style: 'width:auto;padding:0 18px', onclick: () => ov.remove() }, 'Cerrar'))));
-  document.body.appendChild(ov);
+  const lotes = x.lotes || []; let sel = lotes.find(l => l.lote === pre && !l.deshecho) || null, timer = null;
+  const caja = h('div', { class: 'dhCaja', style: 'background:#fff;border-radius:14px;padding:16px;width:min(560px,100%);max-height:88vh;overflow:auto' });
+  const ov = h('div', { style: 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px', onclick: e => { if (e.target === ov && !timer) ov.remove(); } }, caja);
+  const det = l => [l.reg ? plural(l.reg, 'registro', 'registros') : '', l.ccNuevos ? plural(l.ccNuevos, 'centro nuevo', 'centros nuevos') : '', l.ccEstados ? plural(l.ccEstados, 'cambio de estado', 'cambios de estado') : ''].filter(Boolean).join(' · ') || 'sin cambios';
+  const btn = (t, o) => h('button', Object.assign({ style: 'flex:1;min-height:44px;font-size:15px;font-weight:700;border-radius:10px' }, o), t);
+  const elegir = () => {
+    caja.textContent = '';
+    caja.appendChild(h('div', { style: 'font-size:18px;font-weight:800;margin-bottom:10px' }, '↩ ¿Qué carga quieres deshacer?'));
+    if (!lotes.length) caja.appendChild(h('div', { class: 'trok' }, 'No hay cargas por Excel para deshacer.'));
+    lotes.forEach(l => {
+      const ya = !!l.deshecho, on = sel === l;
+      caja.appendChild(h('button', { type: 'button', disabled: ya || undefined, onclick: () => { sel = l; elegir(); },
+        style: 'display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border-radius:12px;min-height:0;font-weight:400;color:var(--ink);' +
+          (ya ? 'background:#f3f5f7;border:1px solid #e1e6ea;opacity:.65' : on ? 'background:#fdecea;border:2px solid #b3261e' : 'background:#fff;border:1px solid #cfd8dc') },
+        h('span', { style: 'font-size:20px;line-height:1.2' }, ya ? '✔' : on ? '🔴' : '⚪'),
+        h('span', { style: 'flex:1' }, h('b', { style: 'font-size:15px' }, tf(l.ts)), ' · ' + (l.por || ''), h('div', { class: 'small' }, ya ? 'Ya deshecha ' + tf(l.deshecho.ts) + ' · ' + l.deshecho.por : det(l)))));
+    });
+    if (sel) caja.appendChild(h('div', { style: 'font-size:14px;margin:4px 0 10px;color:#7a1a12' }, 'Los registros de esa carga vuelven a como estaban antes de subir el Excel.'));
+    caja.appendChild(h('div', { style: 'display:flex;gap:8px;margin-top:6px' }, btn('Cancelar', { class: 'sec', onclick: () => ov.remove() }),
+      btn('↩ Deshacer la carga elegida', { disabled: sel ? undefined : true, style: 'flex:1.6;min-height:44px;font-size:15px;font-weight:800;border-radius:10px;border:0;color:#fff;background:' + (sel ? '#b3261e' : '#c9ced3'), onclick: () => { if (sel) correr(sel); } })));
+  };
+  const correr = async l => {
+    caja.textContent = ''; let pct = 3;
+    const barra = h('div', { style: 'height:100%;width:3%;background:#0a7a32;border-radius:8px;transition:width .3s' }), num = h('b', { style: 'font-size:28px' }, '3 %');
+    caja.appendChild(h('div', { style: 'font-size:18px;font-weight:800;margin-bottom:4px' }, '↩ Deshaciendo la carga'));
+    caja.appendChild(h('div', { class: 'small', style: 'margin-bottom:12px' }, tf(l.ts) + ' · ' + (l.por || '') + ' · ' + det(l)));
+    caja.appendChild(h('div', { style: 'text-align:center;margin:6px 0' }, num));
+    caja.appendChild(h('div', { style: 'height:16px;background:#e6ebef;border-radius:8px;overflow:hidden' }, barra));
+    caja.appendChild(h('div', { class: 'small', style: 'text-align:center;margin-top:8px' }, 'No cierres esta ventana.'));
+    const lento = Math.max(4000, 2500 + (l.reg || 0) * 60), t0 = Date.now();
+    timer = setInterval(() => { pct = Math.min(95, Math.round(3 + 92 * (1 - Math.exp(-(Date.now() - t0) / lento)))); barra.style.width = pct + '%'; num.textContent = pct + ' %'; }, 250);
+    let r = null; try { r = await api({ accion: 'admin_oe_lote_deshacer', llave: LLAVE, lote: l.lote }, 120000); } catch (e) { r = null; }
+    clearInterval(timer); timer = null;
+    if (!r || !r.ok) { barra.style.background = '#b3261e'; num.textContent = '✖'; fin(false, [(r && r.mensaje) || 'Sin señal con el servidor. No se deshizo nada: puedes intentarlo de nuevo.'], l); return; }
+    barra.style.width = '100%'; num.textContent = '100 %';
+    OE.ccs = r.ccs || OE.ccs; OE.ccest = r.ccest || OE.ccest; CDB.del('admin_oe');
+    const L = ['✔ ' + r.restaurados + ' registro(s) volvieron a como estaban'];
+    if (r.ccEstados) L.push('✔ ' + r.ccEstados + ' centro(s) de costo recuperaron su estado anterior');
+    if (r.ccQuitados) L.push('✔ ' + r.ccQuitados + ' centro(s) de costo nuevo(s) se quitaron');
+    if (r.ccInactivados) L.push('⏸ ' + r.ccInactivados + ' centro(s) de costo nuevo(s) ya tienen reportes: quedaron INACTIVOS');
+    (r.saltados || []).slice(0, 100).forEach(m => L.push('⚠ ' + m));
+    setTimeout(() => fin(true, L, l), 350); cargarOe();
+  };
+  const fin = (ok, L, l) => {
+    const pie = h('div', { style: 'display:flex;gap:8px;margin-top:12px' }, ok ? null : btn('Reintentar', { class: 'sec', onclick: () => correr(l) }), btn('Cerrar', { onclick: () => ov.remove() }));
+    caja.appendChild(h('div', { style: 'margin-top:14px;padding:10px 12px;border-radius:10px;background:' + (ok ? '#e8f5ec' : '#fdecea') },
+      h('b', { style: 'font-size:16px;color:' + (ok ? '#0b5d2a' : '#b3261e') }, ok ? '✔ Carga deshecha' : '✖ No se deshizo la carga'),
+      h('div', { style: 'margin-top:6px;font-size:14px;line-height:1.45' }, L.map(t => h('div', {}, t)))));
+    caja.appendChild(pie);
+  };
+  elegir(); document.body.appendChild(ov);
 }
 const OE_EDIT = [['uf', 'UF'], ['costado', 'Costado'], ['abIni', 'Abscisa inicial'], ['abFin', 'Abscisa final'], ['paquete', 'Paquete'], ['cc', 'Centro de costo'], ['actividad', 'Actividad'], ['und', 'Unidad'], ['largo', 'Largo'], ['ancho', 'Ancho'], ['alto', 'Alto'], ['cantidad', 'Cantidad'], ['descuento', 'Descuento']];
 function editarOe(r) {
