@@ -145,6 +145,8 @@ function pqs0(f, h) {
   f = f || S.f; h = h || S.hito; if (!S.cat) return [];
   if (esMant(h)) return conNuevos((S.cat.sub && S.cat.sub.UF0) || [], h, 'UF0');
   if (esRed(h) && f.red && f.red !== 'CAPEX') return (S.cat.sub && S.cat.sub[f.red]) || [];
+  // En redes el CAPEX son solo los sumideros; el resto de la red (ACU, ALP, ETB, MOV, ENE…) es subcuenta
+  if (esRed(h) && f.red === 'CAPEX') return paquetesDe(h, f.uf).map(p => [p[0], p[1].filter(x => /^SUMIDERO/i.test(String(x[1])))]).filter(p => p[1].length);
   return conNuevos(paquetesDe(h, f.uf), h, f.uf);
 }
 // Actividades del paquete elegido; con «Otro paquete» (pq = 'O') se muestran todas las del hito/red
@@ -374,7 +376,7 @@ function vPaso() {
     const T = f.redTipo || tipoDe(f.red);
     const b = (v, t, sub) => '<button type="button" class="act' + (f.red === v ? ' on' : '') + '" data-a="red" data-v="' + esc(v) + '">' + esc(t) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</button>';
     const hum = S.hito === '2.11', esHum = x => /^(ACUEDUCTO|ALCANTARILLADO|EMSERSOPO)/.test(x[0]);
-    h = '<div class="opc">' + [['CAPEX', '🏗 CAPEX'], ['SUBCUENTA', '📂 SUBCUENTA']].concat(X ? [[X, '⚡ ' + X]] : []).filter(x => !(hum && x[0] === X)).map(x => '<button type="button" class="' + (T === x[0] ? 'on' : '') + '" data-a="redTipo" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
+    h = '<div class="opc">' + (hum ? [['CAPEX', '🏗 CAPEX · sumideros']] : []).concat([['SUBCUENTA', '📂 SUBCUENTA']]).concat(X ? [[X, '⚡ ' + X]] : []).filter(x => !(hum && x[0] === X)).map(x => '<button type="button" class="' + (T === x[0] ? 'on' : '') + '" data-a="redTipo" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
     if (T === 'SUBCUENTA' || (X && T === X)) {
       const L = R.filter(x => (x[1] === 'CONTRATO EXTERNO') === (!!X && T === X) && esHum(x) === hum);
       h += '<div class="peq mut" style="margin:14px 2px 0;font-weight:700">' + (X && T === X ? X + ' · contrato externo' : hum ? 'Subcuentas · redes húmedas' : 'Subcuentas · redes secas') + '</div><div class="redg">' + L.map(x => b(x[0], X ? x[0].replace(X + '_', X + ' ') : x[0])).join('') + '</div>' +
