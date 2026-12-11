@@ -153,7 +153,7 @@ function pqs0(f, h) {
 // Actividades del paquete elegido; con «Otro paquete» (pq = 'O') se muestran todas las del hito/red
 function actsPq(f) { f = f || S.f; const L = pqs(f); return f.pq === 'O' ? [].concat(...L.map(p => p[1])) : ((L[f.pq] || ['', []])[1]); }
 const capexDe = k => /^ODT$|^\dDT\d/.test(String(k || '')) ? 'ODT' : /^ODL$|^\dDL\d/.test(String(k || '')) ? 'ODL' : 'SUM';
-const redTxt = (r, h, k) => r === 'CAPEX' ? (h === '2.11' ? ({ ODT: 'ODT', ODL: 'ODL', SUM: 'SUMIDEROS' })[capexDe(k)] : 'OBRA DEL PROYECTO') : String(r || '').replace(/^[A-Z]+: /, '');
+const redTxt = (r, h, k) => r === 'CAPEX' ? (h === '2.11' ? ({ ODT: 'OBRA TRANSVERSAL', ODL: 'OBRA LONGITUDINAL', SUM: 'SUMIDEROS' })[capexDe(k)] : 'OBRA DEL PROYECTO') : String(r || '').replace(/^[A-Z]+: /, '');
 const P = () => { let L = PASOS.slice(); if (esMant(S.hito)) L = L.filter(x => x[0] !== 'uf'); if (esRed(S.hito)) L = [['red', '¿En qué red trabajaste?']].concat(L); return L; };
 const ix = k => P().findIndex(x => x[0] === k);
 // Estructura a la que pertenece una actividad (por el prefijo del código: 1M06.1 → Muro 6, 1S05.17 → Sifón 5, 1MC7 → muros en concreto)
@@ -381,7 +381,7 @@ function vPaso() {
     const hum = S.hito === '2.11', esHum = x => /^(ACUEDUCTO|ALCANTARILLADO|EMSERSOPO)/.test(x[0]);
     // Sin las palabras CAPEX ni SUBCUENTA: el topógrafo ve solo nombres de redes (los sumideros son el CAPEX de redes húmedas)
     const L = R.filter(x => esHum(x) === hum);
-    h = '<div class="redg">' + (hum ? [['ODT', '🌉 ODT'], ['ODL', '〰️ ODL'], ['SUM', '💧 SUMIDEROS']].map(x => '<button type="button" class="act' + (f.red === 'CAPEX' && (f.capex || 'SUM') === x[0] ? ' on' : '') + '" data-a="capex" data-v="' + x[0] + '">' + x[1] + '</button>').join('') : '') + L.map(x => b(x[0], X ? x[0].replace(X + '_', X + ' ') : x[0])).join('') + '</div>' +
+    h = '<div class="redg">' + (hum ? [['ODT', 'OBRA TRANSVERSAL'], ['ODL', 'OBRA LONGITUDINAL'], ['SUM', 'SUMIDEROS']].map(x => '<button type="button" class="act' + (f.red === 'CAPEX' && (f.capex || 'SUM') === x[0] ? ' on' : '') + '" data-a="capex" data-v="' + x[0] + '">' + x[1] + '</button>').join('') : '') + L.map(x => b(x[0], X ? x[0].replace(X + '_', X + ' ') : x[0])).join('') + '</div>' +
       '<label class="f">¿No está en la lista? Escríbela</label><input type="text" data-f="redOtra" value="' + esc(f.redOtra || (/: /.test(f.red || '') ? f.red.replace(/^[A-Z]+: /, '') : '')) + '" maxlength="50" placeholder="Ej: nombre de la red">' +
       '<button type="button" class="btn sec blk" style="margin-top:8px" data-a="redOtra">✔ Usar esta</button>';
   }
