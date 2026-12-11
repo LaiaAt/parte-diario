@@ -2736,7 +2736,12 @@ function pintarOeCuad(c) {
   const L = libres(); if (L.length) c.appendChild(h('div', { style: 'margin-top:14px' }, h('b', {}, 'Sin cuadrilla (' + L.length + '): '), h('span', { class: 'small' }, L.map(u => u.nombre).join(', '))));
 }
 // ===== Formato semanal «Actividades de campo registro» (una hoja por cuadrilla). Función pura: arma la hoja con ExcelJS, sin tocar la pantalla.
-const FM_COLS = [['REGISTRO', 17], ['FECHA', 11], ['UF', 6], ['C. COSTOS', 10.5], ['DESCRIPCIÓN DEL ÍTEM', 26.5], ['COSTADO', 13], ['ABSCISA\nINICIO', 11], ['ABSCISA\nFIN', 12], ['UND', 8], ['LARGO\n(m)', 9], ['ANCHO\n(m)', 9], ['ALTO\n(m)', 9], ['DESC.', 9], ['CANTIDAD\nTOTAL', 12.5], ['COMPETENCIA', 16], ['OBSERVACIÓN', 33.5]]; // anchos: fotos en tercios iguales (A:E, F:L, M:P) y firmas en mitades iguales (A:H, I:P)
+const FM_COLS = [['REGISTRO', 15], ['FECHA', 10], ['UF', 6], ['HITO / RED', 13], ['C. COSTOS', 10], ['DESCRIPCIÓN DEL ÍTEM', 27], ['COSTADO', 13], ['ABSCISA\nINICIO', 11], ['ABSCISA\nFIN', 11], ['UND', 6], ['LARGO\n(m)', 7.5], ['ANCHO\n(m)', 7.5], ['ALTO\n(m)', 7.5], ['DESC.', 7.5], ['FACTOR', 7.5], ['CANTIDAD\nTOTAL', 12], ['COMPETENCIA', 13], ['OBSERVACIÓN', 407 / 7]]; // anchos calculados para que las 3 firmas midan lo mismo (A:F, G:O, P:R)
+const fmRed = r => { const v = String(r.red || ''); if (!v) return ''; if (v === 'CAPEX') return String(r.hito) === '2.11' ? (/^\dDT\d/.test(r.cc || '') ? 'OBRA TRANSVERSAL' : /^\dDL\d/.test(r.cc || '') ? 'OBRA LONGITUDINAL' : 'SUMIDEROS') : ''; return v.replace(/^[A-Z]+: /, ''); };
+const fmHito = r => [r.hitoTxt || r.hito || '', fmRed(r)].filter(Boolean).join(' · ');
+const fmTopoCuad = f => { const M = f.miembros || [], t = M.find(m => /top[oó]grafo/i.test(m.cargo || '')) || M[0]; return { cargo: 'Topógrafo de la cuadrilla ' + (f.cuadrilla || ''), nombre: t ? t.nombre : '' }; }; // topógrafo principal de la cuadrilla
+const fmFila = r => { const num = v => v === '' || v === null || v === undefined || !isFinite(Number(v)) ? null : Number(v), fx = x => { const p = String(x || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : (x || ''); };
+  return [r.id, fx(r.fecha), r.uf || '', fmHito(r), r.cc || '', String(r.actividad || ''), r.costado || '', abFm(r.abIni), abFm(r.abFin), r.und || '', num(r.largo), num(r.ancho), num(r.alto), num(r.descuento) || 0, num(r.factor) || 1, num(r.total), (r.competencia || '') + (r.comp_det ? '\n' + r.comp_det : ''), String(r.obs || '').replace(/\s+/g, ' ').trim()]; };
 function fmArmar(wb, d, FO, lg) { // d: respuesta de admin_oe_formato · FO: { id: [{data,w,h}] } · lg: { data, w, h } o null
   const f = d.formato, R = d.registros || [], fx = x => { const p = String(x || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : (x || ''); };
   const nomHoja = String(f.cuadrilla || 'Sin cuadrilla').replace(/[\\\/*?:\[\]]/g, ' ').trim().slice(0, 31) || 'Cuadrilla';
@@ -2768,11 +2773,9 @@ function fmArmar(wb, d, FO, lg) { // d: respuesta de admin_oe_formato · FO: { i
   // Tabla de actividades
   encabezado();
   R.forEach((r, i) => {
-    const comp = (r.competencia || '') + (r.comp_det ? '\n' + r.comp_det : ''), desc = String(r.actividad || ''), obs = String(r.obs || '').replace(/\s+/g, ' ').trim(), lin = Math.max(Math.ceil(desc.length / 22), Math.ceil(obs.length / 28), comp.split('\n').reduce((a, t) => a + Math.max(1, Math.ceil(t.length / 14)), 0), 1), hh = Math.max(26, 12.5 * lin + 8);
+    const V = fmFila(r), comp = V[16], desc = V[5], obs = V[17], lin = Math.max(Math.ceil(desc.length / 22), Math.ceil(obs.length / 48), Math.ceil(V[3].length / 11), comp.split('\n').reduce((a, t) => a + Math.max(1, Math.ceil(t.length / 12)), 0), 1), hh = Math.max(26, 12.5 * lin + 8);
     necesita(hh, true); ws.getRow(fila).height = hh;
-    const p = String(r.fecha || '').split('-'), num = v => v === '' || v === null || v === undefined || !isFinite(Number(v)) ? null : Number(v);
-    const V = [r.id, fx(r.fecha), r.uf || '', r.cc || '', desc, r.costado || '', abFm(r.abIni), abFm(r.abFin), r.und || '', num(r.largo), num(r.ancho), num(r.alto), num(r.descuento) || 0, num(r.total), comp, obs];
-    V.forEach((v, c) => { const ce = celda(fila, c + 1, c + 1, v, { size: c === 0 ? 8 : 9, h: [4, 15].includes(c) ? 'left' : 'center', bold: c === 13 }); if ([9, 10, 11, 12, 13].includes(c)) ce.numFmt = '0.00'; });
+    V.forEach((v, c) => { const ce = celda(fila, c + 1, c + 1, v, { size: c === 0 || c === 3 ? 8 : 9, h: [5, 17].includes(c) ? 'left' : 'center', bold: c === 15 }); if ([10, 11, 12, 13, 14, 15].includes(c)) ce.numFmt = '0.00'; });
     fila++; usado += hh;
   });
   if (!R.length) { necesita(24, false); celda(fila, 1, NC, 'La cuadrilla no reportó actividades en esta semana.', { h: 'center', italic: true }); ws.getRow(fila).height = 24; fila++; usado += 24; }
@@ -2780,7 +2783,7 @@ function fmArmar(wb, d, FO, lg) { // d: respuesta de admin_oe_formato · FO: { i
   const fotos = []; R.forEach((r, i) => (FO[r.id] || []).slice(0, 1).forEach(im => fotos.push({ im: im, cap: fx(r.fecha) + ' · ' + String(r.actividad || '').slice(0, 60) })));
   if (fotos.length) {
     if (usado + 22 + 174 > CAP) saltar(); ws.getRow(fila).height = 22; celda(fila, 1, NC, 'REGISTRO FOTOGRÁFICO', { size: 11, bold: true, h: 'center', fill: claro }); fila++; usado += 22;
-    const G = [[1, 4], [5, 6], [7, 10], [11, 14], [15, 16]], FH = 150, CH = 24; // 5 fotos por fila
+    const cort = [0, 1, 2, 3, 4, 5].map(g => g === 0 ? 0 : g === 5 ? NC : xIni.reduce((m, x, i) => Math.abs(x - W * g / 5) < Math.abs(xIni[m] - W * g / 5) ? i : m, 0)), G = [0, 1, 2, 3, 4].map(g => [cort[g] + 1, cort[g + 1]]), FH = 150, CH = 24; // 5 fotos por fila
     for (let i = 0; i < fotos.length; i += 5) {
       necesita(FH + CH, false); ws.getRow(fila).height = FH; ws.getRow(fila + 1).height = CH;
       for (let g = 0; g < 5; g++) {
@@ -2795,11 +2798,11 @@ function fmArmar(wb, d, FO, lg) { // d: respuesta de admin_oe_formato · FO: { i
       fila += 2; usado += FH + CH;
     }
   }
-  // Firmas: dos bloques del mismo tamaño; nombre y cargo se definen en la pestaña Formatos
+  // Firmas: tres bloques del mismo tamaño (topógrafo de la cuadrilla, topografía de oficina técnica y control de gestión)
   const SH = 26 + 26 + 72; necesita(SH + 30, false);
   fila++; usado += 10; const fi = d.firmas || {}, blq = (c1, c2, x) => { x = x || {}; celda(fila, c1, c2, 'V/Bo ' + String(x.cargo || '').toUpperCase(), { size: 9, bold: true, h: 'center', fill: claro }); celda(fila + 1, c1, c2, 'NOMBRE:  ' + (x.nombre || ''), { size: 9 }); celda(fila + 2, c1, c2, 'FIRMA:', { size: 9 }); ws.getCell(fila + 2, c1).alignment = { vertical: 'top', horizontal: 'left', indent: 1 }; };
   [26, 26, 72].forEach((hh, i) => { ws.getRow(fila + i).height = hh; });
-  blq(1, 8, fi.topo); blq(9, NC, fi.cg);
+  blq(1, 6, fmTopoCuad(f)); blq(7, 15, fi.topo); blq(16, NC, fi.cg);
   fila += 3; usado += SH; ws.getRow(fila).height = 16;
   celda(fila, 1, NC, 'Este formato se cerró automáticamente el domingo a media noche y registra lo reportado por la cuadrilla en campo: no se modifica.', { size: 7, italic: true, borde: false, color: 'FF5B6B78' });
   ws.pageSetup = { paperSize: 1, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, /* siempre 1 página de ancho en cualquier Excel o impresora; los cortes por alto son manuales */ margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.7, header: 0.3, footer: 0.35 }, printTitlesRow: '1:4', printArea: 'A1:' + letra(NC) + fila, firstPageNumber: 1 };
@@ -2870,7 +2873,7 @@ function pintarOeFormatos(c) {
   const nomF = k => (fi[k] && fi[k].nombre) || '—';
   if (!FMEDITA) {
     c.appendChild(h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:0 0 10px;background:#fff' },
-      h('span', { style: 'flex:1;min-width:200px;font-size:14px' }, '✍️ Firman: ', h('b', {}, nomF('topo')), ' · ', h('b', {}, nomF('cg'))),
+      h('span', { style: 'flex:1;min-width:200px;font-size:14px' }, '✍️ Firman: ', h('b', {}, 'el topógrafo de cada cuadrilla'), ' · ', h('b', {}, nomF('topo')), ' · ', h('b', {}, nomF('cg'))),
       h('span', { class: 'small' }, 'En curso: ' + fmRango(lun, fmSuma(lun, 6))),
       OEFM.carpeta ? h('a', { href: OEFM.carpeta, target: '_blank', rel: 'noopener noreferrer', title: 'Abre la carpeta de Drive con los formatos firmados (solo para ver)', style: 'display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid #bcd0e6;border-radius:10px;background:#eef5fc;color:#0d3c7a;font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap' }, '📁 Ver PDF firmados en Drive') : null,
       h('button', { class: 'sec', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => { FMEDITA = true; rep(); } }, 'Editar')));
@@ -2966,7 +2969,7 @@ async function xlsxFormatos_(codigos, nombre, tipo, prog) {
     const obrero = async () => { while (sig < T.length) { const r = T[sig++]; await una(r); hechas++; prog(30 + 55 * hechas / T.length, 'Preparando las fotos… ' + hechas + ' de ' + T.length); } };
     if (T.length) { prog(30, 'Preparando las fotos… 0 de ' + T.length); await Promise.all([obrero(), obrero(), obrero()]); }
     prog(88, pdf ? 'Armando el PDF…' : 'Armando el Excel…'); await logoPl();
-    if (pdf) { const doc = window.PDFM.generar(det, FO, LOGO_PL, FM_COLS, abFm, window.jspdf.jsPDF); bajar(doc.output('blob'), nombre + '.pdf'); banner('✔ PDF descargado', 'ok'); return; }
+    if (pdf) { const doc = window.PDFM.generar(det, FO, LOGO_PL, FM_COLS, abFm, window.jspdf.jsPDF, { fila: fmFila, topoCuad: fmTopoCuad }); bajar(doc.output('blob'), nombre + '.pdf'); banner('✔ PDF descargado', 'ok'); return; }
     const wb = new ExcelJS.Workbook(); wb.creator = MARCA.s || MARCA.t; wb.created = new Date();
     det.forEach(d => fmArmar(wb, d, FO, LOGO_PL));
     prog(95, 'Guardando el archivo…'); const buf = await wb.xlsx.writeBuffer(); bajar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nombre + '.xlsx');

@@ -8,10 +8,10 @@
   const fmtImg = d => /^data:image\/png/.test(d) ? 'PNG' : 'JPEG';
 
   const PW = 792, PH = 612, ML = 28;
-  function dibujar(doc, d, FO, lg, cols, abFm) {
+  function dibujar(doc, d, FO, lg, cols, abFm, ex) {
     const f = d.formato, R = d.registros || [], fi = d.firmas || {};
     const TW = PW - 2 * ML, TOP = 24, BOT = PH - 34;
-    const PES = [20, 14, 6, 10, 25, 13, 14, 14, 6, 9, 9, 9, 9, 12.5, 16, 26]; // anchos pensados para el PDF (el Excel usa otros)
+    const PES = [18, 13, 7, 15.5, 11, 20, 12.5, 15.5, 15.5, 7.5, 9, 9, 9, 8.5, 10, 12.5, 16, 19.5]; // anchos pensados para el PDF (el Excel usa otros)
     const NC = cols.length, tot = (NC === PES.length ? PES : cols.map(c => c[1])).reduce((a, c) => a + c, 0), cw = (NC === PES.length ? PES : cols.map(c => c[1])).map(w => w * TW / tot), cx = [ML]; cw.forEach((w, i) => cx.push(cx[i] + w));
     const colX = i => cx[i], span = (a, b) => cx[b] - cx[a]; // columnas [a, b) en base 0
     doc.setLineWidth(0.5); doc.setDrawColor(0);
@@ -32,7 +32,7 @@
       celda(xr, y, wr, H1, 'F-CONS-60', { size: 10, bold: true });
       celda(colX(4), y + H1, xr - colX(4), H2, 'CUADRILLA ' + f.cuadrilla, { size: 10, bold: true });
       celda(xr, y + H1, wr, H2, 'SEMANA ' + f.semana + ' · ' + f.anio, { size: 8, bold: true, fill: CLARO });
-      const xm = colX(10);
+      const xm = colX(11);
       celda(colX(4), y + H1 + H2, xm - colX(4), H3, 'PERÍODO DE LA SEMANA:  DEL LUNES ' + fx(f.ini) + '  AL DOMINGO ' + fx(f.fin), { size: 7, bold: true, fill: CLARO });
       celda(xm, y + H1 + H2, TW - (xm - ML), H3, 'FORMATO N°  ' + f.codigo, { size: 11, bold: true, fill: CLARO, color: VERDE });
       celda(ML, y + H1 + H2 + H3, xr - ML, H4, 'INTEGRANTES: ' + ((f.miembros || []).map(m => m.nombre + (m.cargo ? ' (' + m.cargo + ')' : '')).join(' · ') || '—'), { size: 7, align: 'left' });
@@ -44,13 +44,12 @@
     const encCols = () => { cols.forEach((c, i) => celda(colX(i), y, cw[i], 26, c[0], { size: 6, bold: true, fill: CLARO })); y += 26; };
     encCols();
     R.forEach(r => {
-      const comp = (r.competencia || '') + (r.comp_det ? '\n' + r.comp_det : ''), obs = String(r.obs || '').replace(/\s+/g, ' ').trim();
-      const V = [r.id, fx(r.fecha), r.uf || '', r.cc || '', String(r.actividad || ''), r.costado || '', abFm(r.abIni), abFm(r.abFin), r.und || '', dos(num(r.largo)), dos(num(r.ancho)), dos(num(r.alto)), dos(num(r.descuento) || 0), dos(num(r.total)), comp, obs];
+      const V = ex.fila(r).map((v, c) => c >= 10 && c <= 15 ? dos(v) : (v === null || v === undefined ? '' : v));
       doc.setFont('helvetica', 'normal');
-      const lin = V.map((v, c) => { doc.setFontSize(c === 0 ? 6 : 7); return doc.splitTextToSize(String(v), cw[c] - 6).length; });
+      const lin = V.map((v, c) => { doc.setFontSize(c === 0 || c === 3 ? 6 : 7); return doc.splitTextToSize(String(v), cw[c] - 6).length; });
       const hh = Math.max(20, Math.max.apply(null, lin) * 8.6 + 7);
       if (y + hh > BOT) { nuevaPagina(); encCols(); }
-      V.forEach((v, c) => celda(colX(c), y, cw[c], hh, v, { size: c === 0 ? 6 : 7, align: [4, 15].includes(c) ? 'left' : 'center', bold: c === 13 }));
+      V.forEach((v, c) => celda(colX(c), y, cw[c], hh, v, { size: c === 0 || c === 3 ? 6 : 7, align: [5, 17].includes(c) ? 'left' : 'center', bold: c === 15 }));
       y += hh;
     });
     if (!R.length) { celda(ML, y, TW, 24, 'La cuadrilla no reportó actividades en esta semana.', { italic: true, size: 8 }); y += 24; }
@@ -73,14 +72,14 @@
         y += PHF + PHC;
       }
     }
-    // Firmas: dos bloques del mismo tamaño, siempre juntos en la misma página
+    // Firmas: tres bloques del mismo tamaño, siempre juntos en la misma página
     const SH = 20 + 18 + 56;
     if (y + 10 + SH + 22 > BOT) nuevaPagina();
     y += 10;
-    const mitad = TW / 2;
-    [[ML, fi.topo], [ML + mitad, fi.cg]].forEach(b => {
+    const mitad = TW / 3;
+    [[ML, ex.topoCuad(f)], [ML + mitad, fi.topo], [ML + 2 * mitad, fi.cg]].forEach(b => {
       const x = b[0], s = b[1] || {};
-      celda(x, y, mitad, 20, 'V/Bo ' + String(s.cargo || '').toUpperCase(), { size: 7, bold: true, fill: CLARO });
+      celda(x, y, mitad, 20, 'V/Bo ' + String(s.cargo || '').toUpperCase(), { size: 6.5, bold: true, fill: CLARO });
       celda(x, y + 20, mitad, 18, 'NOMBRE:  ' + (s.nombre || ''), { size: 7.5, align: 'left' });
       celda(x, y + 38, mitad, 56, 'FIRMA:', { size: 7.5, align: 'left' });
       doc.setFont('helvetica', 'normal');
@@ -91,9 +90,9 @@
     doc.text('Este formato se cerró automáticamente el domingo a media noche y registra lo reportado por la cuadrilla en campo: no se modifica.', ML + TW / 2, y + 6, { align: 'center' });
   }
   // ds: lista de respuestas de admin_oe_formato (una por cuadrilla; cada una empieza en página nueva) · FO: { id: [{data,w,h}] } · lg: logo {data,w,h} o null · cols: [[titulo, ancho], …] · abFm: formateador de abscisas
-  function generar(ds, FO, lg, cols, abFm, JsPDF) {
+  function generar(ds, FO, lg, cols, abFm, JsPDF, ex) {
     const doc = new JsPDF({ orientation: 'landscape', unit: 'pt', format: 'letter' }), rg = [];
-    ds.forEach((d, k) => { if (k > 0) doc.addPage(); const p0 = doc.getNumberOfPages(); dibujar(doc, d, FO, lg, cols, abFm); rg.push([p0, doc.getNumberOfPages(), d.formato]); });
+    ds.forEach((d, k) => { if (k > 0) doc.addPage(); const p0 = doc.getNumberOfPages(); dibujar(doc, d, FO, lg, cols, abFm, ex); rg.push([p0, doc.getNumberOfPages(), d.formato]); });
     // Pie de página de cada formato: código · cuadrilla, «Página x de y», semana
     rg.forEach(r => { const f = r[2], n = r[1] - r[0] + 1;
       for (let p = r[0]; p <= r[1]; p++) {
