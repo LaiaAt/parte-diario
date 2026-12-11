@@ -424,6 +424,22 @@ header>span{gap:6px!important;min-width:0}
   .fmBtns .fmVer{grid-column:1/-1}
   .fmSum>b{flex:1 1 100%!important;min-width:0!important}
   .fmSum>span{flex:1}
+  .conFiltros{padding:8px!important;margin-bottom:8px!important}
+  .conBusca{flex-wrap:nowrap!important;gap:6px!important;margin-bottom:6px!important}
+  .conBusca input{flex:1 1 auto!important;min-width:0;padding:9px 10px!important;font-size:16px!important}
+  .conBusca button{flex:0 0 auto;width:auto!important;padding:0 12px!important}
+  .conFiltros>.row{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important;margin:0!important}
+  .conFiltros>.row>div[hidden]{display:none!important}
+  .conFiltros>.row label{font-size:12px!important;margin:0 0 2px!important}
+  .conFiltros>.row select{min-width:0!important;padding:7px 8px!important;font-size:15px!important}
+  .conBajar{display:grid!important;grid-template-columns:1fr 1fr;gap:6px!important;margin-top:6px!important}
+  .conBajar button{width:100%!important;margin:0!important;padding:8px 4px!important;font-size:14px!important}
+  .pcS{display:none}
+  .conTiles .cTile.on{background:#e8f5ec!important;border:2px solid #0a7a32!important;color:#0b5d2a!important}
+  .conTiles .cTile.on .n,.conTiles .cTile.on b{color:#0b5d2a!important}
+  .conTabla th{background:#e8f5ec!important;color:#0b5d2a!important;padding:8px 8px!important;font-size:13px!important;border-bottom:2px solid #0a7a32}
+  .conTabla td{padding:7px 8px!important;font-size:14px;min-width:64px}
+  .conTabla td:nth-child(4){min-width:190px}
   .oeAcc{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important}
   .oeAcc>*{grid-column:auto!important}
   .oeAcc>button{width:100%!important;margin:0!important;font-size:14.5px!important;padding:0 6px!important;min-height:42px}
@@ -532,8 +548,8 @@ header>span{gap:6px!important;min-width:0}
       <div class="row"><div><label>👤 Usuario</label><select id="fCon"></select></div>
         <div id="fEstW"><label id="fEstL">Estado</label><select id="fEst"></select></div>
         <div id="fCCW"><label>💰 Centro de costos</label><select id="fCC"></select></div></div>
-      <div class="conBajar"><button class="sec sm" id="csv">⬇ Descargar esta tabla (Excel)</button>
-        <button class="sm" id="xlsx">⬇ Descargar todo (Excel)</button></div>
+      <div class="conBajar"><button class="sec sm" id="csv">⬇ <span class="pcS">Descargar </span>esta tabla (Excel)</button>
+        <button class="sm" id="xlsx">⬇ <span class="pcS">Descargar </span>todo (Excel)</button></div>
     </div>
     <div id="totales" class="conTot"></div>
     <div class="tw conTw"><table id="tCon" class="conTabla"></table></div>
