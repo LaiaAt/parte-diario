@@ -221,6 +221,22 @@ header>span{gap:6px!important;min-width:0}
   .lay main{width:100%;margin:0;max-width:none;padding-left:20px;padding-right:20px;box-sizing:border-box}
   .kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 }
+/* ---- Celular: menú ☰ con todos los módulos y sus vistas ---- */
+.mnb{width:auto!important;padding:0 9px!important;gap:5px;font-size:17px;margin-right:8px!important}.mnb svg{width:20px!important;height:20px!important}.mnb span{font-size:16px;line-height:1}
+.cjOv{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.45);display:flex}
+.cjOv[hidden]{display:none}
+.cjP{width:min(86vw,340px);height:100%;background:#fff;overflow-y:auto;box-shadow:4px 0 18px rgba(0,0,0,.18);display:flex;flex-direction:column;animation:cjIn .18s ease-out}
+@keyframes cjIn{from{transform:translateX(-100%)}to{transform:none}}
+.cjTop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:var(--acc);color:#fff;position:sticky;top:0;z-index:1}
+.cjTop b{font-size:17px}.cjTop small{display:block;font-size:12px;font-weight:600;opacity:.9;max-width:62vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cjX{background:rgba(0,0,0,.25);color:#fff;border:0;border-radius:9px;padding:7px 11px;font-weight:700;min-height:0}
+.cjB{padding:6px 8px 24px;display:flex;flex-direction:column;gap:1px}
+.cjB .ar-g{padding:10px 12px;font-size:16px;margin-top:4px}
+.cjB .ar-g.on{background:#e8f5ec;color:#0b5d2a}
+.cjB .ar-h{margin:0 0 2px 24px}
+.cjB .ar-s{padding:9px 12px;font-size:15px;white-space:normal}
+@media (min-width:900px){#menuBtn,#cajon{display:none!important}}
+@media (max-width:899px){#nav,#nav2,#nav3,#nav4{display:none!important}#quien{max-width:24vw}header .logo{height:32px;margin-right:4px}}
 @media (min-width:1100px){
   .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:12px;align-items:start}
   .vgrid>*{margin:0!important}
@@ -361,7 +377,8 @@ header>span{gap:6px!important;min-width:0}
 <script src="marca.js"></script>
 </head>
 <body>
-<header><b><img class="logo" data-marca="logo" alt=""><span class="tit" data-marca="t"></span></b><span style="display:flex;align-items:center;gap:10px"><span id="quien"></span><button type="button" id="recargar" class="ib" title="Recargar" aria-label="Recargar" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button type="button" id="salirTop" class="ib" hidden title="Cerrar sesión" aria-label="Cerrar sesión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></span></header>
+<header><b><button type="button" id="menuBtn" class="ib mnb" hidden aria-label="Abrir menú" onclick="abrirCajon()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span id="mnbIco"></span></button><img class="logo" data-marca="logo" alt=""><span class="tit" data-marca="t"></span></b><span style="display:flex;align-items:center;gap:10px"><span id="quien"></span><button type="button" id="recargar" class="ib" title="Recargar" aria-label="Recargar" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button type="button" id="salirTop" class="ib" hidden title="Cerrar sesión" aria-label="Cerrar sesión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></span></header>
+<div id="cajon" class="cjOv" hidden onclick="if (event.target === this) cerrarCajon()"><nav class="cjP" aria-label="Menú del Dashboard"><div class="cjTop"><div><b>Menú</b><small id="cajonQuien"></small></div><button type="button" class="cjX" onclick="cerrarCajon()">✕ Cerrar</button></div><div id="cajonBody" class="cjB"></div></nav></div>
 <div id="nav" class="bar" hidden></div>
 <div id="nav2" class="bar" hidden style="margin-top:-4px"></div>
 <div id="nav3" class="bar" hidden style="margin-top:-4px"></div>
@@ -531,7 +548,7 @@ async function api(d, ms) {
   try { const tx = await (await fetch(API, { method: 'POST', body: JSON.stringify(d), signal: ctrl.signal })).text(); const ms1 = Math.round(performance.now() - t0); (window.PERF_API = window.PERF_API || []).push({ accion: d && d.accion, ms: ms1, kb: Math.round(tx.length / 1024) }); if (window.PERF_API.length > 60) window.PERF_API.shift(); return JSON.parse(tx); }
   finally { clearTimeout(t); if (av) av.fin(); }
 }
-function salir() { try { const cl = $('cambioLlave'); if (cl) cl.hidden = true; } catch (e) {} try { FDB.clear(); } catch (e) {} CDB.del('admin'); CDB.del('admin_tr'); CDB.del('admin_mq'); CDB.del('admin_oe'); CDB.del('admin_oe_formatos'); OEFM = null; TR = null; MQ = null; OE = null; IMG.forEach(v => URL.revokeObjectURL(v.url)); IMG.clear(); FT = []; try { localStorage.removeItem('adm'); sessionStorage.removeItem('adm'); } catch (e) {} LLAVE = ''; D = null; { const ar = $('arbolAdm'); if (ar) { ar.textContent = ''; ar.hidden = true; } } $('salirTop').hidden = true; $('panel').hidden = true; $('nav').hidden = true; $('nav2').hidden = true; $('login').hidden = false; $('quien').textContent = ''; $('llave').value = ''; try { $('llave').setAttribute('autocomplete', 'off'); } catch (e) {}
+function salir() { try { const cl = $('cambioLlave'); if (cl) cl.hidden = true; } catch (e) {} try { FDB.clear(); } catch (e) {} CDB.del('admin'); CDB.del('admin_tr'); CDB.del('admin_mq'); CDB.del('admin_oe'); CDB.del('admin_oe_formatos'); OEFM = null; TR = null; MQ = null; OE = null; IMG.forEach(v => URL.revokeObjectURL(v.url)); IMG.clear(); FT = []; try { localStorage.removeItem('adm'); sessionStorage.removeItem('adm'); } catch (e) {} LLAVE = ''; D = null; { const ar = $('arbolAdm'); if (ar) { ar.textContent = ''; ar.hidden = true; } } $('salirTop').hidden = true; { const mb = $('menuBtn'); if (mb) mb.hidden = true; } cerrarCajon(); $('panel').hidden = true; $('nav').hidden = true; $('nav2').hidden = true; $('login').hidden = false; $('quien').textContent = ''; $('llave').value = ''; try { $('llave').setAttribute('autocomplete', 'off'); } catch (e) {}
   document.querySelectorAll('[data-m]').forEach(x => { x.hidden = true; }); ['trTop', 'trTabs', 'trBody'].forEach(i => { const e = $(i); if (e) e.textContent = ''; });
   const af = $('acFrame'); if (af) af.remove(); ACINI = false; const bn = $('bannerCarga'); if (bn) bn.hidden = true; ['nav', 'nav2', 'nav3', 'nav4'].forEach(i => { const e = $(i); if (e) { e.textContent = ''; e.hidden = true; } }); $('detalle').hidden = true; $('visor').hidden = true; }
 try { if (navigator.onLine) fetch(API, { method: 'POST', body: JSON.stringify({ accion: 'ping' }) }).catch(() => {}); } catch (e) {} // despierta el servidor mientras se escribe la llave
@@ -682,7 +699,7 @@ function pintarCuenta() {
 }
 $('quien').onclick = () => { if (!$('panel').hidden) abrirCuenta(); }; $('quien').title = 'Mi cuenta';
 $('cuCerrar').onclick = cerrarCuenta; $('cuenta').onclick = e => { if (e.target === $('cuenta')) cerrarCuenta(); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cuenta').hidden) cerrarCuenta(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cuenta').hidden) cerrarCuenta(); if (e.key === 'Escape' && $('cajon') && !$('cajon').hidden) cerrarCajon(); });
 async function entrar() {
   const l = $('llave').value.trim(); if (!l) return;
   $('loginmsg').textContent = 'Entrando…'; $('entrar').disabled = true;
@@ -769,7 +786,17 @@ function pintarArbol() {
     if (x.on) a.appendChild(h('div', { class: 'ar-h' }, x.hojas.map(t => h('button', { class: 'ar-s' + (t[1] ? ' on' : ''), onclick: t[2] }, t[0]))));
   });
   a.hidden = false;
+  // Celular: botón ☰ con el ícono del módulo abierto y panel con todos los módulos y sus vistas
+  const mb = $('menuBtn'), cb = $('cajonBody'); if (!mb || !cb) return;
+  mb.hidden = false; const act = G.find(x => x.on); $('mnbIco').textContent = act ? act.ico : '';
+  $('cajonQuien').textContent = D.nombre || ''; cb.textContent = '';
+  G.forEach(x => {
+    cb.appendChild(h('button', { class: 'ar-g' + (x.on ? ' on' : ''), onclick: () => { cerrarCajon(); if (!x.on) irGrupo(x.g); } }, h('span', {}, x.ico), h('em', {}, x.t)));
+    cb.appendChild(h('div', { class: 'ar-h' }, x.hojas.map(t => h('button', { class: 'ar-s' + (t[1] ? ' on' : ''), onclick: () => { cerrarCajon(); t[2](); } }, t[0]))));
+  });
 }
+function abrirCajon() { const c = $('cajon'); if (!c) return; try { pintarArbol(); } catch (e) {} c.hidden = false; document.body.style.overflow = 'hidden'; }
+function cerrarCajon() { const c = $('cajon'); if (c) c.hidden = true; document.body.style.overflow = ''; }
 const veMod = m => !(typeof D !== 'undefined' && D && D.ver) || !!D.ver[({ transportes: 'TRANSPORTES', acero: 'ACERO', maquinaria: 'MAQUINARIA', oe: 'OE' })[m] || 'PARTE'];
 const rngAct = () => $('desde').value + '|' + $('hasta').value; // rango del filtro: cada módulo recuerda con qué rango cargó
 let TRRG = '', MQRG = '', OERG = '';
