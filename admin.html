@@ -268,6 +268,12 @@ header>span{gap:6px!important;min-width:0}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dashboard">
 <style>
+.av-bloque{border:1px solid #cfe3d6;background:#f4faf6;border-radius:12px;padding:10px 12px;margin:0 0 14px}.av-bloque .av-cargar{margin:0}
+
+.av-pseg{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid #cfd8e3;border-radius:10px;overflow:hidden;margin:0 0 8px}.av-pseg button{min-height:38px;border:0;border-radius:0;background:#fff;color:#334155;font-weight:800;font-size:13.5px;padding:0 6px;width:100%;margin:0;box-shadow:none}.av-pseg button.on{background:#0a7a32;color:#fff}
+.av-vertodo{width:100%;min-height:36px;margin:0 0 8px;font-weight:800}
+.av-lista-txt .av-txti{width:100%;margin:0 0 6px}
+.av-gpsc{margin:0 10px 22px 0}.av-gpsc .av-gps{width:auto;min-height:40px;padding:0 14px;border-radius:20px;background:#fff;color:#0f172a;border:1px solid #cfd8e3;font-weight:800;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.18)}.av-gpsc .av-gps.on{background:#0a7a32;color:#fff;border-color:#0a7a32}
 .av-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.av-top select,.av-top button{width:auto;min-height:40px}
 .av-ks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}.av-k{background:#f3faf5;border:1px solid #cfe8d6;border-radius:12px;padding:8px 12px}.av-k span{font-size:12px;color:#4b5b67;font-weight:600}
 .av-grid{display:grid;grid-template-columns:330px 1fr;gap:10px;align-items:stretch}
@@ -308,7 +314,7 @@ header>span{gap:6px!important;min-width:0}
 .av-grid.av-full{height:100vh;height:100dvh}.av-grid.av-full .av-vista{height:100%;border-radius:0;border:0}
 .av-vista{container-type:inline-size}
 @container (max-width:720px){.av-tbb,.av-tbf{padding:0 10px;font-size:13.5px;gap:5px}.av-tb .av-v{padding:0 10px;font-size:13.5px}.av-tb .av-v-i{display:none}.av-tb{gap:6px}}
-@media (max-width:760px){.av-tb{display:block;padding:6px}.av-tb1{display:flex;align-items:center;gap:6px}.av-tb2{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+@media (max-width:760px){.av-tb{display:block;padding:6px}.av-tb1{display:flex;align-items:center;gap:6px}.av-tb2{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px}
 .av-tb-act{display:inline-flex!important}.av-tbb{flex-direction:column;justify-content:center;gap:2px;min-height:52px;padding:4px 2px;font-size:12.5px;width:100%}.av-tbb-i{font-size:19px}
 .av-tbf{min-height:40px;padding:0 12px;font-size:13.5px;flex:none}.av-v-i{display:none}.av-tb .av-v{min-height:34px;font-size:14px}.av-tb .av-v{padding:0 12px}.av-lz{height:62vh;flex:none}.av-grid.av-full .av-lz{flex:1;height:auto}.av-lz>.av-mapa{height:100%!important}
 .av-grid.av-full .av-panel{z-index:1700!important}}
@@ -355,7 +361,9 @@ header>span{gap:6px!important;min-width:0}
 .av-hs+.av-hs{border-top:1px solid #e6ebf0;margin-top:10px;padding-top:10px}.av-hs-t{font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px}
 .av-hm .av-bt{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 12px;margin-bottom:6px;border:1px solid #d5dde5;background:#f8fafc;color:#0f172a;border-radius:11px;font-weight:800;font-size:15px;cursor:pointer;text-align:left;box-shadow:none}
 .av-hm .av-bt:hover{background:#eef5ef;border-color:#0a7a32}.av-hm .av-bt.on{background:#1565c0;color:#fff;border-color:#1565c0}.av-bt-i{font-size:18px;width:24px;text-align:center}
-.av-cargar{display:block;width:100%;min-height:52px;margin:0 0 12px;background:#0a7a32;color:#fff;border:0;border-radius:12px;font-weight:800;font-size:17px;cursor:pointer;box-shadow:0 2px 8px rgba(10,122,50,.25)}.av-cargar:hover{background:#086528}
+.oeH2{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap}.oeH2 .vistaAct{min-width:0;overflow:hidden;text-overflow:ellipsis}@media (max-width:899px){.oeH2 .av-cargar{padding:0 10px;font-size:14px;min-height:34px}}#oeH2Acc{margin-left:auto}#oeH2Acc:empty{display:none}
+.av-cargar{display:inline-flex;align-items:center;width:auto;min-height:38px;margin:0;padding:0 16px;background:#dbeafe;color:#1e3a8a;border:1px solid #93c5fd;border-radius:10px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:none;white-space:nowrap}.av-cargar:hover{background:#bfdbfe}
+.av-bl-mapa{border-top:2px solid #e2e8f0;padding-top:12px;margin-top:4px}
 .av-sw{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid #d5dde5;background:#f8fafc;border-radius:11px;cursor:pointer;text-align:left;min-height:0;box-shadow:none;color:#0f172a}
 .av-sw-t{flex:1;min-width:0}.av-sw-t b{display:block;font-size:15px}.av-sw-t small{display:block;font-size:12.5px;color:#475569;font-weight:600;margin-top:2px}
 .av-sw-k{flex:none;width:46px;height:26px;border-radius:999px;background:#cbd5e1;position:relative;transition:background .2s}.av-sw-k::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
@@ -570,7 +578,7 @@ header>span{gap:6px!important;min-width:0}
   <div id="trTop"></div><div id="trTabs" class="trtabs"></div><div id="trBody"></div>
 </div>
 <div class="card" id="mqCard" data-m="maquinaria" hidden><h2>🚜 Maquinaria<span class="vistaAct"></span></h2><div id="mqBody"></div></div>
-<div class="card" id="oeCard" data-m="oe" hidden><h2>📐 Obra ejecutada<span class="vistaAct"></span></h2><div id="oeBody"></div></div>
+<div class="card" id="oeCard" data-m="oe" hidden><h2 class="oeH2">📐 Obra ejecutada<span class="vistaAct"></span><span id="oeH2Acc"></span></h2><div id="oeBody"></div></div>
 <div id="detalle" hidden></div>
 <div id="visor" hidden></div>
 </main></div>
@@ -3004,6 +3012,7 @@ async function xlsxFormatos_(codigos, nombre, tipo, prog) {
   } catch (e) { console.error(e); banner(String(e && e.message || 'No se pudo armar el Excel') + '. Reintenta.', 'mal'); }
 }
 function pintarOe() {
+  { const a = $('oeH2Acc'); if (a) a.textContent = ''; } // el botón de cargar TXT solo vive en Avance
   const c = $('oeBody'); if (!OE && OETAB !== 'form') return; c.textContent = '';
   if (OETAB === 'form') { pintarOeFormatos(c); return; }
   if (OETAB === 'avance') { pintarOeAvance(c); return; }
@@ -3471,7 +3480,10 @@ function cargarLevDash() { // el Dashboard carga los TXT a nombre del topógrafo
   cont.appendChild(fondo);
 }
 let OEPLANOS = null; const OEPLANO_COL = ['#d32f2f', '#1565c0', '#6a1b9a', '#ef6c00', '#00838f', '#5d4037', '#c2185b', '#2e7d32'];
-let OEPLOFF = (() => { try { return new Set(JSON.parse(localStorage.getItem('oe_planos_off') || '[]')); } catch (e) { return new Set(); } })();
+const oePlKey = () => 'oe_planos_off|' + ((typeof D !== 'undefined' && D && D.nombre) || ''); // capas prendidas/apagadas: por usuario, no afecta a nadie más
+let OEPLOFF = new Set(), OEPLOFF_U = null;
+const oePlOff = () => { const k = oePlKey(); if (OEPLOFF_U !== k) { OEPLOFF_U = k; try { OEPLOFF = new Set(JSON.parse(localStorage.getItem(k) || localStorage.getItem('oe_planos_off') || '[]')); } catch (e) { OEPLOFF = new Set(); } } return OEPLOFF; };
+let OEPANEL = (() => { try { return sessionStorage.getItem('oe_panel') || 'act'; } catch (e) { return 'act'; } })(); // lista de la izquierda: por actividades o por TXT
 /* ---------- 📍 Mi ubicación: un botón en el mapa de Avance marca dónde está el equipo según su GPS.
    La posición solo se usa en este equipo: no se guarda ni se envía al servidor. ---------- */
 const OEGPS = { on: false, id: null, pos: null, seguir: true, m: null, lyr: null, btn: null, visto: 0 };
@@ -3883,8 +3895,8 @@ async function pintarOeAvance(c) {
   const todas = v => { OEOCULTAS = v ? new Set() : new Set(capas); refrescar(true); };
   // barra superior: título con el rango + cargado por + DXF
   const selTop = tops.length > 1 ? (() => { const s2 = h('select', { style: 'width:auto;min-width:200px', onchange: () => { OEAVF.top = s2.value; pintarOe(); } }, h('option', { value: '' }, 'Cargado por: todos'), tops.map(l => h('option', { value: l }, nomTop((A.find(x => x.llave === l && x.topografo) || {}).topografo, l) || l))); s2.value = OEAVF.top; return s2; })() : null;
-  if (oeEd()) c.appendChild(h('button', { type: 'button', class: 'av-cargar', onclick: () => cargarLevDash() }, '⬆ Cargar levantamientos (TXT)')); // primera opción del Avance, fuera del mapa
-  c.appendChild(h('div', { class: 'av-top' }, h('div', { style: 'flex:1;min-width:220px' }, h('div', { style: 'font-size:18px;font-weight:800;color:#0f172a' }, $('desde').value === $('hasta').value ? 'Avance del ' + fmtF($('hasta').value) : 'Avance del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)), h('div', { class: 'small ayu' }, 'Lo levantado en el rango del filtro (Desde – Hasta).')), selTop));
+  { const a = $('oeH2Acc'); if (a) { a.textContent = ''; if (oeEd()) a.appendChild(h('button', { type: 'button', class: 'av-cargar av-bl-carga', onclick: () => cargarLevDash() }, '⬆ Cargar TXT')); } } // al lado del título, sin fila propia
+  c.appendChild(h('div', { class: 'av-top av-bl-mapa' }, h('div', { style: 'flex:1;min-width:220px' }, h('div', { style: 'font-size:18px;font-weight:800;color:#0f172a' }, $('desde').value === $('hasta').value ? '🗺️ Avance del ' + fmtF($('hasta').value) : '🗺️ Avance del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)), null), selTop));
   c.appendChild(h('div', { class: 'av-ks' }, kA.el, kD.el, kC.el));
   // panel de actividades (leyenda) + mapa
   const seg = (val, fn) => { const w = h('div', { class: 'av-seg' }); const bs = [['pol', 'Área'], ['pts', 'Puntos']].map(([v, t]) => { const b = h('button', { type: 'button', class: val() === v ? 'on' : '', onclick: ev => { ev.stopPropagation(); fn(v); bs.forEach(x => x.className = x.dataset.v === val() ? 'on' : ''); } }, t); b.dataset.v = v; return b; }); bs.forEach(b => w.appendChild(b)); w.sync = () => bs.forEach(x => x.className = x.dataset.v === val() ? 'on' : ''); return w; };
@@ -3904,7 +3916,7 @@ async function pintarOeAvance(c) {
   const todasSeg = seg(() => OEDIB, v => { OEDIB = v; OEDIBC = {}; try { localStorage.setItem('oe_dib', OEDIB); localStorage.setItem('oe_dibc', '{}'); } catch (e2) {} Object.keys(modos).forEach(k => modos[k]()); dibujar(); refrescar(false); });
   const planoBox = h('div', { class: 'av-plano' }), grPlano = {}; let fondoSel = null;
   const pintarPlanos = () => {
-    planoBox.textContent = '';
+    oePlOff(); planoBox.textContent = '';
     const fin = h('input', { type: 'file', accept: '.kml,.dxf', hidden: true });
     fin.onchange = async () => { const f = fin.files && fin.files[0]; fin.value = ''; if (!f) return;
       banner('Leyendo ' + f.name + '…', 'ok'); let res; try { res = planoLeer(f.name, await f.text()); } catch (e) { res = { error: 'No se pudo leer el archivo.' }; }
@@ -3921,10 +3933,10 @@ async function pintarOeAvance(c) {
     planoBox.appendChild(fin);
     if (!OEPLANOS) { planoBox.appendChild(h('div', { class: 'small' }, 'Cargando capas…')); return; }
     if (!OEPLANOS.length) planoBox.appendChild(h('div', { class: 'small' }, 'Sin capas. Carga un KML o DXF del proyecto.'));
-    const ayudaPl = h('div', { class: 'small', style: 'margin-top:6px;line-height:1.35' }, 'Las ven todos; solo quitas las tuyas.');
+    const ayudaPl = h('div', { class: 'small', style: 'margin-top:6px;line-height:1.35' }, 'Prender o apagar una capa es solo para ti. Las capas que cargas las ven todos.');
     OEPLANOS.forEach(p => { const on = !OEPLOFF.has(p.nombre);
       const caja = h('span', { class: 'av-chk', style: 'border-color:' + p.color + ';background:' + (on ? p.color : '#fff') }, on ? '✓' : '');
-      planoBox.appendChild(h('div', { class: 'av-fila', onclick: () => { if (OEPLOFF.has(p.nombre)) OEPLOFF.delete(p.nombre); else OEPLOFF.add(p.nombre); try { localStorage.setItem('oe_planos_off', JSON.stringify(Array.from(OEPLOFF))); } catch (e) {} pintarPlanos(); verPlanos(); } }, caja,
+      planoBox.appendChild(h('div', { class: 'av-fila', onclick: () => { if (OEPLOFF.has(p.nombre)) OEPLOFF.delete(p.nombre); else OEPLOFF.add(p.nombre); try { localStorage.setItem(oePlKey(), JSON.stringify(Array.from(OEPLOFF))); } catch (e) {} pintarPlanos(); verPlanos(); } }, caja,
         h('div', { style: 'flex:1;min-width:0' }, h('b', {}, p.nombre), h('small', {}, p.fijo ? 'Capa base del proyecto' : 'Cargada por ' + (p.quien || '—') + ' · ' + String(p.creado || '').slice(0, 10))),
         oeEd() && h('button', { type: 'button', class: 'sec', title: 'Descargar esta capa en DXF (coordenadas del plano de Bogotá)', style: 'width:auto;min-height:28px;padding:2px 8px;font-size:12px;margin-right:4px', onclick: ev => { ev.stopPropagation(); planoBajar(p); } }, '⬇'),
         p.fijo || !p.mia ? null : h('button', { type: 'button', class: 'sec', title: 'Quitar esta capa', style: 'width:auto;min-height:28px;padding:2px 8px;font-size:12px', onclick: async ev => { ev.stopPropagation(); if (!(await avDialogo({ titulo: '¿Quitar la capa «' + p.nombre + '»?', ayuda: 'Deja de verse para todos los usuarios.', ok: 'Quitar', peligro: true }))) return; try { const r = await api({ accion: 'admin_oe_plano_borrar', llave: LLAVE, id: p.id }); if (!r.ok) { banner(r.mensaje || 'No se pudo quitar.'); return; } recargarPlanos(); } catch (e) { banner('No se pudo quitar.'); } } }, '✕')));
@@ -3932,7 +3944,7 @@ async function pintarOeAvance(c) {
     if (oeEd()) { planoBox.appendChild(h('button', { type: 'button', class: 'sec', style: 'width:100%;margin-top:8px;min-height:36px', onclick: () => fin.click() }, '＋ Cargar plano (KML o DXF)')); planoBox.appendChild(ayudaPl); }
   };
   const recargarPlanos = async () => { if (mapa) Object.keys(grPlano).forEach(k => { if (mapa.hasLayer(grPlano[k])) mapa.removeLayer(grPlano[k]); delete grPlano[k]; }); OEPLANOS = null; pintarPlanos(); await cargarPlanos(); if (planoBox.isConnected) { pintarPlanos(); verPlanos(); } };
-  const verPlanos = () => { if (!mapa || !OEPLANOS) return; OEPLANOS.forEach(p => { let g = grPlano[p.id];
+  const verPlanos = () => { if (!mapa || !OEPLANOS) return; oePlOff(); OEPLANOS.forEach(p => { let g = grPlano[p.id];
     if (p.tipo === 'img') { if (!g) { g = grPlano[p.id] = window.L.layerGroup(); g.cargada = false; }
       if (OEPLOFF.has(p.nombre)) { if (mapa.hasLayer(g)) mapa.removeLayer(g); return; }
       if (!mapa.hasLayer(g)) g.addTo(mapa);
@@ -3965,11 +3977,17 @@ async function pintarOeAvance(c) {
       lista, otro,
       h('div', { style: 'display:flex;gap:8px;justify-content:flex-end;margin-top:12px' }, h('button', { class: 'sec', style: 'width:auto;min-height:40px;padding:0 16px', onclick: cerrar }, 'Cancelar'), bOk)));
     cont.appendChild(fondo); };
+  const listaTxt = h('div', { class: 'av-lista av-lista-txt' }), panelCont = h('div', {});
+  const pnSeg = h('div', { class: 'av-pseg' }, [['act', '🧱 Por actividades'], ['txt', '📄 Por TXT']].map(([v, t]) => h('button', { type: 'button', class: OEPANEL === v ? 'on' : '', 'data-v': v, onclick: () => { OEPANEL = v; try { sessionStorage.setItem('oe_panel', v); } catch (e) {} pnSeg.querySelectorAll('button').forEach(b => b.className = b.dataset.v === v ? 'on' : ''); pintaPanel(); } }, t)));
+  const bVerTodo = h('button', { type: 'button', class: 'sec av-vertodo', title: 'Encuadra en el mapa todo lo marcado', onclick: () => { if (OEVISTA === '3d') { if (v3) v3.reset(); } else refrescar(true); } }, '🎯 Centrar');
+  const pintaPanel = () => { panelCont.textContent = '';
+    if (OEPANEL === 'txt') { panelCont.appendChild(listaTxt); return; }
+    panelCont.appendChild(h('div', { class: 'av-top2' }, h('div', { class: 'av-pf2' }, h('span', {}, 'Dibujar todas como'), todasSeg)));
+    panelCont.appendChild(h('div', { class: 'av-ph' }, h('b', {}, 'Actividades'), h('span', {}, h('a', { href: '#', onclick: ev => { ev.preventDefault(); todas(true); } }, 'Todas'), ' · ', h('a', { href: '#', onclick: ev => { ev.preventDefault(); todas(false); } }, 'Ninguna'))));
+    panelCont.appendChild(lista); };
   const panel = h('div', { class: 'av-panel' },
-    h('button', { type: 'button', class: 'av-cerrar-act', onclick: () => { grid.classList.remove('ver-act'); const mb = grid.querySelector('.av-mob-b'); if (mb) mb.textContent = '☰ Actividades'; } }, '✕ Cerrar actividades'),
-    h('div', { class: 'av-top2' }, h('div', { class: 'av-pf2' }, h('span', {}, 'Dibujar todas como'), todasSeg)),
-    h('div', { class: 'av-ph' }, h('b', {}, 'Actividades'), h('span', {}, h('a', { href: '#', onclick: ev => { ev.preventDefault(); todas(true); } }, 'Todas'), ' · ', h('a', { href: '#', onclick: ev => { ev.preventDefault(); todas(false); } }, 'Ninguna'))),
-    lista);
+    h('button', { type: 'button', class: 'av-cerrar-act', onclick: () => { grid.classList.remove('ver-act'); const mb = grid.querySelector('.av-mob-b'); if (mb) mb.textContent = '☰ Actividades'; } }, '✕ Cerrar lista'),
+    pnSeg, bVerTodo, panelCont);
   const box = h('div', { class: 'av-mapa' }, h('div', { class: 'av3-vacio carga' }, 'Cargando mapa…')), box3 = h('div', { class: 'av-mapa av-3d' });
   const lienzo = h('div', { class: 'av-lz' }, box, box3), barra = h('div', { class: 'av-tb' });
   const vista = h('div', { class: 'av-vista' }, barra, lienzo); // barra de trabajo fija arriba; el dibujo queda libre debajo
@@ -3999,7 +4017,6 @@ async function pintarOeAvance(c) {
   const tbb = (ico, txt, cls) => h('button', { type: 'button', class: 'av-tbb ' + (cls || '') }, h('span', { class: 'av-tbb-i' }, ico), h('span', { class: 'av-tbb-t' }, txt));
   const bAct = tbb('☰', 'Actividades', 'av-tb-act'); bAct.onclick = ev => { ev.stopPropagation(); menu(false); menuTxt(false); if (grid.classList.contains('av-full')) grid.classList.toggle('ver-act'); else panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const bGps = h('button', { type: 'button', class: 'av-bt av-gps', title: 'Marca dónde estás con el GPS de este equipo. No se guarda.' }, '📍 Mi ubicación');
-  const bCen = bt('🎯', 'Ver todo', () => { if (OEVISTA === '3d') { if (v3) v3.reset(); } else refrescar(true); }, 'Encuadra todo lo marcado');
   const bDxf = bt('📐', 'DXF (AutoCAD / Civil 3D)', b => bajarDxf(b), 'Puntos, contorno y superficie de lo marcado');
   const bXls = bt('📊', 'Excel de cantidades', b => bajarXls(b), 'Abscisas, áreas y cotas de lo marcado');
   // pantalla completa: arriba del dibujo; adentro el mismo botón dice «✕ Salir»
@@ -4010,13 +4027,13 @@ async function pintarOeAvance(c) {
   window.__avFull = ponerFull;
   if (!window.__avFullEv) { window.__avFullEv = true; document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.querySelector('.av-grid.av-full') && window.__avFull) window.__avFull(false); }); document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && document.querySelector('.av-grid.av-full') && window.__avFull) window.__avFull(false); }); }
   // herramientas: un solo botón que abre todo, con títulos
-  const bHerr = tbb('🛠', 'Herramientas', 'av-tb-her'), hm = h('div', { class: 'av-hm' });
+  const bHerr = tbb('📊', 'Datos', 'av-tb-her'), hm = h('div', { class: 'av-hm' });
   const menu = on => { grid.classList.toggle('ver-herr', on); bHerr.classList.toggle('on', on); };
   const sec = (t, ...els) => { const x = els.filter(Boolean); return x.length ? h('div', { class: 'av-hs' }, h('div', { class: 'av-hs-t' }, t), x) : null; };
   const pintaMenu = () => { hm.textContent = '';
     const sw = h('button', { type: 'button', class: 'av-sw' + (OEUNIR ? ' on' : ''), onclick: () => { OEUNIR = !OEUNIR; pintaMenu(); if (OEVISTA === '3d') montar3d(); } },
       h('span', { class: 'av-sw-t' }, h('b', {}, '🔗 Unir códigos del mismo TXT'), h('small', {}, OEUNIR ? 'Encendido: corona, talud y fondo en una sola superficie' : 'Apagado: una superficie por código')), h('span', { class: 'av-sw-k' }));
-    [sec('Ver', OEVISTA === '3d' ? null : bGps, bCen), sec('Superficie', sw, h('div', { class: 'av-sw-n' }, 'Solo cambia el dibujo, el DXF y el Excel. No cambia los TXT.')), OEVISTA === '3d' ? sec('Vista 3D', v3 ? v3.opciones : h('div', { class: 'small' }, 'Cargando…')) : null, sec('Descargar lo marcado', bDxf, bXls)].forEach(x => { if (x) hm.appendChild(x); }); };
+    [sec('Superficie', sw, h('div', { class: 'av-sw-n' }, 'Solo cambia el dibujo, el DXF y el Excel. No cambia los TXT.')), OEVISTA === '3d' ? sec('Vista 3D', v3 ? v3.opciones : h('div', { class: 'small' }, 'Cargando…')) : null, sec('Descargar lo marcado', bDxf, bXls)].forEach(x => { if (x) hm.appendChild(x); }); };
   bHerr.onclick = ev => { ev.stopPropagation(); pintaMenu(); menu(!grid.classList.contains('ver-herr')); };
   hm.addEventListener('click', ev => { const b2 = ev.target.closest('.av-bt'); if (b2) setTimeout(() => menu(false), 150); }); // las acciones cierran el menú; las opciones 3D no
   document.addEventListener('click', ev => { if (grid.isConnected && grid.classList.contains('ver-herr') && !ev.composedPath().includes(hm) && ev.target !== bHerr) menu(false); });
@@ -4030,12 +4047,15 @@ async function pintarOeAvance(c) {
   tm.appendChild(h('div', { class: 'av-hs-t' }, 'Ver por archivo TXT'));
   tm.appendChild(h('button', { type: 'button', class: 'av-txti' + (!foco ? ' on' : ''), onclick: () => verSolo(null) }, h('b', {}, '🗂 Todos los TXT'), h('small', {}, AL.length + (AL.length === 1 ? ' archivo' : ' archivos') + ' en estas fechas')));
   AL.forEach(a => tm.appendChild(h('button', { type: 'button', class: 'av-txti' + (foco === a ? ' on' : ''), onclick: () => verSolo(a) }, h('b', {}, '📄 ' + a.archivo), h('small', {}, fmtF(a.fecha) + ' · ' + a.top + ' · ' + Array.from(new Set(a.capas)).join(', ')))));
+  listaTxt.appendChild(h('button', { type: 'button', class: 'av-txti' + (!foco ? ' on' : ''), onclick: () => verSolo(null) }, h('b', {}, '🗂 Todos los TXT'), h('small', {}, AL.length + (AL.length === 1 ? ' archivo' : ' archivos') + ' en estas fechas')));
+  AL.forEach(a => listaTxt.appendChild(h('button', { type: 'button', class: 'av-txti' + (foco === a ? ' on' : ''), onclick: () => verSolo(a) }, h('b', {}, '📄 ' + a.archivo), h('small', {}, fmtF(a.fecha) + ' · ' + a.top + ' · ' + Array.from(new Set(a.capas)).join(', ')))));
+  pintaPanel();
   bTxt.onclick = ev => { ev.stopPropagation(); menu(false); menuTxt(!grid.classList.contains('ver-txt')); };
   document.addEventListener('click', ev => { if (grid.isConnected && grid.classList.contains('ver-txt') && !ev.composedPath().includes(tm) && ev.target !== bTxt) menuTxt(false); });
   bHerr.addEventListener('click', () => menuTxt(false));
   // barra: arriba Planta/3D y Pantalla completa; debajo Archivos TXT, Actividades (celular) y Herramientas. En PC, todo en una fila
   barra.appendChild(h('div', { class: 'av-tb1' }, h('div', { class: 'av-vseg' }, bPl, b3), h('span', { class: 'av-tb-sp' }), bFull));
-  barra.appendChild(h('div', { class: 'av-tb2' }, bTxt, bAct, bHerr));
+  barra.appendChild(h('div', { class: 'av-tb2' }, bAct, bHerr));
   if (foco) vista.insertBefore(h('div', { class: 'av-fs' }, h('span', { class: 'av-fs-t' }, '📄 Viendo solo ', h('b', {}, foco.archivo), ' · ' + fmtF(foco.fecha) + ' · ' + foco.top),
     h('button', { type: 'button', onclick: () => verSolo(null) }, '✕ Ver todos')), lienzo); // siempre se sabe qué se está viendo
   lienzo.appendChild(hm); lienzo.appendChild(tm);
@@ -4082,7 +4102,8 @@ async function pintarOeAvance(c) {
     fondoSel = h('div', {}, h('div', { class: 'av-ph' }, h('b', {}, 'Fondo')), Object.keys(bs.B).map(nm => h('label', { class: 'av-radio' }, (() => { const r = h('input', { type: 'radio', name: 'oefondo' }); r.checked = nm === bs.k; r.onchange = () => { Object.keys(bs.B).forEach(x => { if (m.hasLayer(bs.B[x])) m.removeLayer(bs.B[x]); }); bs.B[nm].addTo(m); bs.k = nm; try { localStorage.setItem('oe_base', nm); } catch (x) {} }; return r; })(), nm)));
     const Ctl = window.L.Control.extend({ options: { position: 'topright' }, onAdd: () => { const d = h('div', { class: 'av-ctl leaflet-bar' }); const bt = h('button', { type: 'button', class: 'av-ctl-b' }, '🗺️ Capas ▾'); let ab = false; bt.onclick = () => { ab = !ab; planoBox.style.display = ab ? 'block' : 'none'; bt.textContent = ab ? '🗺️ Capas ▴' : '🗺️ Capas ▾'; }; planoBox.style.display = 'none'; d.appendChild(bt); d.appendChild(planoBox); window.L.DomEvent.disableClickPropagation(d); window.L.DomEvent.disableScrollPropagation(d); return d; } });
     new Ctl().addTo(m); pintarPlanos();
-    gpsMontar(m, bGps);
+    const GpsC = window.L.Control.extend({ options: { position: 'bottomright' }, onAdd: () => { const d = h('div', { class: 'av-gpsc' }, bGps); window.L.DomEvent.disableClickPropagation(d); return d; } });
+    new GpsC().addTo(m); gpsMontar(m, bGps);
     dibujar = () => {
     Object.keys(grupos).forEach(k => grupos[k].clearLayers());
     L.filter(enFoco).slice().sort((x, y) => x.fecha.localeCompare(y.fecha)).forEach(x => {
