@@ -222,7 +222,7 @@ header>span{gap:6px!important;min-width:0}
   .kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 }
 /* ---- Celular: menú ☰ con todos los módulos y sus vistas ---- */
-.mnb{width:auto!important;padding:0 9px!important;gap:5px;font-size:17px;margin-right:8px!important}.mnb svg{width:20px!important;height:20px!important}.mnb span{font-size:16px;line-height:1}
+.mnb{margin-right:8px!important}.mnb svg{width:20px!important;height:20px!important}.mnb span{font-size:16px;line-height:1}
 .cjOv{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.45);display:flex}
 .cjOv[hidden]{display:none}
 .cjP{width:min(86vw,340px);height:100%;background:#fff;overflow-y:auto;box-shadow:4px 0 18px rgba(0,0,0,.18);display:flex;flex-direction:column;animation:cjIn .18s ease-out}
@@ -236,7 +236,10 @@ header>span{gap:6px!important;min-width:0}
 .cjB .ar-h{margin:0 0 2px 24px}
 .cjB .ar-s{padding:9px 12px;font-size:15px;white-space:normal}
 @media (min-width:900px){#menuBtn,#cajon{display:none!important}}
-@media (max-width:899px){#nav,#nav2,#nav3,#nav4{display:none!important}#quien{max-width:24vw}header .logo{height:32px;margin-right:4px}}
+.titC{display:none}
+@media (min-width:900px){#cuentaBtn{display:none!important}}
+@media (max-width:899px){#nav,#nav2,#nav3,#nav4{display:none!important}#quien{display:none!important}header .logo{height:32px;margin-right:6px}
+  header b:has(.titC:not(:empty)) .titL{display:none}.titC:not(:empty){display:inline;font-size:19px!important;letter-spacing:.5px}}
 @media (min-width:1100px){
   .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:12px;align-items:start}
   .vgrid>*{margin:0!important}
@@ -373,11 +376,53 @@ header>span{gap:6px!important;min-width:0}
 @media (max-width:760px){.av-vista{order:-1}.av-grid,.av-grid.av-full{grid-template-columns:minmax(0,1fr)!important}
 .av-v{padding:0 11px;font-size:14px}.av-herr,.av-salir{padding:0 12px;font-size:14px}.av-fab{font-size:14px;padding:0 14px;bottom:24px}
 .av-grid.av-full .av-panel{top:0!important;z-index:1600!important}}
+/* ===== Celular: diseño compacto (no cambia el PC) ===== */
+@media (min-width:900px){.vistaAct{display:none}}
+@media (max-width:899px){
+  header .logo{display:none!important}
+  .ayu{display:none!important}
+  main{padding:6px 8px 40px!important}
+  .card{padding:10px!important;margin:8px 0!important;border-radius:12px}
+  .card>h2{font-size:18px;margin:0 0 8px}
+  .vistaAct{font-weight:600;color:var(--mut)}
+  /* Periodo en 2 filas: mes + actualizar + informe / desde + hasta */
+  #cPer>.small:first-child{display:none!important}
+  #cPer .row{display:flex!important;flex-wrap:wrap;gap:6px!important;align-items:center!important}
+  #cPer .row label{display:none!important}
+  #cPer .row .acts{display:contents!important}
+  #cPer .row>div:nth-child(1){order:1;flex:1 1 0!important;min-width:0!important}
+  #cPer #act{order:2;flex:0 0 46px;width:46px!important;height:38px!important;padding:0!important;font-size:0!important;grid-column:auto!important}
+  #cPer #act::before{content:'↻';font-size:22px;font-weight:700}
+  #cPer #infSem{order:3;flex:0 0 auto;width:auto!important;padding:0 14px!important;grid-column:auto!important}
+  #cPer .row>div:nth-child(2){order:4;flex:1 1 0!important;min-width:0!important}
+  #cPer .row>div:nth-child(3){order:5;flex:1 1 0!important;min-width:0!important}
+  #cPer .row::after{content:'';order:3;flex-basis:100%;height:0}
+  #cPer #estado{order:6;flex:1 1 100%}
+  /* Indicadores: 3 por fila y más bajos */
+  .kpis,#cTr .kpis,#cTr .kpis2{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+  .kpi,#cTr .kpi{padding:7px 8px!important;font-size:12px;line-height:1.25;border-radius:9px}
+  .kpi b,#cTr .kpi b{font-size:18px!important;line-height:1.15;margin-bottom:1px;overflow-wrap:anywhere}
+  .conTiles{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;margin-bottom:8px!important}
+  .conTiles .cTile{padding:8px 4px!important;border-width:1px!important;gap:0!important}
+  .conTiles .cTile .ic{font-size:22px!important}
+  .conTiles .cTile b{font-size:13px!important}
+  .dupMovil{display:none!important}
+  /* Listas y avisos más compactos */
+  .tcard{padding:10px!important;margin:6px 0!important}
+  .tcard .big{font-size:17px!important}
+  .trav{padding:10px 12px!important;font-size:15px!important;margin:4px 0!important}
+  .cuadSel{max-width:112px!important;font-size:14px}
+  .cuadT td{white-space:normal!important;font-size:13.5px;padding:6px!important}
+  .bajasTr{display:grid!important;grid-template-columns:1fr 1fr;gap:6px!important}
+  .bajasTr button{width:100%!important;margin:0!important;padding:9px 6px!important;font-size:13.5px!important;line-height:1.2}
+  .chips{gap:6px!important;margin:4px 0 8px!important}
+  .chip{padding:7px 11px!important;font-size:14px!important}
+}
 </style>
 <script src="marca.js"></script>
 </head>
 <body>
-<header><b><button type="button" id="menuBtn" class="ib mnb" hidden aria-label="Abrir menú" onclick="abrirCajon()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span id="mnbIco"></span></button><img class="logo" data-marca="logo" alt=""><span class="tit" data-marca="t"></span></b><span style="display:flex;align-items:center;gap:10px"><span id="quien"></span><button type="button" id="recargar" class="ib" title="Recargar" aria-label="Recargar" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button type="button" id="salirTop" class="ib" hidden title="Cerrar sesión" aria-label="Cerrar sesión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></span></header>
+<header><b><button type="button" id="menuBtn" class="ib mnb" hidden aria-label="Abrir menú" onclick="abrirCajon()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><img class="logo" data-marca="logo" alt=""><span class="tit titL" data-marca="t"></span><span class="tit titC" data-marca="s"></span></b><span style="display:flex;align-items:center;gap:10px"><span id="quien"></span><button type="button" id="cuentaBtn" class="ib" hidden title="Mi cuenta" aria-label="Mi cuenta" onclick="if (!$('panel').hidden) abrirCuenta()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button><button type="button" id="recargar" class="ib" title="Recargar" aria-label="Recargar" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button type="button" id="salirTop" class="ib" hidden title="Cerrar sesión" aria-label="Cerrar sesión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></span></header>
 <div id="cajon" class="cjOv" hidden onclick="if (event.target === this) cerrarCajon()"><nav class="cjP" aria-label="Menú del Dashboard"><div class="cjTop"><div><b>Menú</b><small id="cajonQuien"></small></div><button type="button" class="cjX" onclick="cerrarCajon()">✕ Cerrar</button></div><div id="cajonBody" class="cjB"></div></nav></div>
 <div id="nav" class="bar" hidden></div>
 <div id="nav2" class="bar" hidden style="margin-top:-4px"></div>
@@ -428,7 +473,7 @@ header>span{gap:6px!important;min-width:0}
   <div class="kpis" id="kpis" data-m="resumen"></div>
 
   <div class="card" data-m="resumen"><h2>Control por usuario y día</h2>
-    <div class="small">✔ creado (toca = PDF) · ✖ falta (en un día vencido, toca la ✖ para autorizar a ese usuario a crearlo hoy) · 🔓 autorizado hoy · verde = hoy</div>
+    <div class="small ayu">✔ creado (toca = PDF) · ✖ falta (en un día vencido, toca la ✖ para autorizar a ese usuario a crearlo hoy) · 🔓 autorizado hoy · verde = hoy</div>
     <div id="matNota" class="small"></div>
     <div class="tw" style="margin-top:8px"><table class="mx" id="matriz"></table></div>
     <div id="autLista" class="autl"></div>
@@ -440,7 +485,7 @@ header>span{gap:6px!important;min-width:0}
       <div><label>Usuario</label><select id="fSolLlave"></select></div>
       <div><label>Qué piden</label><select id="fSolTipo"></select></div>
       <button class="sec sm" id="libTodos">Liberar todos los visibles</button></div>
-    <div class="small" style="margin-top:6px">Rojo = vencida · amarillo = hoy</div>
+    <div class="small ayu" style="margin-top:6px">Rojo = vencida · amarillo = hoy</div>
     <div class="tw" style="margin-top:8px"><table id="tSol"></table></div>
   </div>
 
@@ -459,7 +504,7 @@ header>span{gap:6px!important;min-width:0}
 
   <div class="card" id="cFoto" data-m="fotos"><h2>Fotos <span id="nFoto" class="small"></span></h2>
     <div class="buscar"><input id="qFot" type="search" placeholder="🔍 Buscar en fotos (código del parte, actividad…)…"><button class="sec sm" data-limpiar>Limpiar</button></div>
-    <div class="small">Solo ver y descargar.</div>
+    <div class="small ayu">Solo ver y descargar.</div>
     <div class="row" style="margin-top:8px"><div><label>Usuario</label><select id="fFotoLlave"></select></div>
       <div><label>Actividad</label><select id="fFotoAct"></select></div>
       <div><label>Tipo</label><select id="fFotoTipo"><option value="">Todas</option><option value="GENERAL">Del trabajo</option><option value="ALBARAN">Albaranes</option></select></div>
@@ -469,7 +514,7 @@ header>span{gap:6px!important;min-width:0}
   </div>
 
   <div class="card" id="cCon" data-m="resumen"><h2>📊 Consolidados <span id="nCon" class="small"></span></h2>
-    <div class="conAyuda">Toca una caja para ver esa información del parte diario.</div>
+    <div class="conAyuda ayu">Toca una caja para ver esa información del parte diario.</div>
     <div class="conTiles" id="tabs"></div>
     <div class="conFiltros">
       <div class="conBusca"><input id="qCon" type="search" placeholder="🔍 Escribe para buscar…"><button class="sec sm" data-limpiar>Limpiar</button></div>
@@ -483,11 +528,11 @@ header>span{gap:6px!important;min-width:0}
     <div class="tw conTw"><table id="tCon" class="conTabla"></table></div>
   </div>
 </section>
-<div class="card" id="cTr" data-m="transportes" hidden><h2>🚛 Transportes</h2>
+<div class="card" id="cTr" data-m="transportes" hidden><h2>🚛 Transportes<span class="vistaAct"></span></h2>
   <div id="trTop"></div><div id="trTabs" class="trtabs"></div><div id="trBody"></div>
 </div>
-<div class="card" id="mqCard" data-m="maquinaria" hidden><h2>🚜 Maquinaria</h2><div id="mqBody"></div></div>
-<div class="card" id="oeCard" data-m="oe" hidden><h2>📐 Obra ejecutada</h2><div id="oeBody"></div></div>
+<div class="card" id="mqCard" data-m="maquinaria" hidden><h2>🚜 Maquinaria<span class="vistaAct"></span></h2><div id="mqBody"></div></div>
+<div class="card" id="oeCard" data-m="oe" hidden><h2>📐 Obra ejecutada<span class="vistaAct"></span></h2><div id="oeBody"></div></div>
 <div id="detalle" hidden></div>
 <div id="visor" hidden></div>
 </main></div>
@@ -548,7 +593,7 @@ async function api(d, ms) {
   try { const tx = await (await fetch(API, { method: 'POST', body: JSON.stringify(d), signal: ctrl.signal })).text(); const ms1 = Math.round(performance.now() - t0); (window.PERF_API = window.PERF_API || []).push({ accion: d && d.accion, ms: ms1, kb: Math.round(tx.length / 1024) }); if (window.PERF_API.length > 60) window.PERF_API.shift(); return JSON.parse(tx); }
   finally { clearTimeout(t); if (av) av.fin(); }
 }
-function salir() { try { const cl = $('cambioLlave'); if (cl) cl.hidden = true; } catch (e) {} try { FDB.clear(); } catch (e) {} CDB.del('admin'); CDB.del('admin_tr'); CDB.del('admin_mq'); CDB.del('admin_oe'); CDB.del('admin_oe_formatos'); OEFM = null; TR = null; MQ = null; OE = null; IMG.forEach(v => URL.revokeObjectURL(v.url)); IMG.clear(); FT = []; try { localStorage.removeItem('adm'); sessionStorage.removeItem('adm'); } catch (e) {} LLAVE = ''; D = null; { const ar = $('arbolAdm'); if (ar) { ar.textContent = ''; ar.hidden = true; } } $('salirTop').hidden = true; { const mb = $('menuBtn'); if (mb) mb.hidden = true; } cerrarCajon(); $('panel').hidden = true; $('nav').hidden = true; $('nav2').hidden = true; $('login').hidden = false; $('quien').textContent = ''; $('llave').value = ''; try { $('llave').setAttribute('autocomplete', 'off'); } catch (e) {}
+function salir() { try { const cl = $('cambioLlave'); if (cl) cl.hidden = true; } catch (e) {} try { FDB.clear(); } catch (e) {} CDB.del('admin'); CDB.del('admin_tr'); CDB.del('admin_mq'); CDB.del('admin_oe'); CDB.del('admin_oe_formatos'); OEFM = null; TR = null; MQ = null; OE = null; IMG.forEach(v => URL.revokeObjectURL(v.url)); IMG.clear(); FT = []; try { localStorage.removeItem('adm'); sessionStorage.removeItem('adm'); } catch (e) {} LLAVE = ''; D = null; { const ar = $('arbolAdm'); if (ar) { ar.textContent = ''; ar.hidden = true; } } $('salirTop').hidden = true; { const mb = $('menuBtn'); if (mb) mb.hidden = true; const cb2 = $('cuentaBtn'); if (cb2) cb2.hidden = true; } cerrarCajon(); $('panel').hidden = true; $('nav').hidden = true; $('nav2').hidden = true; $('login').hidden = false; $('quien').textContent = ''; $('llave').value = ''; try { $('llave').setAttribute('autocomplete', 'off'); } catch (e) {}
   document.querySelectorAll('[data-m]').forEach(x => { x.hidden = true; }); ['trTop', 'trTabs', 'trBody'].forEach(i => { const e = $(i); if (e) e.textContent = ''; });
   const af = $('acFrame'); if (af) af.remove(); ACINI = false; const bn = $('bannerCarga'); if (bn) bn.hidden = true; ['nav', 'nav2', 'nav3', 'nav4'].forEach(i => { const e = $(i); if (e) { e.textContent = ''; e.hidden = true; } }); $('detalle').hidden = true; $('visor').hidden = true; }
 try { if (navigator.onLine) fetch(API, { method: 'POST', body: JSON.stringify({ accion: 'ping' }) }).catch(() => {}); } catch (e) {} // despierta el servidor mientras se escribe la llave
@@ -636,7 +681,7 @@ function cuMiCuenta(c) {
   const d = cuDias(y.vence);
   c.appendChild(h('div', { class: 'cuF' },
     fila('Nombre de usuario', h('div', {}, h('div', { class: 'cuNom' }, inp, h('button', { type: 'button', onclick: () => { if (inp.value.trim() && inp.value.trim() !== y.nombre) cuGuardarNombre('', inp.value, msg); } }, 'Guardar nombre')), msg)),
-    fila('Código único', h('span', {}, h('b', { style: 'font-size:16px;color:#223' }, y.cod || '—'), h('span', { class: 'small' }, '  lo crea el sistema y no cambia aunque cambie la llave'))),
+    fila('Código único', h('span', {}, h('b', { style: 'font-size:16px;color:#223' }, y.cod || '—'), h('span', { class: 'small ayu' }, '  lo crea el sistema y no cambia aunque cambie la llave'))),
     fila('Rol', y.rol), fila('Estado', y.estado), fila('Equipo de', y.equipo || '—'), fila('Responsabilidad', y.resp || '—'),
     fila('Puede ver', cuChips(y.mod, 'Todo')),
     fila('Puede editar', cuChips(y.edita, 'Solo ver')),
@@ -788,7 +833,8 @@ function pintarArbol() {
   a.hidden = false;
   // Celular: botón ☰ con el ícono del módulo abierto y panel con todos los módulos y sus vistas
   const mb = $('menuBtn'), cb = $('cajonBody'); if (!mb || !cb) return;
-  mb.hidden = false; const act = G.find(x => x.on); $('mnbIco').textContent = act ? act.ico : '';
+  mb.hidden = false; { const cb2 = $('cuentaBtn'); if (cb2) cb2.hidden = false; }
+  { const g = G.find(x => x.on), hj = g ? g.hojas.find(t => t[1]) : null, nv = hj ? ' · ' + String(hj[0]).replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]+/, '').replace(/\s+[🚨📷].*$/, '').trim() : ''; document.querySelectorAll('.vistaAct').forEach(e => { e.textContent = nv; }); }
   $('cajonQuien').textContent = D.nombre || ''; cb.textContent = '';
   G.forEach(x => {
     cb.appendChild(h('button', { class: 'ar-g' + (x.on ? ' on' : ''), onclick: () => { cerrarCajon(); if (!x.on) irGrupo(x.g); } }, h('span', {}, x.ico), h('em', {}, x.t)));
@@ -1023,7 +1069,7 @@ function cardRepetido(x) {
 }
 function vistaSosp(c) {
   const todos = sospechosos(), sf = x => x.tipo === 'Sin foto de albarán', S = todos.filter(x => !x.rev || sf(x)), R = todos.filter(x => x.rev && !sf(x)), tipos = Array.from(new Set(S.map(x => x.tipo))).sort();
-  c.appendChild(h('div', { class: 'small' }, 'Revísalos y marca «Ya lo revisé».'));
+  c.appendChild(h('div', { class: 'small ayu' }, 'Revísalos y marca «Ya lo revisé».'));
   c.appendChild(chips([['', 'Pendientes (' + S.length + ')']].concat(tipos.map(t => [t, t + ' (' + S.filter(x => x.tipo === t).length + ')'])).concat([['__rev', '✔ Revisados (' + R.length + ')'], ['__anu', '🚫 Anulados (' + (TR.anulados || []).length + ')']]), TRSOSP, k => { TRSOSP = k; pintarTr(); }));
   if (TRSOSP === '__anu') {
     (TR.anulados || []).forEach(v => c.appendChild(h('div', { class: 'tcard', style: 'border-left:6px solid #b3261e;background:#faf3f2' }, h('div', { class: 'big' }, '🚫 ' + v.placa + ' · albarán ' + (v.n_valera || '—') + ' · ' + fmtF(v.fecha)),
@@ -1291,7 +1337,7 @@ function vistaMapa(c) {
     L[a] = L[a] || { n: a, v: 0, va: 0, vc: 0, t: 0, uf: /^UF \d/.test(a) }; R[b] = R[b] || { n: b, v: 0, va: 0, vc: 0, t: 0, uf: /^UF \d/.test(b) }; E[k] = E[k] || { a: a, b: b, v: 0, va: 0, vc: 0, t: 0 };
     [L[a], R[b], E[k]].forEach(x => { x.v += w; x.va += wa; x.vc += wc; x.t++; });
   });
-  c.appendChild(h('div', { class: 'small', style: 'margin:8px 0' }, 'Sale ⬅ · ➡ Llega · más ancho = más m³ · verde = UF de la obra'));
+  c.appendChild(h('div', { class: 'small ayu', style: 'margin:8px 0' }, 'Sale ⬅ · ➡ Llega · más ancho = más m³ · verde = UF de la obra'));
   if (!V.length) { c.appendChild(h('div', { class: 'tcard' }, 'No hay viajes en ese periodo.')); return; }
   const wt = x => x.v > 0 ? x.v : 0.5 * x.t; // viajes sin volumen pesan poco pero se ven
   const ls = Object.keys(L).map(k => L[k]).sort((x, y) => (x.uf === y.uf ? 0 : x.uf ? -1 : 1) || String(x.n).localeCompare(String(y.n), 'es', { numeric: true }));
@@ -1421,7 +1467,7 @@ function vistaVol(c) {
   tipoAuto('nv');
   c.appendChild(chips([['pend', 'Por validar'], ['act', 'Activas'], ['inact', 'Inactivas'], ['todas', 'Todas']], TRVOL, k => { TRVOL = k; pintarTr(); }));
   const L = TR.volquetas.filter(x => TRVOL === 'pend' ? esPend(x) : TRVOL === 'act' ? !esIn(x) : TRVOL === 'inact' ? esIn(x) : true);
-  c.appendChild(h('div', { class: 'small', style: 'margin:4px 0 8px' }, 'Tras conciliar con el proveedor, con memoria de cálculo 📎. Recalcula los viajes de la volqueta.'));
+  c.appendChild(h('div', { class: 'small ayu', style: 'margin:4px 0 8px' }, 'Tras conciliar con el proveedor, con memoria de cálculo 📎. Recalcula los viajes de la volqueta.'));
   const gb = h('button', { id: 'btnVolTodos', style: 'width:100%;padding:12px;font-size:17px;margin:6px 0', onclick: guardarVolTodos }, '💾 Guardar todos los cambios'); c.appendChild(gb); setTimeout(contarVol, 0);
   const th = t => h('th', { style: 'text-align:left;padding:6px;white-space:nowrap;position:sticky;top:0;background:#eee' }, t), td = (...x) => h('td', { style: 'padding:4px 6px;border-top:1px solid #ddd;vertical-align:middle' }, ...x);
   const tb = h('table', { style: 'width:100%;border-collapse:collapse;font-size:15px' }, h('tr', {}, ['Placa', 'Empresa', 'Tipo', 'Conductor', 'Comprobación' + (MARCA.s ? ' ' + MARCA.s : '') + ' (m³)', 'Viajes', 'Estado', ''].map(th)));
@@ -1512,7 +1558,7 @@ function vistaViajes(c) {
   const bus = h('input', { type: 'search', placeholder: '🔍 Buscar placa, material, destino, valera…', value: TRQ });
   bus.oninput = () => { TRQ = bus.value; pintaLista(); };
   c.append(h('div', { class: 'filaPc' }, bus, chips([['', 'Todos'], ['alerta', '⚠️ Con alerta'], ['sinrec', 'Sin albarán']], TRFIL, k => { TRFIL = k; pintarTr(); })),
-    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px' }, h('button', { class: 'sec', onclick: csvTr }, '⬇ Excel (solo datos)'), h('button', { onclick: xlsxTr, id: 'btnXlsxTr' }, '⬇ Excel con fotos'), h('button', { class: 'sec', onclick: xlsxCambios, id: 'btnCamb' }, '⬇ Control de cambios (Excel)'), h('button', { class: 'sec', onclick: zipAlbaranes, id: 'btnZip' }, '🖼️ Fotos de albaranes (ZIP)')), h('div', { id: 'xlsxMsg', class: 'small', style: 'margin:0 0 6px' }), lista);
+    h('div', { class: 'bajasTr', style: 'display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px' }, h('button', { class: 'sec', onclick: csvTr }, '⬇ Excel (solo datos)'), h('button', { onclick: xlsxTr, id: 'btnXlsxTr' }, '⬇ Excel con fotos'), h('button', { class: 'sec', onclick: xlsxCambios, id: 'btnCamb' }, '⬇ Control de cambios (Excel)'), h('button', { class: 'sec', onclick: zipAlbaranes, id: 'btnZip' }, '🖼️ Fotos de albaranes (ZIP)')), h('div', { id: 'xlsxMsg', class: 'small', style: 'margin:0 0 6px' }), lista);
   function pintaLista() {
     const L = viajesTr(); lista.textContent = '';
     L.slice(0, 300).forEach(v => lista.appendChild(cardViaje(v)));
@@ -1749,12 +1795,12 @@ function vistaPlan(c) {
   const llaves = Array.from(new Set(TR.viajes.map(v => v.llave).filter(Boolean))).sort(), sel = h('select', { style: 'width:100%;margin:0' }, h('option', { value: '' }, 'Todos los usuarios'), llaves.map(l => h('option', { value: l }, nomDe(l))));
   const ff = x => fmtF(x).slice(0, 5), rango = () => ff($('desde').value) + ' al ' + ff($('hasta').value);
   const card = (color, ico, tit, desc, bHoy, bRango, fHoy, fRango) => h('div', { style: 'background:#fff;border:1px solid var(--line);border-top:5px solid ' + color + ';border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px' },
-    h('div', { style: 'font-size:18px;font-weight:800' }, ico + ' ' + tit), h('div', { class: 'small', style: 'flex:1;line-height:1.35' }, desc),
+    h('div', { style: 'font-size:18px;font-weight:800' }, ico + ' ' + tit), h('div', { class: 'small ayu', style: 'flex:1;line-height:1.35' }, desc),
     h('button', { style: 'padding:14px;font-size:16px;background:' + color + ';border-color:' + color + ';color:#fff', onclick: fHoy }, bHoy),
     h('button', { class: 'sec', style: 'padding:12px;font-size:15px;font-weight:700;border:2px solid ' + color + ';color:' + color, onclick: fRango }, bRango));
   c.appendChild(h('div', { style: 'background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:6px 0 12px' },
     h('div', { style: 'font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px' }, 'Filtrar por usuario'), sel,
-    h('div', { class: 'small', style: 'margin-top:8px' }, '📅 Periodo filtrado arriba: ' + rango() + ' · pulsa Actualizar si lo cambias')));
+    h('div', { class: 'small ayu', style: 'margin-top:8px' }, '📅 Periodo filtrado arriba: ' + rango() + ' · pulsa Actualizar si lo cambias')));
   c.appendChild(h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px' },
     card('#0a7d32', '📄', 'Planilla diaria', 'Formato de calidad · una hoja por día.',
       'Planilla de hoy', 'Rango filtrado · ' + rango(), () => planillasRango(bogota(), bogota(), sel.value, msg), () => planillasRango($('desde').value, $('hasta').value, sel.value, msg)),
@@ -1820,7 +1866,7 @@ function vistaGeo(c0) {
   const inp = (v, w, extra) => h('input', Object.assign({ type: 'text', inputmode: 'decimal', value: v === undefined || v === null ? '' : v, style: 'width:' + (w || 84) + 'px;font-size:15px;padding:6px' }, extra || {}));
   const th = t => h('th', { style: 'text-align:left;padding:6px;white-space:nowrap;background:#eee' }, t), td = (...x) => h('td', { style: 'padding:4px 6px;border-top:1px solid #ddd;vertical-align:middle' }, ...x);
   const mapa = (la, lo) => (la !== '' && lo !== '' && la !== undefined) ? h('a', { href: 'https://www.google.com/maps/search/?api=1&query=' + la + ',' + lo, target: '_blank', rel: 'noopener', title: 'Ver en el mapa' }, '📍') : null;
-  c.appendChild(h('div', { class: 'small', style: 'margin:6px 0' }, 'Haz los cambios y al final toca «Guardar todos los cambios».'));
+  c.appendChild(h('div', { class: 'small ayu', style: 'margin:6px 0' }, 'Haz los cambios y al final toca «Guardar todos los cambios».'));
   const bx = h('button', { class: 'sec sm', style: 'margin:0 0 8px' }, '⬇ Descargar Excel (sitios, UF y distancias)');
   bx.onclick = () => {
     if (!window.XLSX) { alert('No cargó el módulo de Excel. Revisa tu conexión e intenta de nuevo.'); return; }
@@ -1850,7 +1896,7 @@ function vistaGeo(c0) {
     });
     tm.appendChild(r);
   });
-  c.appendChild(h('div', { class: 'tcard' }, h('div', { class: 'big' }, '📏 Distancias UF → destino (km)'), h('div', { class: 'small' }, 'Vacía = se borra · amarillo = por validar.'), h('div', { class: 'tw', style: 'max-height:none' }, tm)));
+  c.appendChild(h('div', { class: 'tcard' }, h('div', { class: 'big' }, '📏 Distancias UF → destino (km)'), h('div', { class: 'small ayu' }, 'Vacía = se borra · amarillo = por validar.'), h('div', { class: 'tw', style: 'max-height:none' }, tm)));
   const otras = G.dist.filter(x => !G.ufs.some(u => 'UF' + String(u.uf).toUpperCase() === x.uf) || !G.sitios.some(s => nrm(s.n) === nrm(x.d)));
   if (otras.length) c.appendChild(h('div', { class: 'tcard warn' }, h('div', { class: 'big' }, '⚠️ Distancias con UF o destino que no está en las listas'), h('div', { class: 'small' }, 'Créalos abajo (sitio o UF) para verlos en la tabla, o bórralos aquí.'),
     otras.map(x => h('div', { style: 'margin:4px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('span', {}, x.uf + ' → ' + x.d + ': ' + x.km + ' km' + (x.pv ? ' (por validar)' : '')), h('button', { class: 'sec', onclick: ev => { stage('o|' + x.uf + '|' + x.d, 'Borrar distancia ' + x.uf + ' → ' + x.d, () => ({ tabla: 'dist', uf: x.uf.replace(/^UF/, ''), destino: x.d, op: 'eliminar' }), ev.target.parentNode); ev.target.disabled = true; } }, '🗑 Borrar al guardar')))));
@@ -1871,7 +1917,7 @@ function vistaGeo(c0) {
   };
   const ts = h('table', { style: 'border-collapse:collapse;font-size:14px;width:100%' }, h('tr', {}, ['Destino / origen externo', 'Latitud', 'Longitud', 'Radio (m)', 'Qué recibe', 'Notas', '', ''].map(th)));
   ts.appendChild(filaSitio({ n: '', lat: '', lon: '', radio: '', recibe: '', notas: '' }, true)); G.sitios.forEach(x => ts.appendChild(filaSitio(x, false)));
-  c.appendChild(h('div', { class: 'tcard' }, h('div', { class: 'big' }, '📍 Destinos y orígenes externos (sitios)'), h('div', { class: 'small' }, 'Coordenadas decimales. Ej: 4.8123, -74.0345 · el nombre no se cambia después.'), h('div', { class: 'tw', style: 'max-height:none' }, ts)));
+  c.appendChild(h('div', { class: 'tcard' }, h('div', { class: 'big' }, '📍 Destinos y orígenes externos (sitios)'), h('div', { class: 'small ayu' }, 'Coordenadas decimales. Ej: 4.8123, -74.0345 · el nombre no se cambia después.'), h('div', { class: 'tw', style: 'max-height:none' }, ts)));
   // 3) UF
   const filaUF = (x, nuevo) => {
     const n = nuevo ? h('input', { type: 'text', placeholder: 'N° UF', style: 'width:70px;font-size:15px;padding:6px' }) : h('b', {}, 'UF ' + x.uf);
@@ -1884,7 +1930,7 @@ function vistaGeo(c0) {
   };
   const tu = h('table', { style: 'border-collapse:collapse;font-size:14px;width:100%' }, h('tr', {}, ['UF', 'Lat inicio', 'Lon inicio', 'Lat fin', 'Lon fin', 'Lat centro', 'Lon centro', 'Notas', ''].map(th)));
   tu.appendChild(filaUF({}, true)); G.ufs.forEach(x => tu.appendChild(filaUF(x, false)));
-  c.appendChild(h('div', { class: 'tcard' }, h('div', { class: 'big' }, '🛣 Unidades funcionales (orígenes en la obra)'), h('div', { class: 'small' }, 'Centro vacío = punto medio.'), h('div', { class: 'tw', style: 'max-height:none' }, tu)));
+  c.appendChild(h('div', { class: 'tcard' }, h('div', { class: 'big' }, '🛣 Unidades funcionales (orígenes en la obra)'), h('div', { class: 'small ayu' }, 'Centro vacío = punto medio.'), h('div', { class: 'tw', style: 'max-height:none' }, tu)));
   // 4) máquinas que cargan las volquetas
   const filaMaq = (x, nuevo) => {
     const mo = inp(x.movil, 70, { placeholder: x.pv ? 'Asigna móvil' : 'Móvil', inputmode: 'text' }), ti = h('input', { type: 'text', value: x.tipo || '', placeholder: 'Tipo de máquina (ej. EXCAVADORA 20 TN)', style: 'width:340px;max-width:100%;font-size:15px;padding:6px' });
@@ -1898,7 +1944,7 @@ function vistaGeo(c0) {
   };
   const tq = h('table', { style: 'border-collapse:collapse;font-size:14px;width:100%' }, h('tr', {}, ['Móvil', 'Tipo de máquina', 'Estado', ''].map(th)));
   tq.appendChild(filaMaq({ movil: '', tipo: '' }, true)); (G.maquinas || []).forEach(x => tq.appendChild(filaMaq(x, false)));
-  c.appendChild(h('div', { class: 'tcard' }, h('div', { class: 'big' }, '🏗️ Máquinas que cargan las volquetas'), h('div', { class: 'small' }, 'Lista «Máquina que cargó» de la app de viajes.'), h('div', { class: 'tw', style: 'max-height:none' }, tq)));
+  c.appendChild(h('div', { class: 'tcard' }, h('div', { class: 'big' }, '🏗️ Máquinas que cargan las volquetas'), h('div', { class: 'small ayu' }, 'Lista «Máquina que cargó» de la app de viajes.'), h('div', { class: 'tw', style: 'max-height:none' }, tq)));
 }
 // El volumen aún no está confirmado: no se muestran alertas de volumen (albarán vs tolva ni capacidad distinta)
 function sinAlertasVol() {
@@ -1913,7 +1959,7 @@ function pintarTr() {
   const conAl = V.filter(v => alV(v)), sinRec = V.filter(v => !v.tiene_recibo && v.fecha < hoy), pend = TR.volquetas.filter(esPend), sinMat = (TR.todos || V).filter(v => !String(v.material || '').trim() && v.estado !== 'ANULADO');
   const top = $('trTop'); top.textContent = '';
   const K = (t, v) => h('div', { class: 'kpi' }, h('b', {}, v), t);
-  top.appendChild(h('div', { class: 'kpis' }, K('Viajes', V.length), K('📥 Llegaron', V.filter(v => v.mov === 'RECIBE').length), K('📤 Salieron', V.filter(v => v.mov !== 'RECIBE').length), K('m³ albarán', nf(V.reduce((a, v) => a + (Number(v.vol_albaran) || 0), 0))), K('Volquetas', new Set(V.map(v => v.placa)).size)));
+  top.appendChild(h('div', { class: 'kpis' + (TRTAB === 'resumen' ? ' dupMovil' : '') }, K('Viajes', V.length), K('📥 Llegaron', V.filter(v => v.mov === 'RECIBE').length), K('📤 Salieron', V.filter(v => v.mov !== 'RECIBE').length), K('m³ albarán', nf(V.reduce((a, v) => a + (Number(v.vol_albaran) || 0), 0))), K('Volquetas', new Set(V.map(v => v.placa)).size)));
   const aviso = (n, txt, fn) => n ? h('button', { class: 'trav', onclick: fn }, '⚠️ ' + n + ' ' + txt) : null;
   top.append(...[
     aviso(pend.length, pend.length === 1 ? 'volqueta nueva por confirmar' : 'volquetas nuevas por confirmar', () => { TRVOL = 'pend'; TRTAB = 'volquetas'; pintarTr(); }),
@@ -2050,7 +2096,7 @@ function vistaMqMaq(c) {
     h('tr', {}, th('Código', { rowspan: 2 }), th('Tipo de máquina', { rowspan: 2 }), th('Empresa', { rowspan: 2 }), th('☀ Turno día', { colspan: 3, style: 'text-align:center;padding:6px 4px;background:#fff8e1;font-size:13px' }), th('🌙 Turno noche', { colspan: 3, style: 'text-align:center;padding:6px 4px;background:#e8eaf6;font-size:13px' }), th('', { rowspan: 2 })),
     h('tr', {}, th('Stand-by'), th('Lunes a viernes'), th('Sábado'), th('Stand-by'), th('Lunes a viernes'), th('Sábado'))), tb);
   const nAct = (MQ.maquinas || []).filter(x => x.estado !== 'RETIRADA').length;
-  c.appendChild(h('div', { class: 'small', style: 'margin-bottom:8px' }, nAct + ' máquina(s) activas. Escribe el código, tipo y empresa; los horarios y el stand-by se eligen con botones. Lo cambiado se pinta amarillo; al final toca «Guardar cambios». El ID nunca cambia; el código sí (ej. 1 → 1AST) y el historial se conserva.'));
+  c.appendChild(h('div', { class: 'small ayu', style: 'margin-bottom:8px' }, nAct + ' máquina(s) activas. Escribe el código, tipo y empresa; los horarios y el stand-by se eligen con botones. Lo cambiado se pinta amarillo; al final toca «Guardar cambios». El ID nunca cambia; el código sí (ej. 1 → 1AST) y el historial se conserva.'));
   c.appendChild(h('div', { style: 'position:sticky;top:64px;z-index:5;background:#fff;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #e3e8ed;margin-bottom:6px' },
     h('button', { class: 'sec', onclick: () => { MQNUEVAS++; const y = window.scrollY; pintarMq(); window.scrollTo(0, y); } }, '➕ Agregar máquina'), btG, btD, msg));
   c.appendChild(h('div', { class: 'tw', style: 'max-height:none' }, tabla));
@@ -2109,7 +2155,7 @@ function vistaMqAsig() {
       MQ.asignaciones = r.asignaciones; MQ.operadores = r.operadores; const y = window.scrollY; pintarMq(); window.scrollTo(0, y); banner('✔ ' + ok, 'ok');
     } catch (e) { msg.style.color = '#b3261e'; msg.textContent = '⚠ Sin señal. Intenta de nuevo.'; } };
   box.appendChild(h('h3', { style: 'margin:0 0 4px' }, '👷 Operadores y máquina asignada'));
-  box.appendChild(h('div', { class: 'small', style: 'margin-bottom:8px' }, 'Asigna la máquina desde una fecha; la anterior se cierra sola.'));
+  box.appendChild(h('div', { class: 'small ayu', style: 'margin-bottom:8px' }, 'Asigna la máquina desde una fecha; la anterior se cierra sola.'));
   if (!OPS.length) box.appendChild(h('div', { class: 'aviso err' }, 'Aún no hay operadores: en AppSheet marca MAQUINARIA en el usuario del operador.'));
   const tb = h('tbody', {});
   OPS.forEach(o => {
@@ -2195,7 +2241,7 @@ function vistaMqPend(c) {
   const P = MQ.pend_foto || [];
   if (!P.length) { c.appendChild(h('div', { class: 'trok' }, '✔ No hay pendientes: todos los albaranes tienen su foto.')); return; }
   const nHis = P.filter(r => r.llave === 'HISTORICO').length;
-  c.appendChild(h('div', { class: 'aviso err', style: 'font-weight:700;margin-bottom:10px' }, '📷 Faltan ' + P.length + ' fotos de albarán' + (nHis ? ' (' + nHis + ' del registro histórico del Excel)' : '') + '. Sube la foto del albarán de cada uno (botón verde).'));
+  c.appendChild(h('div', { class: 'aviso err', style: 'font-weight:700;margin-bottom:10px' }, '📷 Faltan ' + P.length + ' fotos de albarán' + (nHis ? ' (' + nHis + ' del registro histórico del Excel)' : '') + '.', h('span', { class: 'ayu' }, ' Sube la foto del albarán de cada uno (botón verde).')));
   const lista = h('div', {}); c.appendChild(lista);
   let n = 60;
   const pinta = () => { lista.textContent = ''; P.slice(0, n).forEach(r => lista.appendChild(h('div', { class: 'tcard', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px' },
@@ -2629,7 +2675,7 @@ function oeMatriz(c, filas, nomU) {
       return h('td', { class: (rs.length ? 'c-ok' : 'c-no') + (f === hoy ? ' c-hoy' : ''), title: rs.length ? 'Reportó · ' + quien : 'Sin reporte', style: 'cursor:default' }, rs.length ? '✔' : '✖'); });
     tb.appendChild(h('tr', {}, h('td', { title: fi.nombre + (fi.sub ? ' · ' + fi.sub : '') }, fi.nombre, fi.sub ? h('div', { class: 'small', style: 'font-weight:400' }, fi.sub) : null), celdas));
   });
-  c.appendChild(h('div', { class: 'small' }, '✔ reportó · ✖ sin reporte · verde = hoy'));
+  c.appendChild(h('div', { class: 'small ayu' }, '✔ reportó · ✖ sin reporte · verde = hoy'));
   if (total > 14) c.appendChild(h('div', { class: 'small' }, 'Se muestran los últimos 14 días del rango.'));
   c.appendChild(h('div', { class: 'tw', style: 'margin-top:8px' }, h('table', { class: 'mx' }, h('thead', {}, th), tb)));
 }
@@ -2658,14 +2704,14 @@ function pintarOeCuad(c) {
     try { const r = await api({ accion: 'admin_oe_cuad_guardar', llave: LLAVE, cuadrillas: CU }); if (!r.ok) { banner(r.mensaje || 'No se pudo guardar', 'mal'); pintarOe(); return; } OE.cuadrillas = r.cuadrillas; finBanner(true); }
     catch (e) { banner('Sin conexión: no se guardó', 'mal'); }
     pintarOe(); window.scrollTo(0, y); };
-  c.appendChild(h('div', { class: 'small', style: 'margin:0 0 10px' }, 'La cuadrilla cumple el día si cualquiera reporta.' + (ed ? '' : ' Solo las cambian los editores de OE.')));
+  c.appendChild(h('div', { class: 'small ayu', style: 'margin:0 0 10px' }, 'La cuadrilla cumple el día si cualquiera reporta.' + (ed ? '' : ' Solo las cambian los editores de OE.')));
   if (ed) c.appendChild(h('button', { style: 'width:auto;margin:0 0 12px', onclick: async () => { const n = await avDialogo({ titulo: 'Nueva cuadrilla', ayuda: 'Nombre de la cuadrilla. Ej: Cuadrilla 1', campo: true, ok: 'Crear' }); if (!n || !n.trim()) return; CU.push({ nombre: n.trim(), miembros: [] }); guardar(); } }, '＋ Nueva cuadrilla'));
   if (!CU.length) c.appendChild(h('div', { class: 'trok' }, 'Aún no hay cuadrillas.'));
-  const grid = h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px' }); c.appendChild(grid);
+  const grid = h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:12px' }); c.appendChild(grid);
   CU.forEach((q, qi) => {
     const tb = h('tbody', {});
     q.miembros.forEach((m, mi) => {
-      const sel = ed ? h('select', { style: 'min-height:34px;padding:4px 6px;width:auto;max-width:170px', onchange: () => { m.cargo = sel.value; guardar(); } }, h('option', { value: '' }, '— Cargo —'), CARGOS.map(k => h('option', { value: k }, k))) : null; if (sel) sel.value = m.cargo || '';
+      const sel = ed ? h('select', { class: 'cuadSel', style: 'min-height:34px;padding:4px 6px;width:auto;max-width:170px', onchange: () => { m.cargo = sel.value; guardar(); } }, h('option', { value: '' }, '— Cargo —'), CARGOS.map(k => h('option', { value: k }, k))) : null; if (sel) sel.value = m.cargo || '';
       tb.appendChild(h('tr', {}, h('td', { style: 'font-weight:700' }, nomU(m.llave)), h('td', {}, sel || (m.cargo || '—')), ed ? h('td', { style: 'width:1%' }, h('button', { class: 'sec', title: 'Quitar de la cuadrilla', style: 'width:auto;min-height:30px;padding:0 9px', onclick: () => { q.miembros.splice(mi, 1); guardar(); } }, '✕')) : null));
     });
     if (!q.miembros.length) tb.appendChild(h('tr', {}, h('td', { colspan: 3, class: 'small' }, 'Sin integrantes.')));
@@ -2674,7 +2720,7 @@ function pintarOeCuad(c) {
       h('div', { style: 'display:flex;gap:8px;align-items:center;margin-bottom:6px' }, h('b', { style: 'flex:1;font-size:16px' }, '👷 ' + q.nombre, h('span', { class: 'small', style: 'font-weight:500' }, ' · ' + q.miembros.length + (q.miembros.length === 1 ? ' integrante' : ' integrantes'))),
         ed ? h('button', { class: 'sec', title: 'Cambiar nombre', style: 'width:auto;min-height:30px;padding:0 9px', onclick: async () => { const n = await avDialogo({ titulo: 'Nombre de la cuadrilla', campo: true, valor: q.nombre, ok: 'Guardar' }); if (!n || !n.trim()) return; q.nombre = n.trim(); guardar(); } }, '✎') : null,
         ed ? h('button', { class: 'sec', title: 'Eliminar cuadrilla', style: 'width:auto;min-height:30px;padding:0 9px;color:#b3261e', onclick: async () => { if (!(await avDialogo({ titulo: '¿Eliminar «' + q.nombre + '»?', ayuda: 'Sus integrantes quedan sin cuadrilla. Los reportes no se tocan.', ok: 'Eliminar', peligro: true }))) return; CU.splice(qi, 1); guardar(); } }, '🗑') : null),
-      h('div', { class: 'tw' }, h('table', {}, h('tbody', {}, tb.childNodes.length ? Array.from(tb.childNodes) : []))), add));
+      h('div', { class: 'tw' }, h('table', { class: 'cuadT' }, h('tbody', {}, tb.childNodes.length ? Array.from(tb.childNodes) : []))), add));
   });
   const L = libres(); if (L.length) c.appendChild(h('div', { style: 'margin-top:14px' }, h('b', {}, 'Sin cuadrilla (' + L.length + '): '), h('span', { class: 'small' }, L.map(u => u.nombre).join(', '))));
 }
@@ -2947,7 +2993,7 @@ function pintarOe() {
       h('button', { onclick: xlsxOe }, '⬇ Descargar Excel (' + L.length + ')'),
       OE.editor ? h('button', { style: 'background:#0a7a32;color:#fff;border:0', onclick: () => file.click() }, '⬆ Subir Excel modificado') : null, file,
       OE.editor ? h('button', { class: 'sec', title: 'Ver las últimas cargas por Excel y deshacer una', onclick: oeLotesVer }, '↩ Deshacer carga') : null,
-      h('span', { class: 'small' }, (nS ? '🟠 ' + nS + ' sin centro de costo. ' : '') + (OE.editor ? 'Edita el Excel (menos el ID) y súbelo: verás los cambios antes de aplicar.' : 'Solo el administrador de O. Ejecutada puede subir cambios.')))); }
+      h('span', { class: 'small' }, (nS ? '🟠 ' + nS + ' sin centro de costo. ' : ''), h('span', { class: 'ayu' }, OE.editor ? 'Edita el Excel (menos el ID) y súbelo: verás los cambios antes de aplicar.' : 'Solo el administrador de O. Ejecutada puede subir cambios.')))); }
   const th = ['Ejecutada', 'ID', OEF.top ? null : 'Usuario', 'Hito', 'Red', 'UF · Costado', 'Abscisas', 'Actividad', 'Und', 'Total', 'Estado', ''];
   const estadoOe = r => { const an = r.rev === 'RECHAZADO', txt = an ? '🔴 Anulado' : '🟢 Aprobado', tit = an ? 'Anulado por ' + (r.rev_por || '—') + (r.rev_motivo ? ': ' + r.rev_motivo : '') : (r.rev_por ? 'Revisado por ' + r.rev_por : 'Cuenta en los cálculos');
     if (!OE.editor) return h('span', { title: tit, style: 'font-weight:800;white-space:nowrap;color:' + (an ? '#b3261e' : '#0a7a32') }, txt);
@@ -3766,7 +3812,7 @@ async function pintarOeAvance(c) {
   // barra superior: título con el rango + cargado por + DXF
   const selTop = tops.length > 1 ? (() => { const s2 = h('select', { style: 'width:auto;min-width:200px', onchange: () => { OEAVF.top = s2.value; pintarOe(); } }, h('option', { value: '' }, 'Cargado por: todos'), tops.map(l => h('option', { value: l }, nomTop((A.find(x => x.llave === l && x.topografo) || {}).topografo, l) || l))); s2.value = OEAVF.top; return s2; })() : null;
   if (oeEd()) c.appendChild(h('button', { type: 'button', class: 'av-cargar', onclick: () => cargarLevDash() }, '⬆ Cargar levantamientos (TXT)')); // primera opción del Avance, fuera del mapa
-  c.appendChild(h('div', { class: 'av-top' }, h('div', { style: 'flex:1;min-width:220px' }, h('div', { style: 'font-size:18px;font-weight:800;color:#0f172a' }, $('desde').value === $('hasta').value ? 'Avance del ' + fmtF($('hasta').value) : 'Avance del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)), h('div', { class: 'small' }, 'Lo levantado en el rango del filtro (Desde – Hasta).')), selTop));
+  c.appendChild(h('div', { class: 'av-top' }, h('div', { style: 'flex:1;min-width:220px' }, h('div', { style: 'font-size:18px;font-weight:800;color:#0f172a' }, $('desde').value === $('hasta').value ? 'Avance del ' + fmtF($('hasta').value) : 'Avance del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)), h('div', { class: 'small ayu' }, 'Lo levantado en el rango del filtro (Desde – Hasta).')), selTop));
   c.appendChild(h('div', { class: 'av-ks' }, kA.el, kD.el, kC.el));
   // panel de actividades (leyenda) + mapa
   const seg = (val, fn) => { const w = h('div', { class: 'av-seg' }); const bs = [['pol', 'Área'], ['pts', 'Puntos']].map(([v, t]) => { const b = h('button', { type: 'button', class: val() === v ? 'on' : '', onclick: ev => { ev.stopPropagation(); fn(v); bs.forEach(x => x.className = x.dataset.v === val() ? 'on' : ''); } }, t); b.dataset.v = v; return b; }); bs.forEach(b => w.appendChild(b)); w.sync = () => bs.forEach(x => x.className = x.dataset.v === val() ? 'on' : ''); return w; };
