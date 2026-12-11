@@ -272,6 +272,7 @@ header>span{gap:6px!important;min-width:0}
 
 .av-pseg{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid #cfd8e3;border-radius:10px;overflow:hidden;margin:0 0 8px}.av-pseg button{min-height:38px;border:0;border-radius:0;background:#fff;color:#334155;font-weight:800;font-size:13.5px;padding:0 6px;width:100%;margin:0;box-shadow:none}.av-pseg button.on{background:#0a7a32;color:#fff}
 .av-vertodo{width:100%;min-height:36px;margin:0 0 8px;font-weight:800}
+.av-pnc{display:flex;flex-direction:column;flex:1;min-height:0}.av-pnc>.av-top2,.av-pnc>.av-ph,.av-panel>.av-pseg,.av-panel>.av-vertodo,.av-panel>.av-cerrar-act{flex:none}
 .av-lista-txt .av-txti{width:100%;margin:0 0 6px}
 .av-gpsc{margin:0 10px 22px 0}.av-gpsc .av-gps{width:auto;min-height:40px;padding:0 14px;border-radius:20px;background:#fff;color:#0f172a;border:1px solid #cfd8e3;font-weight:800;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.18)}.av-gpsc .av-gps.on{background:#0a7a32;color:#fff;border-color:#0a7a32}
 .av-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.av-top select,.av-top button{width:auto;min-height:40px}
@@ -363,7 +364,11 @@ header>span{gap:6px!important;min-width:0}
 .av-hm .av-bt:hover{background:#eef5ef;border-color:#0a7a32}.av-hm .av-bt.on{background:#1565c0;color:#fff;border-color:#1565c0}.av-bt-i{font-size:18px;width:24px;text-align:center}
 .oeH2{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap}.oeH2 .vistaAct{min-width:0;overflow:hidden;text-overflow:ellipsis}@media (max-width:899px){.oeH2 .av-cargar{padding:0 10px;font-size:14px;min-height:34px}}#oeH2Acc{margin-left:auto}#oeH2Acc:empty{display:none}
 .av-cargar{display:inline-flex;align-items:center;width:auto;min-height:38px;margin:0;padding:0 16px;background:#dbeafe;color:#1e3a8a;border:1px solid #93c5fd;border-radius:10px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:none;white-space:nowrap}.av-cargar:hover{background:#bfdbfe}
-.av-bl-mapa{border-top:2px solid #e2e8f0;padding-top:12px;margin-top:4px}
+.av-bl-mapa{margin:0 0 10px}
+#oeCard.oeSep{background:transparent;border:0;padding:0}
+#oeCard.oeSep>.oeH2{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 12px}
+#oeCard.oeSep .av-tarj{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+@media (max-width:700px){#oeCard.oeSep>.oeH2{padding:8px 10px;margin-bottom:10px}#oeCard.oeSep .av-tarj{padding:10px}}
 .av-sw{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid #d5dde5;background:#f8fafc;border-radius:11px;cursor:pointer;text-align:left;min-height:0;box-shadow:none;color:#0f172a}
 .av-sw-t{flex:1;min-width:0}.av-sw-t b{display:block;font-size:15px}.av-sw-t small{display:block;font-size:12.5px;color:#475569;font-weight:600;margin-top:2px}
 .av-sw-k{flex:none;width:46px;height:26px;border-radius:999px;background:#cbd5e1;position:relative;transition:background .2s}.av-sw-k::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
@@ -387,6 +392,7 @@ header>span{gap:6px!important;min-width:0}
 /* ===== Celular: diseño compacto (no cambia el PC) ===== */
 @media (min-width:900px){.vistaAct{display:none}}
 .fmBtns{display:contents}
+.fmCuerpo{margin:0 0 6px 30px;padding:0 12px 0 14px;border-left:3px solid #cfe8d6}@media (max-width:700px){.fmCuerpo{margin-left:14px;padding:0 6px 0 10px}}
 @media (max-width:899px){
   header .logo{display:none!important}
   .ayu{display:none!important}
@@ -2959,7 +2965,7 @@ function pintarOeFormatos(c) {
       h('b', { style: 'font-size:15px;flex:1;min-width:190px' }, 'Semana ' + f0.semana + ' · ' + fmRango(f0.ini, f0.fin)),
       h('span', { style: 'font-size:13px;font-weight:700;color:' + (nF === G.length ? '#1b5e20' : '#8a5a00') }, (nF === G.length ? '✔ ' : '') + nF + '/' + G.length + ' firmados'),
       bt('⬇ Excel'), bt('⬇ PDF', 'pdf')));
-    const cuerpo = h('div', { style: 'padding:0 12px 6px' });
+    const cuerpo = h('div', { class: 'fmCuerpo' });
     G.forEach(g => {
       const fm = g.firmado;
       cuerpo.appendChild(h('div', { class: 'fmFila', 'data-c': g.codigo, style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)' },
@@ -3012,6 +3018,7 @@ async function xlsxFormatos_(codigos, nombre, tipo, prog) {
   } catch (e) { console.error(e); banner(String(e && e.message || 'No se pudo armar el Excel') + '. Reintenta.', 'mal'); }
 }
 function pintarOe() {
+  { const oc = $('oeCard'); if (oc) oc.classList.toggle('oeSep', OETAB === 'avance'); } // en Avance cada bloque es una tarjeta independiente
   { const a = $('oeH2Acc'); if (a) a.textContent = ''; } // el botón de cargar TXT solo vive en Avance
   const c = $('oeBody'); if (!OE && OETAB !== 'form') return; c.textContent = '';
   if (OETAB === 'form') { pintarOeFormatos(c); return; }
@@ -3896,8 +3903,9 @@ async function pintarOeAvance(c) {
   // barra superior: título con el rango + cargado por + DXF
   const selTop = tops.length > 1 ? (() => { const s2 = h('select', { style: 'width:auto;min-width:200px', onchange: () => { OEAVF.top = s2.value; pintarOe(); } }, h('option', { value: '' }, 'Cargado por: todos'), tops.map(l => h('option', { value: l }, nomTop((A.find(x => x.llave === l && x.topografo) || {}).topografo, l) || l))); s2.value = OEAVF.top; return s2; })() : null;
   { const a = $('oeH2Acc'); if (a) { a.textContent = ''; if (oeEd()) a.appendChild(h('button', { type: 'button', class: 'av-cargar av-bl-carga', onclick: () => cargarLevDash() }, '⬆ Cargar TXT')); } } // al lado del título, sin fila propia
-  c.appendChild(h('div', { class: 'av-top av-bl-mapa' }, h('div', { style: 'flex:1;min-width:220px' }, h('div', { style: 'font-size:18px;font-weight:800;color:#0f172a' }, $('desde').value === $('hasta').value ? '🗺️ Avance del ' + fmtF($('hasta').value) : '🗺️ Avance del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)), null), selTop));
-  c.appendChild(h('div', { class: 'av-ks' }, kA.el, kD.el, kC.el));
+  const tarj = h('div', { class: 'av-tarj' }); c.appendChild(tarj);
+  tarj.appendChild(h('div', { class: 'av-top av-bl-mapa' }, h('div', { style: 'flex:1;min-width:220px' }, h('div', { style: 'font-size:18px;font-weight:800;color:#0f172a' }, $('desde').value === $('hasta').value ? '🗺️ Avance del ' + fmtF($('hasta').value) : '🗺️ Avance del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)), null), selTop));
+  tarj.appendChild(h('div', { class: 'av-ks' }, kA.el, kD.el, kC.el));
   // panel de actividades (leyenda) + mapa
   const seg = (val, fn) => { const w = h('div', { class: 'av-seg' }); const bs = [['pol', 'Área'], ['pts', 'Puntos']].map(([v, t]) => { const b = h('button', { type: 'button', class: val() === v ? 'on' : '', onclick: ev => { ev.stopPropagation(); fn(v); bs.forEach(x => x.className = x.dataset.v === val() ? 'on' : ''); } }, t); b.dataset.v = v; return b; }); bs.forEach(b => w.appendChild(b)); w.sync = () => bs.forEach(x => x.className = x.dataset.v === val() ? 'on' : ''); return w; };
   const lista = h('div', { class: 'av-lista' });
@@ -3977,7 +3985,7 @@ async function pintarOeAvance(c) {
       lista, otro,
       h('div', { style: 'display:flex;gap:8px;justify-content:flex-end;margin-top:12px' }, h('button', { class: 'sec', style: 'width:auto;min-height:40px;padding:0 16px', onclick: cerrar }, 'Cancelar'), bOk)));
     cont.appendChild(fondo); };
-  const listaTxt = h('div', { class: 'av-lista av-lista-txt' }), panelCont = h('div', {});
+  const listaTxt = h('div', { class: 'av-lista av-lista-txt' }), panelCont = h('div', { class: 'av-pnc' });
   const pnSeg = h('div', { class: 'av-pseg' }, [['act', '🧱 Por actividades'], ['txt', '📄 Por TXT']].map(([v, t]) => h('button', { type: 'button', class: OEPANEL === v ? 'on' : '', 'data-v': v, onclick: () => { OEPANEL = v; try { sessionStorage.setItem('oe_panel', v); } catch (e) {} pnSeg.querySelectorAll('button').forEach(b => b.className = b.dataset.v === v ? 'on' : ''); pintaPanel(); } }, t)));
   const bVerTodo = h('button', { type: 'button', class: 'sec av-vertodo', title: 'Encuadra en el mapa todo lo marcado', onclick: () => { if (OEVISTA === '3d') { if (v3) v3.reset(); } else refrescar(true); } }, '🎯 Centrar');
   const pintaPanel = () => { panelCont.textContent = '';
@@ -3991,7 +3999,7 @@ async function pintarOeAvance(c) {
   const box = h('div', { class: 'av-mapa' }, h('div', { class: 'av3-vacio carga' }, 'Cargando mapa…')), box3 = h('div', { class: 'av-mapa av-3d' });
   const lienzo = h('div', { class: 'av-lz' }, box, box3), barra = h('div', { class: 'av-tb' });
   const vista = h('div', { class: 'av-vista' }, barra, lienzo); // barra de trabajo fija arriba; el dibujo queda libre debajo
-  const grid = h('div', { class: 'av-grid' + (OEFULL ? ' av-full' : '') + (OEVISTA === '3d' ? ' en3d' : '') }, panel, vista); c.appendChild(grid);
+  const grid = h('div', { class: 'av-grid' + (OEFULL ? ' av-full' : '') + (OEVISTA === '3d' ? ' en3d' : '') }, panel, vista); tarj.appendChild(grid);
   if (window.ResizeObserver) new ResizeObserver(() => { if (mapa) mapa.invalidateSize(); }).observe(box); // el mapa se reacomoda al cambiar de tamaño (pantalla completa, girar el celular)
   // controles sobre el dibujo: arriba Planta/3D y Herramientas; abajo Actividades y Pantalla completa
   const etiq = (b, ico, txt) => { b.textContent = ''; b.appendChild(h('span', { class: 'av-bt-i' }, ico)); b.appendChild(h('span', { class: 'av-bt-t' }, txt)); };
