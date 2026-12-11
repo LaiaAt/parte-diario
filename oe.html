@@ -145,13 +145,16 @@ function pqs0(f, h) {
   f = f || S.f; h = h || S.hito; if (!S.cat) return [];
   if (esMant(h)) return conNuevos((S.cat.sub && S.cat.sub.UF0) || [], h, 'UF0');
   if (esRed(h) && f.red && f.red !== 'CAPEX') return (S.cat.sub && S.cat.sub[f.red]) || [];
-  // En redes el CAPEX son solo los sumideros; el resto de la red (ACU, ALP, ETB, MOV, ENE…) es subcuenta
-  if (esRed(h) && f.red === 'CAPEX') return paquetesDe(h, f.uf).map(p => [p[0], p[1].filter(x => /^SUMIDERO/i.test(String(x[1])))]).filter(p => p[1].length);
+  // En redes húmedas el CAPEX es ODT (estructuras), ODL (drenaje longitudinal) y sumideros; el resto de la red (ACU, ALP, ETB, MOV, ENE…) es subcuenta
+  if (esRed(h) && f.red === 'CAPEX') { const t = f.capex || 'SUM', fl = (hh, ok) => paquetesDe(hh, f.uf).map(p => [p[0], p[1].filter(ok)]).filter(p => p[1].length);
+    return t === 'ODT' ? fl('2.10', x => /^\dDT\d/.test(String(x[0]))) : t === 'ODL' ? fl('2.01', x => /^\dDL\d/.test(String(x[0]))) : fl(h, x => /^SUMIDERO/i.test(String(x[1]))); }
   return conNuevos(paquetesDe(h, f.uf), h, f.uf);
 }
 // Actividades del paquete elegido; con «Otro paquete» (pq = 'O') se muestran todas las del hito/red
 function actsPq(f) { f = f || S.f; const L = pqs(f); return f.pq === 'O' ? [].concat(...L.map(p => p[1])) : ((L[f.pq] || ['', []])[1]); }
-const P = () => { let L = PASOS.slice(); if (esMant(S.hito)) L = L.filter(x => x[0] !== 'uf'); if (esRed(S.hito)) L = [['red', '¿Qué tipo de red?']].concat(L); return L; };
+const capexDe = k => /^ODT$|^\dDT\d/.test(String(k || '')) ? 'ODT' : /^ODL$|^\dDL\d/.test(String(k || '')) ? 'ODL' : 'SUM';
+const redTxt = (r, h, k) => r === 'CAPEX' ? (h === '2.11' ? ({ ODT: 'ODT', ODL: 'ODL', SUM: 'SUMIDEROS' })[capexDe(k)] : 'OBRA DEL PROYECTO') : String(r || '').replace(/^[A-Z]+: /, '');
+const P = () => { let L = PASOS.slice(); if (esMant(S.hito)) L = L.filter(x => x[0] !== 'uf'); if (esRed(S.hito)) L = [['red', '¿En qué red trabajaste?']].concat(L); return L; };
 const ix = k => P().findIndex(x => x[0] === k);
 // Estructura a la que pertenece una actividad (por el prefijo del código: 1M06.1 → Muro 6, 1S05.17 → Sifón 5, 1MC7 → muros en concreto)
 const estDe = c => { c = String(c || ''); const p = c.includes('.') ? c.split('.')[0] : ((c.match(/^\d*[A-Z]+/) || [''])[0]); return (S.cat && S.cat.est && S.cat.est[p]) || ''; };
@@ -271,7 +274,7 @@ function vInicio() {
   return h;
 }
 function filaReg(x) {
-  return '<div class="reg"><b>' + esc(x.actividad) + '</b><span class="peq mut">' + (x.red ? esc(x.red) + ' · ' : '') + esc(x.uf) + ' · ' + esc(x.costado) + ' · ' + esc(x.abIni) + ' → ' + esc(x.abFin) + '</span>' + (x.obs ? '<span class="peq" style="display:block">📝 ' + esc(x.obs) + '</span>' : '') + '<div><b class="tt">' + fmt(Number(x.total)) + ' ' + undTxt(x.und) + '</b> ' +
+  return '<div class="reg"><b>' + esc(x.actividad) + '</b><span class="peq mut">' + (x.red ? esc(redTxt(x.red, x.hito, x.cc)) + ' · ' : '') + esc(x.uf) + ' · ' + esc(x.costado) + ' · ' + esc(x.abIni) + ' → ' + esc(x.abFin) + '</span>' + (x.obs ? '<span class="peq" style="display:block">📝 ' + esc(x.obs) + '</span>' : '') + '<div><b class="tt">' + fmt(Number(x.total)) + ' ' + undTxt(x.und) + '</b> ' +
     (x.rev ? revTag(x) : x._ok ? '<span class="tag" style="background:#e6f6ee;color:#14532d">subido</span> <button class="btn chico sec" style="float:right" data-a="anular" data-v="' + esc(x.id) + '">Anular</button>' : '<span class="tag pend">por subir' + (x.error ? ' · ' + esc(x.error) : '') + '</span>') + '</div></div>';
 }
 function vHito() {
@@ -295,7 +298,7 @@ function vMis() {
       let hit = '';
       reg.forEach(x => {
         if (x.hito !== hit) { hit = x.hito; h += '<div class="hh">' + (ICO[hit] || '') + ' ' + esc(nomHito(hit)) + '</div>'; }
-        h += '<div class="rl"><div><b>' + esc(x.actividad) + '</b><span class="peq mut">' + (x.red ? esc(x.red) + ' · ' : '') + esc(x.uf) + ' · ' + esc(x.costado) + ' · ' + esc(x.abIni) + ' → ' + esc(x.abFin) + (x.cc === 'NUEVA' ? ' · actividad nueva' : '') + (x._ok ? '' : ' · ⏳ por subir') + '</span>' + (x.obs ? '<span class="peq" style="display:block">📝 ' + esc(x.obs) + '</span>' : '') + '</div><div class="rr"><b class="tt">' + fmt(Number(x.total)) + ' ' + undTxt(x.und) + '</b>' + (x.rev ? revTag(x) : x.fecha !== hoyISO() ? (x._ok ? '<span class="tag">🔒 cerrado</span>' : '<span class="tag pend">por subir' + (x.error ? ' · ' + esc(x.error) : '') + '</span> <button type="button" class="btn chico sec" data-a="descartar" data-v="' + esc(x.id) + '">Descartar</button>') : '<button type="button" class="btn chico sec" data-a="editar" data-v="' + esc(x.id) + '">✏️ Editar</button>') + '</div></div>';
+        h += '<div class="rl"><div><b>' + esc(x.actividad) + '</b><span class="peq mut">' + (x.red ? esc(redTxt(x.red, x.hito, x.cc)) + ' · ' : '') + esc(x.uf) + ' · ' + esc(x.costado) + ' · ' + esc(x.abIni) + ' → ' + esc(x.abFin) + (x.cc === 'NUEVA' ? ' · actividad nueva' : '') + (x._ok ? '' : ' · ⏳ por subir') + '</span>' + (x.obs ? '<span class="peq" style="display:block">📝 ' + esc(x.obs) + '</span>' : '') + '</div><div class="rr"><b class="tt">' + fmt(Number(x.total)) + ' ' + undTxt(x.und) + '</b>' + (x.rev ? revTag(x) : x.fecha !== hoyISO() ? (x._ok ? '<span class="tag">🔒 cerrado</span>' : '<span class="tag pend">por subir' + (x.error ? ' · ' + esc(x.error) : '') + '</span> <button type="button" class="btn chico sec" data-a="descartar" data-v="' + esc(x.id) + '">Descartar</button>') : '<button type="button" class="btn chico sec" data-a="editar" data-v="' + esc(x.id) + '">✏️ Editar</button>') + '</div></div>';
       });
       h += '<div class="rt">Total: ' + totUnd(reg) + '</div>';
     }
@@ -311,7 +314,7 @@ function excelDia(f) {
   const H = t => ({ v: t, s: 1 });
   const filas = [['Fecha', 'Hito', 'Tipo de red', 'UF', 'Costado', 'Abscisa inicio', 'Abscisa fin', 'Paquete', 'Código', 'Actividad', 'Unidad', 'Largo', 'Ancho', 'Alto', 'Cantidad', 'Descuento', 'Total', 'Latitud', 'Longitud', 'Topógrafo'].map(H)];
   const nz = v => (v === '' || v == null || isNaN(Number(v))) ? '' : Number(v);
-  reg.forEach(x => filas.push([fechaTxt(f), nomHito(x.hito), x.red || '', x.uf, x.costado, x.abIni, x.abFin, x.paquete, x.cc, x.actividad, undTxt(x.und), nz(x.largo), nz(x.ancho), nz(x.alto), nz(x.cantidad), nz(x.descuento), nz(x.total), nz(x.lat), nz(x.lon), S.ses.nombre]));
+  reg.forEach(x => filas.push([fechaTxt(f), nomHito(x.hito), x.red ? redTxt(x.red, x.hito, x.cc) : '', x.uf, x.costado, x.abIni, x.abFin, x.paquete, x.cc, x.actividad, undTxt(x.und), nz(x.largo), nz(x.ancho), nz(x.alto), nz(x.cantidad), nz(x.descuento), nz(x.total), nz(x.lat), nz(x.lon), S.ses.nombre]));
   const res = {}; reg.forEach(x => { const k = x.hito + '|' + x.actividad + '|' + x.und; res[k] = (res[k] || 0) + Number(x.total || 0); });
   const f2 = [['Hito', 'Actividad', 'Unidad', 'Total'].map(H)];
   Object.keys(res).sort().forEach(k => { const p = k.split('|'); f2.push([nomHito(p[0]), p[1], undTxt(p[2]), r2(res[k])]); });
@@ -362,7 +365,7 @@ function gpsHtml() {
 const grandes = (arr, sel, acc) => '<div class="opc">' + arr.map(x => '<button type="button" class="' + (x === sel ? 'on' : '') + '" data-a="' + acc + '" data-v="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div>';
 function resumen() {
   const f = S.f, p = [];
-  if (f.red) p.push(f.red === 'CAPEX' ? 'CAPEX' : f.red); if (f.uf) p.push(f.uf); if (f.costado) p.push(f.costado);
+  if (f.red) p.push(redTxt(f.red, S.hito, f.capex)); if (f.uf) p.push(f.uf); if (f.costado) p.push(f.costado);
   const a = abTxt(f.aI), b = abTxt(f.aF); if (f.p > ix('abs') && a && b) p.push(a + ' → ' + b);
   if (f.p > ix('paquete') && f.pq !== '') { if (f.pq === 'O') p.push('Otro: ' + f.pqOtro); else { const q = pqs()[f.pq]; if (q) p.push(q[0]); } }
   return p.length ? '<div class="resu">' + p.map(esc).join(' · ') + '</div>' : '';
@@ -376,13 +379,11 @@ function vPaso() {
     const T = f.redTipo || tipoDe(f.red);
     const b = (v, t, sub) => '<button type="button" class="act' + (f.red === v ? ' on' : '') + '" data-a="red" data-v="' + esc(v) + '">' + esc(t) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</button>';
     const hum = S.hito === '2.11', esHum = x => /^(ACUEDUCTO|ALCANTARILLADO|EMSERSOPO)/.test(x[0]);
-    h = '<div class="opc">' + (hum ? [['CAPEX', '🏗 CAPEX · sumideros']] : []).concat([['SUBCUENTA', '📂 SUBCUENTA']]).concat(X ? [[X, '⚡ ' + X]] : []).filter(x => !(hum && x[0] === X)).map(x => '<button type="button" class="' + (T === x[0] ? 'on' : '') + '" data-a="redTipo" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
-    if (T === 'SUBCUENTA' || (X && T === X)) {
-      const L = R.filter(x => (x[1] === 'CONTRATO EXTERNO') === (!!X && T === X) && esHum(x) === hum);
-      h += '<div class="peq mut" style="margin:14px 2px 0;font-weight:700">' + (X && T === X ? X + ' · contrato externo' : hum ? 'Subcuentas · redes húmedas' : 'Subcuentas · redes secas') + '</div><div class="redg">' + L.map(x => b(x[0], X ? x[0].replace(X + '_', X + ' ') : x[0])).join('') + '</div>' +
-        '<label class="f">¿No está en la lista? Escríbela</label><input type="text" data-f="redOtra" value="' + esc(f.redOtra || (/: /.test(f.red || '') ? f.red.replace(/^[A-Z]+: /, '') : '')) + '" maxlength="50" placeholder="Ej: nombre de la red">' +
-        '<button type="button" class="btn sec blk" style="margin-top:8px" data-a="redOtra">✔ Usar esta</button>';
-    }
+    // Sin las palabras CAPEX ni SUBCUENTA: el topógrafo ve solo nombres de redes (los sumideros son el CAPEX de redes húmedas)
+    const L = R.filter(x => esHum(x) === hum);
+    h = '<div class="redg">' + (hum ? [['ODT', '🌉 ODT'], ['ODL', '〰️ ODL'], ['SUM', '💧 SUMIDEROS']].map(x => '<button type="button" class="act' + (f.red === 'CAPEX' && (f.capex || 'SUM') === x[0] ? ' on' : '') + '" data-a="capex" data-v="' + x[0] + '">' + x[1] + '</button>').join('') : '') + L.map(x => b(x[0], X ? x[0].replace(X + '_', X + ' ') : x[0])).join('') + '</div>' +
+      '<label class="f">¿No está en la lista? Escríbela</label><input type="text" data-f="redOtra" value="' + esc(f.redOtra || (/: /.test(f.red || '') ? f.red.replace(/^[A-Z]+: /, '') : '')) + '" maxlength="50" placeholder="Ej: nombre de la red">' +
+      '<button type="button" class="btn sec blk" style="margin-top:8px" data-a="redOtra">✔ Usar esta</button>';
   }
   else if (k === 'uf') h = grandes(S.cat.ufs.filter(u => u !== 'UF0'), f.uf, 'uf');
   else if (k === 'costado') h = grandes(COSTADOS, f.costado, 'costado');
@@ -408,7 +409,7 @@ function vPaso() {
         V.map(([p, i]) => '<button type="button" class="act' + (String(f.pq) === String(i) ? ' on' : '') + '" data-a="pq" data-v="' + i + '">' + esc(p[0]) + '<small>' + new Set(p[1].map(x => x[1].trim().toUpperCase() + '|' + x[2])).size + ' actividades</small></button>').join('') +
         (!V.length && !GA ? '<div class="peq mut" style="margin:10px 2px 4px">No hay un paquete ni una actividad con ese nombre.</div>' : '') +
         '<button type="button" class="act otro' + (f.pq === 'O' ? ' on' : '') + '" data-a="pqOtro">➕ Otro paquete' + (f.pq === 'O' && f.pqOtro ? ': ' + esc(f.pqOtro) : '') + '<small>No está el paquete: escríbelo y verás todas las actividades</small></button>';
-    } else h = (esRed(S.hito) && f.red !== 'CAPEX' ? '<div class="aviso">La red ' + esc(f.red) + ' no tiene lista de actividades. Escribe la actividad que hiciste.</div><button type="button" class="btn blk" style="margin-top:10px" data-a="pqLibre">✍ Escribir la actividad</button>' : '<div class="aviso">Aún no está cargada la lista de actividades de este hito en la ' + esc(f.uf) + '. Escribe la actividad que hiciste.</div><button type="button" class="btn blk" style="margin-top:10px" data-a="pqLibre">✍ Escribir la actividad</button>');
+    } else h = (esRed(S.hito) && f.red !== 'CAPEX' ? '<div class="aviso">La red ' + esc(redTxt(f.red, S.hito)) + ' no tiene lista de actividades. Escribe la actividad que hiciste.</div><button type="button" class="btn blk" style="margin-top:10px" data-a="pqLibre">✍ Escribir la actividad</button>' : '<div class="aviso">Aún no está cargada la lista de actividades de este hito en la ' + esc(f.uf) + '. Escribe la actividad que hiciste.</div><button type="button" class="btn blk" style="margin-top:10px" data-a="pqLibre">✍ Escribir la actividad</button>');
   } else if (k === 'act') {
     if (f.otra) {
       h = '<label class="f" style="margin-top:0">Nombre de la actividad (no está en la lista)</label><input type="text" data-f="on" value="' + esc(f.on) + '" maxlength="120" placeholder="Ej: Demolición de lindero" autocapitalize="sentences">' +
@@ -500,7 +501,7 @@ function salir() { lsSet(LS, null); lsSet(LSC, null); lsSet(LSM, null); S.mis = 
 function ir(p) { S.f.p = p; S.f.msg = ''; S.q = ''; render(); window.scrollTo(0, 0); if (P()[p][0] === 'foto' && !S.f.gps) tomarGps(); }
 function validarPaso() {
   const f = S.f, k = P()[f.p][0];
-  if (k === 'red' && !f.red) return 'Elige el tipo de red.';
+  if (k === 'red' && !f.red) return 'Elige la red.';
   if (k === 'uf' && !f.uf) return 'Elige la UF.';
   if (k === 'costado' && !f.costado) return 'Elige el costado.';
   if (k === 'abs') { if (!abTxt(f.aI) || !abTxt(f.aF)) return 'Escribe las dos abscisas, solo números (ej: 12340 o 12340.5).'; const m = abMsg(f); if (m) return m; }
@@ -523,7 +524,7 @@ function editar(id) {
   S.hito = x.hito;
   const f = nuevoForm(); f.id = x.id; f.edit = true; f.fecha = x.fecha; f.comp = x.competencia || ''; f.compDet = x.comp_det || ''; f.uf = x.uf; f.costado = x.costado;
   f.aI = String(x.abIni || '').replace(/[^\d.]/g, ''); f.aF = String(x.abFin || '').replace(/[^\d.]/g, '');
-  f.red = x.red || (esRed(x.hito) ? 'CAPEX' : '');
+  f.red = x.red || (esRed(x.hito) ? 'CAPEX' : ''); if (f.red === 'CAPEX') f.capex = capexDe(x.cc);
   f.pq = (() => { const i = pqs(f, x.hito).findIndex(p => p[0] === x.paquete); return i >= 0 ? i : (x.paquete === 'Sin paquete' ? 'L' : /^OTRO: /.test(x.paquete || '') ? 'O' : ''); })(); if (f.pq === 'O') f.pqOtro = String(x.paquete).replace(/^OTRO: /, '');
   f.act = { c: x.cc, d: x.actividad, u: x.und, nd: n, nueva: x.cc === 'NUEVA' };
   if (x.cc === 'NUEVA') { f.otra = true; f.on = x.actividad; f.ou = UNID.some(u => u[0] === x.und) ? x.und : 'OTRA'; f.ot = f.ou === 'OTRA' ? x.und : ''; f.ond = n; }
@@ -600,7 +601,8 @@ document.addEventListener('click', async ev => {
   if (a === 'volver') { S.hito = ''; render(); window.scrollTo(0, 0); return; }
   if (a === 'nuevo') { S.f = nuevoForm(); if (esMant(S.hito)) S.f.uf = 'UF0'; S.q = ''; render(); window.scrollTo(0, 0); return; }
   if (a === 'redTipo') { S.f.redTipo = v; S.f.msg = ''; if (v === 'CAPEX') { if (S.f.red !== 'CAPEX') { S.f.pq = ''; S.f.act = null; S.f.otra = false; } S.f.red = 'CAPEX'; ir(ix('red') + 1); } else render(); return; }
-  if (a === 'red' || a === 'redOtra') { const r = a === 'red' ? v : (String(S.f.redOtra || '').trim() ? (S.f.redTipo || 'SUBCUENTA') + ': ' + String(S.f.redOtra).trim().toUpperCase() : ''); if (!r) { S.f.msg = 'Escribe el nombre de la red.'; render(); return; } if (S.f.red !== r) { S.f.pq = ''; S.f.act = null; S.f.otra = false; } S.f.red = r; ir(ix('red') + 1); return; }
+  if (a === 'capex') { if (S.f.red !== 'CAPEX' || (S.f.capex || 'SUM') !== v) { S.f.pq = ''; S.f.act = null; S.f.otra = false; } S.f.red = 'CAPEX'; S.f.capex = v; S.f.msg = ''; ir(ix('red') + 1); return; }
+  if (a === 'red' || a === 'redOtra') { const r = a === 'red' ? v : (String(S.f.redOtra || '').trim() ? 'SUBCUENTA: ' + String(S.f.redOtra).trim().toUpperCase() : ''); if (!r) { S.f.msg = 'Escribe el nombre de la red.'; render(); return; } if (S.f.red !== r) { S.f.pq = ''; S.f.act = null; S.f.otra = false; } S.f.red = r; ir(ix('red') + 1); return; }
   if (a === 'pqOtro') { if (!S.f.pqOtro && S.q.trim()) S.f.pqOtro = S.q.trim(); S.f.pqEsc = true; S.f.msg = ''; render(); return; }
   if (a === 'pqLista') { S.f.pqEsc = false; S.f.msg = ''; render(); return; }
   if (a === 'pqOtroOk') { const t = String(S.f.pqOtro || '').trim(); if (t.length < 3) { S.f.msg = 'Escribe en qué paquete estás trabajando.'; render(); return; } if (S.f.pq !== 'O') { S.f.act = null; S.f.otra = false; } S.f.pq = 'O'; S.f.pqEsc = false; ir(ix('act')); return; }
