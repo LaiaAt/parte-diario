@@ -3778,30 +3778,26 @@ const OE_OPT = { cruz: 10.5, tope: 30000 }; // hueco máximo (m) entre puntos de
 const OE_NOM_JAR = /JAR|LEV_J|LEVJ/, OE_NOM_EXC = /EXC|ECX|EX\d|EX[-_]|LV_EX|LEVEXC|SUB|ALCAN|CARRIL|-COR/;
 // Sectores: respecto al eje del proyecto, mirando hacia la abscisa mayor. Los nombres y la abscisa límite los entrega el servidor (OEAV.sectores): derecha, izquierda e izquierda antes del límite.
 // Solo se usa cuando el TXT no trae sector elegido al cargarlo.
-let OEEJC = null; // eje central estimado (ligado al OEEJES del que salió)
-function oeEjeCentro() { // las marcas K vienen en cadenas paralelas (a los dos lados de la vía): el eje es su promedio. Con una sola cadena, esa misma
-  if (!OEEJES || !OEEJES.length) return null; if (OEEJC && OEEJC.src === OEEJES) return OEEJC.P;
-  const porK = {}; OEEJES.forEach((e, ci) => e.P.forEach(q => { const k = Math.round(q.v); (porK[k] = porK[k] || []).push({ ci: ci, q: q }); }));
-  const ks = Object.keys(porK).map(Number).sort((a, b) => a - b), off = OEEJES.map(() => []), med = A => ({ x: A.reduce((t, o) => t + o.q.x, 0) / A.length, y: A.reduce((t, o) => t + o.q.y, 0) / A.length });
-  ks.forEach(k => { const o = porK[k]; if (new Set(o.map(z => z.ci)).size < 2) return; const m = med(o); o.forEach(z => off[z.ci].push({ v: k, dx: m.x - z.q.x, dy: m.y - z.q.y })); }); // en las abscisas con marcas de dos cadenas se mide cuánto hay de cada marca al centro
-  const corr = (ci, v) => { const F = off[ci]; if (!F.length) return { dx: 0, dy: 0 }; let a = null, b = null; F.forEach(f => { if (f.v <= v && (!a || f.v > a.v)) a = f; if (f.v >= v && (!b || f.v < b.v)) b = f; });
-    if (!a || !b) { const u = a || b; return { dx: u.dx, dy: u.dy }; } if (a === b || b.v === a.v) return { dx: a.dx, dy: a.dy }; const t = (v - a.v) / (b.v - a.v); return { dx: a.dx + t * (b.dx - a.dx), dy: a.dy + t * (b.dy - a.dy) }; };
-  const P = ks.map(k => { const o = porK[k].map(z => { const c = corr(z.ci, z.q.v); return { q: { x: z.q.x + c.dx, y: z.q.y + c.dy } }; }), m = med(o); return { v: k, x: m.x, y: m.y }; });
-  OEEJC = { src: OEEJES, P: P }; return P;
+let OEEJO = null; // cadenas de calzada (ligadas al OEEJES del que salieron)
+function oeEjesObra() { // solo las cadenas de marcas de calzada: largas y con una marca cada pocos metros. Se descartan las marcas de 100 m, los ramales y los tramos sueltos
+  if (!OEEJES || !OEEJES.length) return []; if (OEEJO && OEEJO.src === OEEJES) return OEEJO.L;
+  const rec = e => e.P[e.P.length - 1].v - e.P[0].v, mx = Math.max.apply(null, OEEJES.map(rec));
+  let L = OEEJES.filter(e => rec(e) >= 0.6 * mx && e.P.length >= rec(e) / 25); if (!L.length) L = OEEJES.slice();
+  OEEJO = { src: OEEJES, L: L }; return L;
 }
-function oeLadoLL(lat, lon) { // lado respecto al eje central, mirando hacia la abscisa mayor: { v, s (m; + izquierda, − derecha), d } o null si queda a más de 120 m
-  const P = oeEjeCentro(); if (!P || P.length < 2) return null; const q = oeMx(lat, lon); let best = null;
-  for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy; if (!l2) continue; const t = Math.max(0, Math.min(1, ((q[0] - a.x) * dx + (q[1] - a.y) * dy) / l2)), d = Math.hypot(q[0] - a.x - t * dx, q[1] - a.y - t * dy);
-    if (!best || d < best.d) best = { d: d, v: a.v + t * (b.v - a.v), s: (dx * (q[1] - a.y) - dy * (q[0] - a.x) >= 0 ? 1 : -1) * d }; }
+function oeLadoLL(lat, lon) { // lado respecto a la cadena de calzada más cercana, mirando hacia la abscisa mayor: { v, s (m; + izquierda, − derecha), d } o null si queda a más de 120 m
+  const E = oeEjesObra(); if (!E.length) return null; const q = oeMx(lat, lon); let best = null;
+  E.forEach(e => { const P = e.P; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy; if (!l2) continue; const t = Math.max(0, Math.min(1, ((q[0] - a.x) * dx + (q[1] - a.y) * dy) / l2)), d = Math.hypot(q[0] - a.x - t * dx, q[1] - a.y - t * dy);
+    if (!best || d < best.d) best = { d: d, v: a.v + t * (b.v - a.v), s: (dx * (q[1] - a.y) - dy * (q[0] - a.x) >= 0 ? 1 : -1) * d }; } });
   return best && best.d <= 120 ? best : null;
 }
 const OE_SEC_NING = 'SIN SECTOR'; let OESEC_CFG = null; // última configuración recibida del servidor
-function oeSecCfg() { const c = (OEAV && OEAV.sectores) || OESEC_CFG || {}; return { der: c.der || 'DERECHA', izq: c.izq || 'IZQUIERDA', ini: c.ini || 'IZQUIERDA INICIAL', k: +c.k || 4600 }; }
+function oeSecCfg() { const c = (OEAV && OEAV.sectores) || OESEC_CFG || {}; return { der: c.der || 'DERECHA', izq: c.izq || 'IZQUIERDA', ini: c.ini || 'IZQUIERDA INICIAL', k: +c.k || 2600, lim: isFinite(parseFloat(c.lim)) ? parseFloat(c.lim) : 13 }; }
 function oeSectorDe(P) { // P [[x,y,...]] en plano → { sec, lado (m, + izquierda), k (abscisa mediana) }
   const S = [], V = [], paso = Math.max(1, Math.floor(P.length / 300)); P.forEach((p, i) => { if (i % paso) return; const g = tmInv(p[0], p[1]), a = oeLadoLL(g[0], g[1]); if (a) { S.push(a.s); V.push(a.v); } });
   if (!S.length) return { sec: OE_SEC_NING, lado: 0, k: 0 };
   const med = A => { const q = A.slice().sort((a, b) => a - b); return q[q.length >> 1]; }, lado = med(S), k = med(V);
-  const cf = oeSecCfg(); return { sec: lado < 0 ? cf.der : (k < cf.k ? cf.ini : cf.izq), lado: Math.round(lado * 10) / 10, k: Math.round(k) };
+  const cf = oeSecCfg(); return { sec: k < cf.k ? cf.ini : (lado < -cf.lim ? cf.der : cf.izq), lado: Math.round(lado * 10) / 10, k: Math.round(k) };
 }
 function oeAgrPiezas(archivo, porD, cods, actFija) { // un TXT → { piezas: [{ cod: actividad, pts }], sinClas, conv: [{ cod, n, a, regla }] }. Si se eligió actividad al cargar, todo el TXT va a esa. Si no: el código de cuerpo manda; sin él, el nombre del archivo
   const nm = String(archivo || '').toUpperCase(), cuenta = {}, conv = [];
@@ -3918,7 +3914,7 @@ function oeXlsAgr(V, avisos, rango, AG) { // Excel del modo agrupado: una fila p
   });
   const hres = ['Actividad', 'Sector', 'Tipo', 'Archivos TXT', 'Tramos', 'Longitud de tramos (m)', 'Área en planta (m²)', 'Puntos'];
   const pre = { nombre: 'Resumen', aoa: [[MARCA.t + ' — OBRA EJECUTADA · CUADRO DE CANTIDADES (AGRUPADO)'], [], ['Rango', rango], ['Superficies', res.length], ['Generado', new Date().toLocaleString('es-CO')],
-    ['Nota', 'Una superficie por actividad y sector, con todos sus códigos juntos. Donde dos levantamientos se traslapan manda el más reciente: el área no se cuenta dos veces. Sector: el elegido al cargar el TXT o, si no se eligió, el que resulta del eje del plano (derecha = ' + oeSecCfg().der + '; izquierda = ' + oeSecCfg().izq + '; izquierda antes de K' + Math.floor(oeSecCfg().k / 1000) + '+' + String(oeSecCfg().k % 1000).padStart(3, '0') + ' = ' + oeSecCfg().ini + '). Sin volúmenes: requieren la superficie de terreno natural.'], [], hres].concat(res),
+    ['Nota', 'Una superficie por actividad y sector, con todos sus códigos juntos. Donde dos levantamientos se traslapan manda el más reciente: el área no se cuenta dos veces. Sector: el elegido al cargar el TXT o, si no se eligió, el que resulta del eje del plano (antes de K' + Math.floor(oeSecCfg().k / 1000) + '+' + String(oeSecCfg().k % 1000).padStart(3, '0') + ' = ' + oeSecCfg().ini + '; desde ahí, a más de ' + oeSecCfg().lim + ' m a la derecha de las marcas K = ' + oeSecCfg().der + '; el resto = ' + oeSecCfg().izq + '). Sin volúmenes: requieren la superficie de terreno natural.'], [], hres].concat(res),
     cols: hres.map((t, j) => ({ wch: j === 4 ? 60 : j <= 1 ? 24 : 18 })), merges: [{ s: { r: 0, c: 0 }, e: { r: 0, c: hres.length - 1 } }] };
   const extras = [{ nombre: 'Detalle por TXT', cols: ['Actividad', 'Sector', 'Sector asignado por', 'Lado del eje', 'Abscisa media', 'Fecha', 'Archivo TXT', 'Cargado por', 'Puntos del TXT', 'Puntos usados', 'Reemplazados por uno más reciente'], rows: det }];
   if (AG && AG.conv) { extras.push({ nombre: 'Conversiones', cols: ['Código del TXT', 'Actividad', 'Regla', 'Archivos TXT', 'Puntos'], rows: AG.conv.map(q => [q.cod, q.act, q.regla, q.archivos, q.puntos]).concat([['', '', '', '', ''], ['Sin código de actividad, por el nombre del archivo:', OE_NOM_JAR.source + ' → JARILLON · ' + OE_NOM_EXC.source + ' → EXC', '', '', ''], ['Códigos de borde (siguen a la actividad del TXT):', Array.from(OE_BORDES).join(', '), '', '', '']]) });
