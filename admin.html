@@ -272,16 +272,22 @@ header>span{gap:6px!important;min-width:0}
 
 .av-pseg{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid #cfd8e3;border-radius:10px;overflow:hidden;margin:0 0 8px}.av-pseg button{min-height:38px;border:0;border-radius:0;background:#fff;color:#334155;font-weight:800;font-size:13.5px;padding:0 6px;width:100%;margin:0;box-shadow:none}.av-pseg button.on{background:#0a7a32;color:#fff}
 .av-vertodo{width:100%;min-height:36px;margin:0 0 8px;font-weight:800}
+.av-acc{flex:none;margin:0 0 8px}.av-acc-t{display:block;font-size:15px;margin:0 0 6px}.av-acc-b{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px}.av-acc-1{grid-template-columns:1fr}
+.av-acc-b button{width:100%;min-height:38px;margin:0;padding:0 4px;font-size:13.5px;font-weight:800;white-space:nowrap;cursor:pointer}.av-acc-b .av-vertodo{background:#dbeafe;color:#1e3a8a;border:1px solid #93c5fd}.av-acc-b .av-vertodo:hover{background:#bfdbfe}
 .av-pnc{display:flex;flex-direction:column;flex:1;min-height:0}.av-pnc>.av-top2,.av-pnc>.av-ph,.av-panel>.av-pseg,.av-panel>.av-vertodo,.av-panel>.av-cerrar-act{flex:none}
-.av-lista-txt .av-txti{width:100%;margin:0 0 6px}
+.av-lista>*{flex:none}
+.av-lista-txt .av-txti{width:100%;margin:0;padding:7px 10px}.av-lista-txt .av-txti b{word-break:normal;overflow-wrap:anywhere;font-size:14px}.av-lista-txt .av-txti small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .av-gpsc{margin:0 10px 22px 0}.av-gpsc .av-gps{width:auto;min-height:40px;padding:0 14px;border-radius:20px;background:#fff;color:#0f172a;border:1px solid #cfd8e3;font-weight:800;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.18)}.av-gpsc .av-gps.on{background:#0a7a32;color:#fff;border-color:#0a7a32}
 .av-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.av-top select,.av-top button{width:auto;min-height:40px}
+.av-modo{display:inline-grid;grid-template-columns:1fr 1fr;border:1px solid #cfd8e3;border-radius:10px;overflow:hidden;flex:none}.av-modo button{min-height:40px;border:0;border-radius:0;background:#fff;color:#334155;font-weight:800;font-size:13.5px;padding:0 14px;width:auto;margin:0;box-shadow:none}.av-modo button.on{background:#0a7a32;color:#fff}.av-modo-n{display:block;color:#475569;font-size:12.5px;font-weight:600;margin-top:2px;line-height:1.3}
+.av-agr-prog{background:#fff8e1;border:1px solid #f3d98b;color:#5f4a00;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:13.5px;font-weight:600}.av-agr-av{background:#fff3e0;border:1px solid #f5c98f;color:#7a4300;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:13px;font-weight:600;line-height:1.35}
 .av-ks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}.av-k{background:#f3faf5;border:1px solid #cfe8d6;border-radius:12px;padding:8px 12px}.av-k span{font-size:12px;color:#4b5b67;font-weight:600}
 .av-grid{display:grid;grid-template-columns:330px 1fr;gap:10px;align-items:stretch}
 .av-panel{border:1px solid #cfd8e3;border-radius:12px;padding:10px;background:#fff;display:flex;flex-direction:column;max-height:min(72vh,660px)}
 .av-ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.av-ph b{font-size:15px}.av-ph a{color:#0a7a32;font-weight:700;font-size:13px}
 .av-lista{overflow:auto;flex:1;min-height:120px;display:flex;flex-direction:column;gap:4px;padding-right:2px}
-.av-fila{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:10px;cursor:pointer;user-select:none}.av-fila:hover{background:#f2f5f8}.av-fila b{display:block;font-size:14px;word-break:break-word}.av-fila small{display:block;font-size:11.5px;color:#5b6b78;white-space:nowrap}
+.av-fila{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:10px;cursor:pointer;user-select:none}
+.av-sg-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 9px;margin-top:6px;background:#e6f2ea;border-radius:8px;font-size:13px;font-weight:800;color:#14532d;cursor:pointer;user-select:none}.av-sg-h:first-child{margin-top:0}.av-sg-h span{font-weight:700;color:#3f6b52;font-size:12px}.av-seg-c{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.av-seg-c label{font-size:11.5px;font-weight:800;color:#4b5b67;display:block}.av-seg-c select{width:100%;min-height:36px}@media (max-width:520px){.av-seg-c{grid-template-columns:1fr}}.av-fila:hover{background:#f2f5f8}.av-fila b{display:block;font-size:14px;word-break:break-word}.av-fila small{display:block;font-size:11.5px;color:#5b6b78;white-space:nowrap}
 .av-chk{width:22px;height:22px;flex:none;border:2px solid #999;border-radius:6px;color:#fff;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center}
 .av-seg{display:inline-flex;background:#eef2f5;border-radius:8px;padding:2px;flex:none}.av-seg button{border:0;background:transparent;font-size:11.5px;font-weight:700;padding:4px 7px;border-radius:6px;min-height:0;width:auto;color:#4b5b67;cursor:pointer;box-shadow:none}.av-seg button.on{background:#fff;color:#0a7a32;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .av-pf{display:flex;justify-content:space-between;align-items:center;gap:6px;border-top:1px solid #e3e8ee;margin-top:8px;padding-top:8px;font-size:12.5px;font-weight:700;color:#4b5b67}
@@ -306,18 +312,18 @@ header>span{gap:6px!important;min-width:0}
 .av-tb1,.av-tb2{display:contents}.av-tb1 .av-vseg{order:1}.av-tb-txt{order:2}.av-tb-act{order:3;display:none!important}.av-tb-her{order:4}.av-tb-sp{order:5;flex:1;min-width:0}.av-tbf{order:6}
 .av-tb .av-vseg{box-shadow:none;border:1px solid #cfd8e3}
 .av-tbb{display:inline-flex;align-items:center;gap:6px;width:auto;min-height:42px;padding:0 14px;border:1px solid #cfd8e3;background:#fff;color:#0f172a;border-radius:11px;font-weight:800;font-size:14.5px;cursor:pointer;box-shadow:none;white-space:nowrap}
-.av-tbb:hover{border-color:#0a7a32}.av-tbb.on{background:#0f172a;color:#fff;border-color:#0f172a}.av-tbb.sel{background:#1565c0;color:#fff;border-color:#1565c0}.av-tbb-i{font-size:17px;line-height:1}
+.av-tbb:hover{border-color:#0a7a32}.av-tbb.on{background:#dbeafe;color:#1e3a8a;border-color:#93c5fd}.av-tbb.sel{background:#1565c0;color:#fff;border-color:#1565c0}.av-tbb-i{font-size:17px;line-height:1}
 .av-tbf{border:0;background:#0a7a32;color:#fff;min-height:42px;width:auto;padding:0 16px;border-radius:11px;font-weight:800;font-size:14.5px;cursor:pointer;box-shadow:none;white-space:nowrap}.av-tbf.salir{background:#c62828}
 .av-fs{display:flex;align-items:center;gap:8px;background:#1565c0;color:#fff;padding:6px 8px 6px 12px;font-size:13.5px}.av-fs-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .av-fs button{flex:none;width:auto;min-height:34px;background:#fff;color:#1565c0;border:0;border-radius:9px;font-weight:800;padding:0 12px;cursor:pointer}
 .av-lz .av-hm{top:8px}.av-lz .av-txtm{top:8px;max-height:calc(100% - 16px)}.av-lz .av-hm{max-height:calc(100% - 16px)}
 .av3-sit{top:10px}.av3-n{top:14px}.av3-ley{top:58px}.av3-info{top:56px}
-.av-grid.av-full{height:100vh;height:100dvh}.av-grid.av-full .av-vista{height:100%;border-radius:0;border:0}
+.av-grid.av-full{height:auto!important;bottom:0}.av-grid.av-full .av-vista{height:100%;border-radius:0;border:0}
 .av-vista{container-type:inline-size}
 @container (max-width:720px){.av-tbb,.av-tbf{padding:0 10px;font-size:13.5px;gap:5px}.av-tb .av-v{padding:0 10px;font-size:13.5px}.av-tb .av-v-i{display:none}.av-tb{gap:6px}}
-@media (max-width:760px){.av-tb{display:block;padding:6px}.av-tb1{display:flex;align-items:center;gap:6px}.av-tb2{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px}
-.av-tb-act{display:inline-flex!important}.av-tbb{flex-direction:column;justify-content:center;gap:2px;min-height:52px;padding:4px 2px;font-size:12.5px;width:100%}.av-tbb-i{font-size:19px}
-.av-tbf{min-height:40px;padding:0 12px;font-size:13.5px;flex:none}.av-v-i{display:none}.av-tb .av-v{min-height:34px;font-size:14px}.av-tb .av-v{padding:0 12px}.av-lz{height:62vh;flex:none}.av-grid.av-full .av-lz{flex:1;height:auto}.av-lz>.av-mapa{height:100%!important}
+@media (max-width:760px){.av-tb{padding:6px;gap:5px}@container (max-width:392px){.av-tbb-i{display:none}}@container (max-width:322px){.av-tbb-t{display:none}.av-tbb-i{display:inline}.av-tbb{padding:0 12px}}.av-tb-sp{display:none}.av-tbf{margin-left:auto}.leaflet-control-attribution{font-size:9.5px!important;line-height:1.3}
+.av-tb-act{display:inline-flex!important}.av-tbb{flex-direction:row;justify-content:center;gap:4px;min-height:40px;padding:0 8px;font-size:13px;width:auto;flex:none}.av-tbb-i{font-size:16px}
+.av-tbf{min-height:40px;padding:0 13px;font-size:17px;flex:none}.av-tbf-t{display:none}.av-v-i{display:none}.av-tb .av-v{min-height:34px;font-size:14px}.av-tb .av-v{padding:0 8px}.av-lz{height:62vh;flex:none}.av-grid.av-full .av-lz{flex:1;height:auto}.av-lz>.av-mapa{height:100%!important}
 .av-grid.av-full .av-panel{z-index:1700!important}}
 @media (min-width:761px){.av-lz{height:min(72vh,660px);flex:none}.av-grid.av-full .av-lz{flex:1;height:auto}.av-lz>.av-mapa{height:100%!important}}
 .av-full-b{background:#c62828;border:0;border-radius:10px;box-shadow:0 2px 10px rgba(198,40,40,.4);font-weight:800;font-size:13.5px;padding:8px 12px;cursor:pointer;min-height:0;width:auto;color:#fff}.av-full-b:hover{background:#a51d1d}
@@ -334,12 +340,12 @@ header>span{gap:6px!important;min-width:0}
 .av-lapiz{border:0;background:transparent;color:#6b7785;font-size:15px;padding:2px 4px;min-height:0;width:auto;cursor:pointer;box-shadow:none;flex:none}.av-lapiz:hover{color:#0a7a32}
 .av-mapa{height:min(72vh,660px);border-radius:12px;border:1px solid #cfd8e3;overflow:hidden;background:#fff}.av-mapa.leaflet-container{background:#fff}
 @media (max-width:760px){.av-grid{grid-template-columns:1fr}.av-mapa{order:-1;height:62vh}.av-panel{max-height:none}.av-lista{max-height:340px}.av-ks{grid-template-columns:repeat(3,1fr);gap:6px}.av-k{padding:6px 10px}.av-k b{font-size:17px!important}
-.av-top{gap:6px}.av-top>div:first-child div:first-child{font-size:16px!important}.av-top select,.av-top button{flex:1}
+.av-top{gap:6px}.av-top>div:first-child div:first-child{font-size:16px!important}.av-top select,.av-top button{flex:1}.av-modo{width:100%}.av-modo button{padding:0 6px}
 .av-plano{width:min(260px,70vw);max-height:55vh}.av-ctl-b{padding:8px 10px;font-size:13px}.av-full-b{font-size:12px;padding:7px 9px}.av-mob-b{display:block!important}
 .av-grid.av-full{grid-template-columns:1fr;grid-template-rows:1fr;padding:0;gap:0}.av-grid.av-full .av-lista{max-height:none}.av-esc{top:auto!important;bottom:36px;font-size:13px!important;width:max-content;max-width:86vw;text-align:center}.av-grid.av-full .av-cerrar-act{display:block!important}.av-grid.av-full .av-mapa{order:0;height:100%;border-radius:0;border:0}
 .av-grid.av-full .av-panel{position:absolute;left:0;top:0;bottom:0;width:min(330px,88vw);z-index:1001;border-radius:0 14px 14px 0;transform:translateX(-105%);transition:transform .25s;box-shadow:4px 0 20px rgba(0,0,0,.25)}
 .av-grid.av-full.ver-act .av-panel{transform:none}}
-.av-cerrar-act{display:none;width:100%;min-height:38px;margin-bottom:8px;background:#111827;color:#fff;border:0;border-radius:10px;font-weight:800}
+.av-cerrar-act{display:none;width:100%;min-height:38px;margin-bottom:8px;background:#e2e8f0;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;font-weight:800}
 .av-mob-b{display:none;background:#0a7a32;color:#fff;border:0;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.25);font-weight:800;font-size:12px;padding:7px 9px;cursor:pointer;min-height:0;width:auto;margin-top:6px}
 .av-vista{position:relative;min-width:0;isolation:isolate;z-index:0}
 .av-3d{position:absolute;inset:0;height:auto!important;display:none;z-index:1200;background:#f4f7fa}.av-grid.en3d .av-3d{display:block}.av-grid.en3d .av-gps{display:none}
@@ -3241,7 +3247,8 @@ function vistaOeMapa(c, L) {
 }
 
 /* ---------- OE · Avance: levantamientos TXT de la estación total dibujados en el mapa ---------- */
-let OEAV = null, OEAVF = { top: '' }, OEPREV = [], OEOCULTAS = new Set(), OEDIBC = (() => { try { return JSON.parse(localStorage.getItem('oe_dibc') || '{}'); } catch (e) { return {}; } })(), OEDIB = (() => { try { return localStorage.getItem('oe_dib') === 'pts' ? 'pts' : 'pol'; } catch (e) { return 'pol'; } })();
+let OEAGRACT = '', OEAGRPROG = [0, 0], OEAGRF = {}; // firma que se está viendo, avance del cálculo y firmas que fallaron
+let OEAV = null, OEAVF = { top: '', sec: '' }, OEPREV = [], OEOCULTAS = new Set(), OEDIBC = (() => { try { return JSON.parse(localStorage.getItem('oe_dibc') || '{}'); } catch (e) { return {}; } })(), OEDIB = (() => { try { return localStorage.getItem('oe_dib') === 'pts' ? 'pts' : 'pol'; } catch (e) { return 'pol'; } })();
 /* ---------- Levantamientos TXT (estación total) ---------- */
 function tmInv(E, N) { // plano de Bogotá D.C. (MAGNA GRS80) → [lat, lon]
   const a = 6378137, f = 1 / 298.257222101, e2 = 2 * f - f * f, ep2 = e2 / (1 - e2), R = Math.PI / 180;
@@ -3299,7 +3306,7 @@ function dxfTin(P) { // triangulación de Delaunay de [[x,y,z]]: barrido por X (
   }
   return T;
 }
-function dxfNombre(s) { return String(s || 'SIN_NOMBRE').toUpperCase().replace(/[^A-Z0-9_$-]/g, '_').slice(0, 24); }
+function dxfNombre(s) { return String(s || 'SIN_NOMBRE').toUpperCase().replace(/[^A-Z0-9_$-]/g, '_').slice(0, 40); }
 function dxfArmar(grupos, txts) { // txts (opcional): superficie completa por TXT, todos sus códigos juntos // grupos: { capa: { pts:[[x,y,z]], anillos:[[[x,y,z],...]] } } → texto DXF (AC1009) con puntos, contorno y superficie TIN por capa
   const f = v => (Math.round(v * 1000) / 1000).toFixed(3), out = [], capas = [], col = [1, 3, 5, 6, 2, 4, 30, 140, 202, 94];
   const E = (c, v) => out.push(String(c), String(v));
@@ -3315,7 +3322,7 @@ function dxfArmar(grupos, txts) { // txts (opcional): superficie completa por TX
     g.pts.forEach(p => { const key = p[0].toFixed(3) + '_' + p[1].toFixed(3) + '_' + p[2].toFixed(3); if (!vistos[key]) { vistos[key] = 1; P.push(p); } }); // se dibujan todos los puntos del TXT
     P.forEach(p => { E(0, 'POINT'); E(8, nb + '_PUNTOS'); E(10, f(p[0])); E(20, f(p[1])); E(30, f(p[2])); if (p[3] != null && p[3] !== '') { E(0, 'TEXT'); E(8, nb + '_NUMERO'); E(10, f(p[0] + 0.3)); E(20, f(p[1] + 0.3)); E(30, f(p[2])); E(40, '0.5'); E(1, String(p[3])); } });
     const poli = r => { E(0, 'POLYLINE'); E(8, nb + '_CONTORNO'); E(66, 1); E(10, 0); E(20, 0); E(30, 0); E(70, 9); r.forEach(p => { E(0, 'VERTEX'); E(8, nb + '_CONTORNO'); E(10, f(p[0])); E(20, f(p[1])); E(30, f(p[2])); E(70, 32); }); E(0, 'SEQEND'); E(8, nb + '_CONTORNO'); };
-    (g.lotes && g.lotes.length ? [].concat.apply([], g.lotes.map(supZonas)) : supZonas(P)).forEach(z => { // una superficie por TXT y por zona: nunca se unen levantamientos distintos // una superficie por zona; el contorno es el borde exacto de la superficie
+    (g.zonas || (g.lotes && g.lotes.length ? [].concat.apply([], g.lotes.map(lt => supZonas(lt))) : supZonas(P))).forEach(z => { // una superficie por TXT y por zona: nunca se unen levantamientos distintos // una superficie por zona; el contorno es el borde exacto de la superficie
       z.T.forEach(t => { const A = z.Z[t[0]], B = z.Z[t[1]], C = z.Z[t[2]]; nTri++; E(0, '3DFACE'); E(8, nb + '_SUPERFICIE'); [A, B, C, C].forEach((p, i) => { E(10 + i, f(p[0])); E(20 + i, f(p[1])); E(30 + i, f(p[2])); }); });
       z.B.forEach(poli); });
   });
@@ -3454,22 +3461,57 @@ function avTres(o) { // diálogo con dos opciones y Cancelar. o: { titulo, ayuda
     cont.appendChild(fondo);
   });
 }
+function oeListaSeg() { // actividades agrupadas y sectores que ya existen: se eligen de aquí al cargar un TXT o al corregirlo
+  const acts = new Set(), secs = new Set([oeSecCfg().der, oeSecCfg().izq, oeSecCfg().ini]), agr = OEAGRM[OEAGRACT] ? [OEAGRM[OEAGRACT]] : Object.keys(OEAGRM).map(k => OEAGRM[k]);
+  agr.forEach(r => r.sups.forEach(s => { if (s.tipoSup !== 'Sin clasificar') acts.add(s.act); secs.add(s.sec); }));
+  ((OEAV && OEAV.lev) || []).forEach(x => { if (x.act) acts.add(oeNom(x.act)); if (x.sec) secs.add(x.sec); });
+  secs.delete(OE_SEC_NING); acts.delete('TN'); return { acts: Array.from(acts).sort(), secs: Array.from(secs).sort() };
+}
+function oeSugerirSeg(archivo, txt) { // propuesta al cargar un TXT: la actividad sale de sus códigos y el sector del eje del plano
+  const porD = oePtsTxt(txt); if (!porD) return { act: '', sec: '' };
+  const r = oeAgrPiezas(archivo, porD, new Set(Object.keys(porD)), ''), todos = []; Object.keys(porD).forEach(d => { if (d !== 'SIN DESCRIPCION') porD[d].forEach(q => todos.push(q)); });
+  const mayor = r.piezas.filter(z => z.cod !== 'TN').sort((a, b) => b.pts.length - a.pts.length)[0], sc = OEEJES && OEEJES.length ? oeSectorDe(todos) : null;
+  return { act: mayor && !r.sinClas ? oeNom(mayor.cod) : '', sec: sc && sc.sec !== OE_SEC_NING ? sc.sec : '' };
+}
+function oeSegCampos(act0, sec0, sug) { // dos listas: actividad agrupada y sector, con «Nueva…». Devuelve { el, act(), sec() }
+  const LS = oeListaSeg(), mk = (lista, val, vacio, nuevo, titulo, ayuda) => {
+    const sl = h('select', {}); let prev = '';
+    const poner = v => { if (v && !Array.from(sl.options).some(o => o.value === v)) sl.insertBefore(h('option', { value: v }, v), sl.querySelector('option[value="__nuevo"]')); sl.value = v || ''; prev = sl.value; };
+    sl.appendChild(h('option', { value: '' }, vacio)); lista.forEach(v => sl.appendChild(h('option', { value: v }, v))); sl.appendChild(h('option', { value: '__nuevo' }, nuevo));
+    sl.onchange = async () => { if (sl.value !== '__nuevo') { prev = sl.value; return; } const v = await avDialogo({ titulo: titulo, ayuda: ayuda, campo: true, valor: '', ok: 'Crear' }), t = (v || '').trim().toUpperCase().slice(0, 40); if (t) poner(t); else sl.value = prev; };
+    poner(val); return sl; };
+  const sa = mk(LS.acts, act0 ? oeNom(act0) : '', sug && sug.act ? 'Automática: ' + sug.act : 'Automática (por los códigos del TXT)', '＋ Nueva actividad…', 'Nueva actividad', 'Nombre de la actividad agrupada. Ej: SELLO'),
+    ss = mk(LS.secs, sec0 || (sug && sug.sec) || '', 'Elegir sector…', '＋ Nuevo sector…', 'Nuevo sector', 'Nombre del sector. Ej: CALZADA ORIENTAL');
+  return { el: h('div', { class: 'av-seg-c' }, h('div', {}, h('label', {}, 'Actividad'), sa), h('div', {}, h('label', {}, 'Sector'), ss)), act: () => sa.value === '__nuevo' ? '' : sa.value, sec: () => ss.value === '__nuevo' ? '' : ss.value };
+}
+function oeSegDialogo(archivo, act0, sec0) { // corregir la actividad y el sector de un TXT ya cargado (el TXT no cambia)
+  return new Promise(fin => {
+    const cont = document.querySelector('.av-grid.av-full') || document.body, fondo = h('div', { class: 'av-dlg-f' }), cerrar = v => { fondo.remove(); fin(v); }, cp = oeSegCampos(act0, sec0, null);
+    const bOk = h('button', { style: 'width:auto;min-height:40px;padding:0 18px', onclick: () => { if (!cp.sec()) { banner('Elige el sector.'); return; } cerrar({ act: cp.act(), sec: cp.sec() }); } }, 'Guardar');
+    fondo.appendChild(h('div', { class: 'av-dlg', style: 'width:min(520px,100%)' }, h('div', { style: 'font-size:17px;font-weight:800;margin-bottom:4px' }, 'Actividad y sector'), h('div', { class: 'small', style: 'word-break:break-all' }, archivo), cp.el,
+      h('div', { style: 'display:flex;gap:8px;justify-content:flex-end;margin-top:12px' }, h('button', { class: 'sec', style: 'width:auto;min-height:40px;padding:0 16px', onclick: () => cerrar(null) }, 'Cancelar'), bOk)));
+    fondo.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); cerrar(null); } });
+    cont.appendChild(fondo);
+  });
+}
 function cargarLevDash() { // el Dashboard carga los TXT a nombre del topógrafo (la app OE ya no los sube)
   const cont = document.querySelector('.av-grid.av-full') || document.body, fondo = h('div', { class: 'av-dlg-f' }), hoy = bogota();
   const fec = h('input', { type: 'date', value: hoy, max: hoy, style: 'width:100%;margin:4px 0 10px' });
   const fin = h('input', { type: 'file', accept: '.txt,.csv,text/plain', multiple: true, hidden: true });
   const lista = h('div', { style: 'max-height:38vh;overflow:auto;margin-top:8px' }); let A = [];
   const bSub = h('button', { style: 'width:auto;min-height:40px;padding:0 18px', disabled: true }, '⬆ Subir');
-  const pinta = () => { lista.textContent = ''; A.forEach(a => lista.appendChild(h('div', { class: 'lv-row', style: 'display:flex;gap:8px;align-items:center;padding:7px 8px;border-radius:10px;margin-bottom:4px;background:' + (a.err ? '#fde7e6' : a.ok ? '#e3f4e8' : '#f3f6f9') },
-      h('span', { style: 'font-size:18px' }, a.err ? '⚠️' : a.ok ? '✔' : '📄'), h('div', { style: 'flex:1;min-width:0' }, h('b', { style: 'display:block;word-break:break-all;font-size:14px' }, a.f.name),
-        h('small', { style: 'color:#4b5b67' }, a.err ? a.err : (a.res.capas.length + ' actividades · ' + a.res.n + ' puntos · fecha ' + fmtF(a.fecha || fec.value) + (a.fecha ? ' (del nombre)' : '') + (a.ok ? ' · subido' : '')))))));
+  const pinta = () => { lista.textContent = ''; A.forEach(a => lista.appendChild(h('div', { class: 'lv-row', style: 'padding:7px 8px;border-radius:10px;margin-bottom:4px;background:' + (a.err ? '#fde7e6' : a.ok ? '#e3f4e8' : '#f3f6f9') },
+      h('div', { style: 'display:flex;gap:8px;align-items:center' }, h('span', { style: 'font-size:18px' }, a.err ? '⚠️' : a.ok ? '✔' : '📄'), h('div', { style: 'flex:1;min-width:0' }, h('b', { style: 'display:block;word-break:break-all;font-size:14px' }, a.f.name),
+        h('small', { style: 'color:#4b5b67' }, a.err ? a.err : (a.res.capas.length + ' códigos · ' + a.res.n + ' puntos · fecha ' + fmtF(a.fecha || fec.value) + (a.fecha ? ' (del nombre)' : '') + (a.ok ? ' · subido' : ''))))),
+      !a.err && !a.ok && a.cp ? a.cp.el : null)));
     bSub.disabled = !A.some(a => !a.err && !a.ok); };
-  fin.onchange = async () => { A = []; for (const f of Array.from(fin.files || [])) { const t = await f.text(), res = levParse(t); A.push({ f: f, txt: t, res: res, err: res.error || (res.geo ? 'El TXT viene en latitud/longitud; se necesita en coordenadas planas.' : ''), fecha: levFecha(f.name) }); } fin.value = ''; pinta(); };
+  const faltaSec = () => A.some(a => !a.err && !a.ok && a.cp && !a.cp.sec());
+  fin.onchange = async () => { A = []; await oeEjesEsperar(4000); for (const f of Array.from(fin.files || [])) { const t = await f.text(), res = levParse(t), err = res.error || (res.geo ? 'El TXT viene en latitud/longitud; se necesita en coordenadas planas.' : ''), sug = err ? null : oeSugerirSeg(f.name, t); A.push({ f: f, txt: t, res: res, err: err, fecha: levFecha(f.name), cp: err ? null : oeSegCampos('', '', sug) }); } fin.value = ''; pinta(); };
   fec.onchange = pinta;
   const cerrar = () => fondo.remove();
-  bSub.onclick = async () => { bSub.disabled = true; let n = 0, mal = 0;
+  bSub.onclick = async () => { if (faltaSec()) { banner('Elige el sector de cada TXT antes de subir.'); return; } bSub.disabled = true; let n = 0, mal = 0;
     for (const a of A) { if (a.err || a.ok) continue; bSub.textContent = '⏳ ' + (n + mal + 1) + ' de ' + A.filter(x => !x.err).length + '…';
-      try { const subir = modo => api({ accion: 'admin_oe_lev_subir', llave: LLAVE, fecha: a.fecha || fec.value, archivo: a.f.name, capas: a.res.capas.map(c => { const o = Object.assign({}, c); delete o.rxyz; return o; }), txt: a.txt, calc: OE_CALC, modo: modo });
+      try { const subir = modo => api({ accion: 'admin_oe_lev_subir', llave: LLAVE, fecha: a.fecha || fec.value, archivo: a.f.name, capas: a.res.capas.map(c => { const o = Object.assign({}, c); delete o.rxyz; return o; }), txt: a.txt, calc: OE_CALC, modo: modo, act: a.cp.act(), sec: a.cp.sec() });
         let r = await subir('');
         if (r && r.existe) { // ya hay un TXT con ese nombre en esa fecha: se pregunta, nunca se reemplaza solo
           const modo = await avTres({ titulo: 'Ya hay un TXT con este nombre', ayuda: '«' + a.f.name + '» del ' + fmtF(a.fecha || fec.value) + ' ya está cargado.\n¿Es el mismo archivo actualizado (reemplazarlo) o es un archivo distinto (agregarlo como nuevo; se le cambia el nombre internamente)?', a: ['reemplazar', 'Reemplazar el anterior'], b: ['nuevo', 'Agregar como nuevo'] });
@@ -3482,6 +3524,7 @@ function cargarLevDash() { // el Dashboard carga los TXT a nombre del topógrafo
   fondo.appendChild(h('div', { class: 'av-dlg', style: 'width:min(560px,100%)' },
     h('div', { style: 'font-size:18px;font-weight:800;margin-bottom:6px' }, '⬆ Cargar levantamientos (TXT)'),
     h('div', { class: 'small', style: 'margin-top:4px' }, 'Fecha del levantamiento'), fec,
+    h('div', { class: 'small', style: 'margin:0 0 6px' }, 'Para cada TXT elige la actividad y el sector. Ej: SELLO en CUARTO CARRIL.'),
     h('button', { type: 'button', class: 'sec', style: 'width:100%;min-height:44px', onclick: () => fin.click() }, '📂 Elegir uno o varios TXT'), fin, lista,
     h('div', { style: 'display:flex;gap:8px;justify-content:flex-end;margin-top:12px' }, h('button', { class: 'sec', style: 'width:auto;min-height:40px;padding:0 16px', onclick: cerrar }, 'Cerrar'), bSub)));
   cont.appendChild(fondo);
@@ -3635,7 +3678,7 @@ const oeTramosTxt = T => T.map(oeTramoTxt).join(' · ');
 
 /* ---------- Superficie: una por zona (puntos a ≤25 m), triángulos de Delaunay sin los que cruzan por fuera (lado > 15 m o 3 veces la separación típica).
    La usan el DXF y la vista 3D, así ambos muestran lo mismo. ---------- */
-function supZonas(Pin) { // Pin [[x,y,z,num]] → [{ Z: puntos, T: triángulos [i,j,k], B: bordes [[p...]], a2: área en planta, a3: área real }]
+function supZonas(Pin, opt) { // Pin [[x,y,z,num]] → [{ Z: puntos, T: triángulos [i,j,k], B: bordes [[p...]], a2: área en planta, a3: área real }]. opt.maxL: lado máximo de un puente sobre vacío (si no, la regla general)
   const xy = {}; Pin.forEach(p => { const k = p[0].toFixed(3) + '_' + p[1].toFixed(3); (xy[k] = xy[k] || []).push(p); });
   const PT = Object.keys(xy).map(k => { const q = xy[k]; if (q.length === 1) return q[0]; const m = q[0].slice(); m[2] = q.reduce((s, p) => s + p[2], 0) / q.length; return m; }); // un punto por X,Y (cota promedio)
   const vis = new Array(PT.length).fill(false), zonas = [];
@@ -3644,8 +3687,8 @@ function supZonas(Pin) { // Pin [[x,y,z,num]] → [{ Z: puntos, T: triángulos [
   return zonas.map(Z => {
     const nada = { Z: Z, T: [], B: [], a2: 0, a3: 0 };
     if (Z.length < 3) return nada;
-    if (Z.length > 4000) { const H = levCasco(Z); let ar = 0; for (let i = 0; i < H.length; i++) { const a = H[i], b = H[(i + 1) % H.length]; ar += a[0] * b[1] - b[0] * a[1]; } ar = Math.abs(ar) / 2; return H.length >= 3 && ar > 0 ? { Z: Z, T: [], B: [H], a2: ar, a3: ar } : nada; }
-    const nn = Z.map((A, i) => { let m = 1e18; for (let j = 0; j < Z.length; j++) if (i !== j) { const dx = A[0] - Z[j][0], dy = A[1] - Z[j][1], d = dx * dx + dy * dy; if (d < m) m = d; } return Math.sqrt(m); }).sort((a, b) => a - b), maxL = Math.max(25, 3 * nn[nn.length >> 1]);
+    if (Z.length > ((opt && typeof opt === 'object' && opt.tope) || 4000)) { const H = levCasco(Z); let ar = 0; for (let i = 0; i < H.length; i++) { const a = H[i], b = H[(i + 1) % H.length]; ar += a[0] * b[1] - b[0] * a[1]; } ar = Math.abs(ar) / 2; return H.length >= 3 && ar > 0 ? { Z: Z, T: [], B: [H], a2: ar, a3: ar } : nada; }
+    const nn = Z.map((A, i) => { let m = 1e18; for (let j = 0; j < Z.length; j++) if (i !== j) { const dx = A[0] - Z[j][0], dy = A[1] - Z[j][1], d = dx * dx + dy * dy; if (d < m) m = d; } return Math.sqrt(m); }).sort((a, b) => a - b), maxL = opt && typeof opt === 'object' && opt.maxL > 0 ? opt.maxL : Math.max(25, 3 * nn[nn.length >> 1]), cruz = opt && typeof opt === 'object' && opt.cruz > 0 ? opt.cruz : 0; // cruz: lado máximo entre puntos de TXT distintos (el hueco entre dos levantamientos separados)
     const ar = t => ((Z[t[1]][0] - Z[t[0]][0]) * (Z[t[2]][1] - Z[t[0]][1]) - (Z[t[2]][0] - Z[t[0]][0]) * (Z[t[1]][1] - Z[t[0]][1])) / 2;
     let T = dxfTin(Z).filter(t => ar(t) > 1e-6); if (!T.length) return nada; // si no hay triángulos (puntos en línea) no hay polígono
     // Pelado desde afuera: se quita un triángulo solo si una de sus aristas EXTERIORES es más larga que maxL (un puente sobre vacío).
@@ -3654,7 +3697,7 @@ function supZonas(Pin) { // Pin [[x,y,z,num]] → [{ Z: puntos, T: triángulos [
     T.forEach((t, i) => { for (let j = 0; j < 3; j++) { const k = ek(t[j], t[(j + 1) % 3]); (ed.get(k) || ed.set(k, []).get(k)).push(i); } });
     const cola = []; T.forEach((t, i) => { for (let j = 0; j < 3; j++) if (ed.get(ek(t[j], t[(j + 1) % 3])).length === 1) { cola.push(i); break; } });
     while (cola.length) { const i = cola.pop(); if (!vivo[i]) continue; const t = T[i]; let quitar = false;
-      for (let j = 0; j < 3; j++) { const a = t[j], b = t[(j + 1) % 3]; if (ed.get(ek(a, b)).filter(x => vivo[x]).length === 1 && lado(Z[a], Z[b]) > maxL) quitar = true; }
+      for (let j = 0; j < 3; j++) { const a = t[j], b = t[(j + 1) % 3]; if (ed.get(ek(a, b)).filter(x => vivo[x]).length === 1 && (lado(Z[a], Z[b]) > maxL || (cruz && Z[a][4] !== Z[b][4] && lado(Z[a], Z[b]) > cruz))) quitar = true; }
       if (!quitar) continue; vivo[i] = false;
       for (let j = 0; j < 3; j++) { const l = ed.get(ek(t[j], t[(j + 1) % 3])).filter(x => vivo[x]); if (l.length === 1) cola.push(l[0]); } }
     T = T.filter((t, i) => vivo[i]); if (!T.length) return nada;
@@ -3711,6 +3754,162 @@ async function oeSupGrupos(V, avance) { // puntos de los levantamientos visibles
       if (todos.length) txts.push({ fecha: a.fecha, llave: a.llave, archivo: a.archivo, pts: todos }); })); // cada TXT es un levantamiento aparte: su propia superficie
   }
   return { grupos: grupos, txts: txts.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.archivo.localeCompare(b.archivo)), geo: geo, fallo: fallo, archivos: ks.length };
+}
+
+/* ---------- Avance AGRUPADO: una superficie por actividad con todos sus códigos juntos; donde dos levantamientos se traslapan manda el más reciente
+   (así el área no se cuenta dos veces). Es solo una lectura: los TXT no cambian. «TXT crudo» conserva el dibujo por TXT y por código. ---------- */
+const OE_AGR_V = 2; // al cambiar la regla de agrupar se sube este número y se recalcula
+let OEMODO = (() => { try { return localStorage.getItem('oe_modo') === 'crudo' ? 'crudo' : 'agrupado'; } catch (e) { return 'agrupado'; } })();
+const OE_BORDES = new Set(['PT', 'CT', 'CT-2', 'COR', 'PAT', 'PATA', 'CORONA', 'CR', 'CRN', '0']); // códigos de borde: no dicen la actividad del TXT
+const OE_OPT = { cruz: 10.5, tope: 30000 }; // hueco máximo (m) entre puntos de TXT distintos: comprobado contra la excavación de Civil 3D (coincide 84 %). Dentro de un mismo TXT rige la regla general
+const OE_NOM_JAR = /JAR|LEV_J|LEVJ/, OE_NOM_EXC = /EXC|ECX|EX\d|EX[-_]|LV_EX|LEVEXC|SUB|ALCAN|CARRIL|-COR/;
+// Sectores: respecto al eje del proyecto, mirando hacia la abscisa mayor. Los nombres y la abscisa límite los entrega el servidor (OEAV.sectores): derecha, izquierda e izquierda antes del límite.
+// Solo se usa cuando el TXT no trae sector elegido al cargarlo.
+let OEEJC = null; // eje central estimado (ligado al OEEJES del que salió)
+function oeEjeCentro() { // las marcas K vienen en cadenas paralelas (a los dos lados de la vía): el eje es su promedio. Con una sola cadena, esa misma
+  if (!OEEJES || !OEEJES.length) return null; if (OEEJC && OEEJC.src === OEEJES) return OEEJC.P;
+  const porK = {}; OEEJES.forEach((e, ci) => e.P.forEach(q => { const k = Math.round(q.v); (porK[k] = porK[k] || []).push({ ci: ci, q: q }); }));
+  const ks = Object.keys(porK).map(Number).sort((a, b) => a - b), off = OEEJES.map(() => []), med = A => ({ x: A.reduce((t, o) => t + o.q.x, 0) / A.length, y: A.reduce((t, o) => t + o.q.y, 0) / A.length });
+  ks.forEach(k => { const o = porK[k]; if (new Set(o.map(z => z.ci)).size < 2) return; const m = med(o); o.forEach(z => off[z.ci].push({ v: k, dx: m.x - z.q.x, dy: m.y - z.q.y })); }); // en las abscisas con marcas de dos cadenas se mide cuánto hay de cada marca al centro
+  const corr = (ci, v) => { const F = off[ci]; if (!F.length) return { dx: 0, dy: 0 }; let a = null, b = null; F.forEach(f => { if (f.v <= v && (!a || f.v > a.v)) a = f; if (f.v >= v && (!b || f.v < b.v)) b = f; });
+    if (!a || !b) { const u = a || b; return { dx: u.dx, dy: u.dy }; } if (a === b || b.v === a.v) return { dx: a.dx, dy: a.dy }; const t = (v - a.v) / (b.v - a.v); return { dx: a.dx + t * (b.dx - a.dx), dy: a.dy + t * (b.dy - a.dy) }; };
+  const P = ks.map(k => { const o = porK[k].map(z => { const c = corr(z.ci, z.q.v); return { q: { x: z.q.x + c.dx, y: z.q.y + c.dy } }; }), m = med(o); return { v: k, x: m.x, y: m.y }; });
+  OEEJC = { src: OEEJES, P: P }; return P;
+}
+function oeLadoLL(lat, lon) { // lado respecto al eje central, mirando hacia la abscisa mayor: { v, s (m; + izquierda, − derecha), d } o null si queda a más de 120 m
+  const P = oeEjeCentro(); if (!P || P.length < 2) return null; const q = oeMx(lat, lon); let best = null;
+  for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy; if (!l2) continue; const t = Math.max(0, Math.min(1, ((q[0] - a.x) * dx + (q[1] - a.y) * dy) / l2)), d = Math.hypot(q[0] - a.x - t * dx, q[1] - a.y - t * dy);
+    if (!best || d < best.d) best = { d: d, v: a.v + t * (b.v - a.v), s: (dx * (q[1] - a.y) - dy * (q[0] - a.x) >= 0 ? 1 : -1) * d }; }
+  return best && best.d <= 120 ? best : null;
+}
+const OE_SEC_NING = 'SIN SECTOR'; let OESEC_CFG = null; // última configuración recibida del servidor
+function oeSecCfg() { const c = (OEAV && OEAV.sectores) || OESEC_CFG || {}; return { der: c.der || 'DERECHA', izq: c.izq || 'IZQUIERDA', ini: c.ini || 'IZQUIERDA INICIAL', k: +c.k || 4600 }; }
+function oeSectorDe(P) { // P [[x,y,...]] en plano → { sec, lado (m, + izquierda), k (abscisa mediana) }
+  const S = [], V = [], paso = Math.max(1, Math.floor(P.length / 300)); P.forEach((p, i) => { if (i % paso) return; const g = tmInv(p[0], p[1]), a = oeLadoLL(g[0], g[1]); if (a) { S.push(a.s); V.push(a.v); } });
+  if (!S.length) return { sec: OE_SEC_NING, lado: 0, k: 0 };
+  const med = A => { const q = A.slice().sort((a, b) => a - b); return q[q.length >> 1]; }, lado = med(S), k = med(V);
+  const cf = oeSecCfg(); return { sec: lado < 0 ? cf.der : (k < cf.k ? cf.ini : cf.izq), lado: Math.round(lado * 10) / 10, k: Math.round(k) };
+}
+function oeAgrPiezas(archivo, porD, cods, actFija) { // un TXT → { piezas: [{ cod: actividad, pts }], sinClas }. Si se eligió actividad al cargar, todo el TXT va a esa. Si no: el código de cuerpo manda; sin él, el nombre del archivo
+  const nm = String(archivo || '').toUpperCase(), cuenta = {};
+  Object.keys(porD).forEach(d => { if (cods.has(d) && d !== 'SIN DESCRIPCION') cuenta[d] = porD[d].length; });
+  if (actFija) { const T = []; Object.keys(cuenta).forEach(d => porD[d].forEach(p => T.push(p))); return { piezas: T.length ? [{ cod: actFija, pts: T }] : [], sinClas: false }; }
+  const cuerpos = Object.keys(cuenta).filter(d => !OE_BORDES.has(d) && d !== 'TN').sort((a, b) => cuenta[b] - cuenta[a] || (a < b ? -1 : 1));
+  let dom = cuerpos[0] || (OE_NOM_JAR.test(nm) ? 'JARILLON' : OE_NOM_EXC.test(nm) ? 'EXC' : ''), sinClas = false;
+  if (!dom) { dom = 'SIN CLASIFICAR'; sinClas = true; }
+  const out = {}, add = (c, P) => { (out[c] = out[c] || []).push.apply(out[c], P); };
+  Object.keys(cuenta).forEach(d => { if (d === 'TN') add('TN', porD[d]); else if (cuerpos.indexOf(d) >= 0) add(d, porD[d]); else add(dom, porD[d]); }); // los códigos de borde van con la actividad del TXT
+  return { piezas: Object.keys(out).map(c => ({ cod: c, pts: out[c] })), sinClas: sinClas };
+}
+function oeEnPoli(x, y, R) { // punto dentro de un conjunto de anillos (par-impar: un anillo dentro de otro es un hueco)
+  let d = false; for (let q = 0; q < R.length; q++) { const r = R[q]; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) d = !d; } } return d;
+}
+async function oeAgrCalc(files, usarCache) { // files: [{ k, fecha, llave, archivo, topografo, act, sec, porD, cods:Set }] → { v, sups: [...], avisos: [...] }. Una superficie por actividad Y sector
+  let tCed = performance.now(); const ceder = async () => { if (performance.now() - tCed > 30) { await new Promise(ok => setTimeout(ok, 0)); tCed = performance.now(); } }; // con muchos TXT el cálculo cede la pantalla cada 30 ms: no se congela
+  const cache = !!usarCache && files.length > 0 && files.every(f => f.h), stat = { hit: 0, miss: 0 }, nuevosS = [], S = {}, avisos = [], sinSec = [], r3 = v => Math.round(v * 1000) / 1000, r2 = v => Math.round(v * 100) / 100, opt = OE_OPT, ejes = !!(OEEJES && OEEJES.length);
+  for (const f of files) {
+    await ceder(); const todos = []; Object.keys(f.porD).forEach(d => { if (f.cods.has(d) && d !== 'SIN DESCRIPCION') f.porD[d].forEach(p => todos.push(p)); });
+    const sc = f.sec ? { sec: f.sec, lado: null, k: null, man: true } : Object.assign(oeSectorDe(todos), { man: false }); // sector elegido al cargar, o el que dice el eje
+    const r = oeAgrPiezas(f.archivo, f.porD, f.cods, f.act ? oeNom(f.act) : '');
+    r.piezas.forEach(pz => { const act = f.act ? oeNom(f.act) : oeNom(pz.cod), key = act + '|' + sc.sec, s = S[key] = S[key] || { act: act, sec: sc.sec, cods: new Set(), arch: {}, sin: false }; s.cods.add(pz.cod); if (r.sinClas) s.sin = true;
+      const a = s.arch[f.k] = s.arch[f.k] || { k: f.k, h: f.h, fecha: f.fecha, llave: f.llave, archivo: f.archivo, topografo: f.topografo, sec: sc.sec, lado: sc.lado, kmed: sc.k, man: sc.man, pts: [] }; pz.pts.forEach(p => a.pts.push([p[0], p[1], p[2], p[3], f.k])); });
+    if (r.sinClas) avisos.push('«' + f.archivo + '» no se pudo clasificar (sin código de actividad ni palabra clave en el nombre). Se dibuja aparte.');
+    if (!sc.man && sc.sec === OE_SEC_NING) sinSec.push(f.archivo); }
+  if (sinSec.length) { const why = ejes ? 'quedan a más de 120 m del eje del plano' : 'no se pudo leer el eje del plano'; if (sinSec.length > 3) avisos.push(sinSec.length + ' archivos TXT quedaron sin sector (' + why + '). Asígnalos con ✎ en «Archivos TXT cargados».'); else sinSec.forEach(n => avisos.push('«' + n + '»: sin sector (' + why + '). Asígnalo con ✎ en «Archivos TXT cargados».')); }
+  const ll = p => { const g = tmInv(p[0], p[1]); return [Math.round(g[0] * 1e6) / 1e6, Math.round(g[1] * 1e6) / 1e6]; };
+  const orden = (a, b) => (a.sec < b.sec ? -1 : a.sec > b.sec ? 1 : a.act < b.act ? -1 : a.act > b.act ? 1 : 0);
+  const sups = []; for (const s of Object.keys(S).map(k => S[k]).sort(orden)) {
+    const cods = Array.from(s.cods).sort(), nom = s.act + ' · ' + s.sec;
+    const fl = Object.keys(s.arch).map(k => s.arch[k]).sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.archivo < a.archivo ? -1 : b.archivo > a.archivo ? 1 : 0)); // del más reciente al más viejo
+    const ksig = cache ? oeHash([OE_AGR_V, s.act, s.sec, Array.from(s.cods).sort().join(','), s.sin ? 1 : 0, JSON.stringify(opt)].concat(fl.map(f => f.k + ':' + f.h + ':' + f.pts.length)).join('|')) : ''; // la superficie solo se recalcula si cambió alguno de sus TXT
+    if (ksig) { const c = await CDB.get('oeagrs|' + ksig); if (c && c.R && c.nom === s.act + ' · ' + s.sec) { const R0 = c.R; delete c.R; Object.defineProperty(c, '_R', { value: R0, enumerable: false }); sups.push(c); stat.hit++; continue; } stat.miss++; }
+    const huellas = [], kept = []; let i = 0;
+    while (i < fl.length) { let j = i; while (j < fl.length && fl[j].fecha === fl[i].fecha) j++; // los de la misma fecha se tratan como iguales
+      const nuevas = [];
+      for (let q = i; q < j; q++) { await ceder(); const f = fl[q]; f.n = f.pts.length;
+        const K = huellas.length ? f.pts.filter(p => !huellas.some(h => p[0] >= h.bb[0] && p[0] <= h.bb[2] && p[1] >= h.bb[1] && p[1] <= h.bb[3] && oeEnPoli(p[0], p[1], h.R))) : f.pts; // lo que cae dentro de un levantamiento más reciente se reemplaza
+        f.usados = K.length; f.reemp = f.n - K.length; K.forEach(p => kept.push(p));
+        if (j < fl.length) { const R = []; supZonas(f.pts, opt).forEach(z => z.B.forEach(r => R.push(r))); if (R.length) { let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; R.forEach(r => r.forEach(p => { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; })); nuevas.push({ bb: [x0, y0, x1, y1], R: R }); } } }
+      nuevas.forEach(h => huellas.push(h)); i = j; }
+    const Z = supZonas(kept, opt), rings = [], R = []; let a2 = 0, a3 = 0; Z.forEach(z => { a2 += z.a2; a3 += z.a3; z.B.forEach(r => { R.push(r); rings.push(r.map(ll)); }); });
+    const zs = kept.map(p => p[2]), tipo = rings.length ? 'pol' : 'pts', fi = {}; fl.forEach((f, q) => { fi[f.k] = q; }); // el 5.º dato de cada punto dice de qué TXT viene
+    const nomU = (s.act + ' ' + cods.join(' ')).toUpperCase();
+    const sup = { nom: nom, act: s.act, sec: s.sec, cods: cods, tipoSup: s.sin ? 'Sin clasificar' : /EXC/.test(nomU) ? 'Excavación' : /JAR/.test(nomU) ? 'Acopio' : 'Capa', tipo: tipo,
+      fl: fl.map(f => ({ k: f.k, fecha: f.fecha, llave: f.llave, archivo: f.archivo, topografo: f.topografo, sec: f.sec, lado: f.lado, kmed: f.kmed, man: f.man, n: f.n, usados: f.usados, reemp: f.reemp })), f0: fl[fl.length - 1].fecha, f1: fl[0].fecha,
+      pts: kept.map(p => [r3(p[0]), r3(p[1]), r3(p[2]), p[3], fi[p[4]]]), poly: rings.length ? rings : kept.slice(0, 400).map(ll), area: r2(a2), area3: r2(a3), n: kept.length, zmin: zs.length ? r3(Math.min.apply(null, zs)) : 0, zmax: zs.length ? r3(Math.max.apply(null, zs)) : 0, zprom: zs.length ? r3(zs.reduce((u, v) => u + v, 0) / zs.length) : 0 };
+    Object.defineProperty(sup, '_R', { value: R, enumerable: false }); sups.push(sup); if (ksig) { CDB.set('oeagrs|' + ksig, Object.assign({}, sup, { R: R })); nuevosS.push(ksig); } }
+  if (nuevosS.length) { try { const ix = Array.from(new Set(((await CDB.get('oeagrs_ix')) || []).concat(nuevosS))); while (ix.length > 300) CDB.del('oeagrs|' + ix.shift()); await CDB.set('oeagrs_ix', ix); } catch (e) {} }
+  const exc = sups.filter(s => s.tipoSup === 'Excavación'); // el acopio (jarillón) sale de la excavación: no debe quedar encima de lo excavado
+  sups.filter(s => s.tipoSup === 'Acopio').forEach(a => { let n = 0; exc.forEach(e => { if (e.sec === a.sec && e._R.length) a.pts.forEach(p => { if (oeEnPoli(p[0], p[1], e._R)) n++; }); });
+    if (n >= 5) avisos.push('«' + a.nom + '»: ' + n + ' de sus ' + a.n + ' puntos caen sobre la excavación del mismo sector. Revisa si el acopio quedó encima de lo excavado.'); });
+  return { v: OE_AGR_V, sups: sups, avisos: avisos, crudos: [], stat: stat };
+}
+const oeHash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) + c | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+const oeAgrArchK = x => x.fecha + '|' + x.llave + '|' + x.archivo;
+function oeAgrSig(L0) { // identifica lo que se agrupa: los archivos, sus códigos y su actividad/sector elegidos, más las equivalencias de actividad y el eje vigentes
+  const al = D && D.oealias || OEALIAS || {}, ks = Object.keys(al).sort().map(k => k + '=' + al[k]).join(','), ej = (OEEJES || []).map(e => e.P.length + '@' + Math.round(e.P[0].x) + ',' + Math.round(e.P[0].y) + ',' + Math.round(e.P[e.P.length - 1].v)).join(';');
+  return oeHash(OE_AGR_V + '#' + ks + '#' + ej + '#' + JSON.stringify(oeSecCfg()) + '#' + L0.map(x => oeAgrArchK(x) + '|' + (x.cod != null ? x.cod : x.capa) + '|' + x.n + '|' + x.zprom + '|' + (x.act || '') + '|' + (x.sec || '')).sort().join(';'));
+}
+const OEAGRM = {}, OEAGRB = {}, OEAGRU = {}; // resultados de la sesión por firma / cálculos en curso / última firma lista de cada rango de fechas
+const oeAgrRango = () => $('desde').value + '|' + $('hasta').value + '|' + (OEAVF.top || '');
+const oeEjesEsperar = ms => Promise.race([oeEjesCargar(), new Promise(ok => setTimeout(ok, ms))]); // el eje del plano da el sector; no se espera para siempre
+async function oeAgrPre(rows) { // carga del cuaderno local, si ya se calculó antes (abre al instante)
+  await oeEjesEsperar(2500); if (!OEEJES) return; const L0 = rows.map(x => Object.assign({}, x, { cod: x.capa })).filter(x => !OEAVF.top || x.llave === OEAVF.top); if (!L0.length) return; const sig = oeAgrSig(L0);
+  const rg = oeAgrRango(); if (!OEAGRM[sig]) { const c = await CDB.get('oeagr|' + sig); if (c && c.v === OE_AGR_V && c.sups) OEAGRM[sig] = c; }
+  if (!OEAGRM[sig] && !OEAGRU[rg]) { const u = await CDB.get('oeagr_u|' + rg); if (u) { const c = await CDB.get('oeagr|' + u); if (c && c.v === OE_AGR_V && c.sups) { OEAGRM[u] = c; OEAGRU[rg] = u; } } } // lo último guardado de este rango: se ve mientras se actualiza
+}
+async function oeTxtLote(arch, ks, avance) { // → { clave: texto }. Los TXT no cambian: se guardan en este equipo y solo se bajan los que faltan, de a 30 por pedido
+  const out = {}, falta = []; let hechos = 0, nuevos = [];
+  await Promise.all(ks.map(async k => { const c = await CDB.get('oetxt|' + k + '|' + arch[k].h); if (c && c.t) { out[k] = c.t; hechos++; } else falta.push(k); })); if (avance) avance(hechos, ks.length);
+  const guardar = k => { nuevos.push(['oetxt|' + k + '|' + arch[k].h, out[k].length]); return CDB.set('oetxt|' + k + '|' + arch[k].h, { t: out[k] }); };
+  const lotes = []; for (let p = 0; p < falta.length; p += 30) lotes.push(falta.slice(p, p + 30)); let sig = 0;
+  await Promise.all([0, 1, 2].map(async () => { while (sig < lotes.length) { const lote = lotes[sig++]; // 3 pedidos a la vez
+    try { const r = await api({ accion: 'admin_oe_lev_txts', llave: LLAVE, lista: lote.map(k => ({ fecha: arch[k].fecha, top: arch[k].llave, archivo: arch[k].archivo })) });
+      if (r && r.ok) (r.archivos || []).forEach((x, i) => { if (x && x.ok && x.txt && lote[i]) { out[lote[i]] = x.txt; guardar(lote[i]); } }); } catch (e) {}
+    hechos += lote.length; if (avance) avance(Math.min(hechos, ks.length), ks.length); } }));
+  for (const k of falta) if (!out[k]) { try { out[k] = await oeTxtDe(arch[k]); guardar(k); } catch (e) {} } // los que no llegaron en lote se piden uno a uno
+  if (nuevos.length) { try { const ix = ((await CDB.get('oetxt_ix')) || []).filter(q => Array.isArray(q)).concat(nuevos); let tot = ix.reduce((u, q) => u + q[1], 0); while (ix.length > 1 && (ix.length > 5000 || tot > 120e6)) { const q = ix.shift(); tot -= q[1]; CDB.del(q[0]); } await CDB.set('oetxt_ix', ix); } catch (e) {} } // tope: 120 MB de TXT guardados en el equipo; sale primero lo más viejo
+  return out;
+}
+async function oeAgrObtener(L0, avance, rango) { // L0: filas por TXT y código (ya con cod/capa) → resultado agrupado (se guarda en el equipo)
+  await oeEjesEsperar(20000); const sig = oeAgrSig(L0); if (OEAGRM[sig]) return OEAGRM[sig]; if (OEAGRB[sig]) return OEAGRB[sig];
+  return (OEAGRB[sig] = (async () => {
+    try {
+      const c = await CDB.get('oeagr|' + sig); if (c && c.v === OE_AGR_V && c.sups) { OEAGRM[sig] = c; if (rango) { OEAGRU[rango] = sig; CDB.set('oeagr_u|' + rango, sig); } return c; }
+      const arch = {}; L0.forEach(x => { const k = oeAgrArchK(x); (arch[k] = arch[k] || { k: k, fecha: x.fecha, llave: x.llave, archivo: x.archivo, topografo: x.topografo, act: x.act || '', sec: x.sec || '', cods: new Set() }).cods.add(x.cod); });
+      const hs = {}; L0.forEach(x => { const k = oeAgrArchK(x); (hs[k] = hs[k] || []).push((x.cod != null ? x.cod : x.capa) + '|' + x.n + '|' + x.zprom); }); Object.keys(arch).forEach(k => { arch[k].h = oeHash(hs[k].sort().join(';')); }); // un TXT reemplazado cambia sus puntos y, con eso, esta marca
+      const ks = Object.keys(arch), files = [], crudos = [], T = await oeTxtLote(arch, ks, avance);
+      ks.forEach(k => { const a = arch[k], t = T[k]; if (!t) { crudos.push(k); return; } const porD = oePtsTxt(t); if (!porD) { crudos.push(k); return; } a.porD = porD; files.push(a); }); // a.h = marca del contenido del TXT (la usa el cuaderno de cada superficie)
+      files.sort((a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : 0);
+      const res = await oeAgrCalc(files, true); res.crudos = crudos.sort(); res.sig = sig; OEAGRM[sig] = res; if (rango) { OEAGRU[rango] = sig; CDB.set('oeagr_u|' + rango, sig); }
+      try { await CDB.set('oeagr|' + sig, res); const ix = (await CDB.get('oeagr_ix')) || []; ix.push(sig); while (ix.length > 6) CDB.del('oeagr|' + ix.shift()); await CDB.set('oeagr_ix', ix); } catch (e) {}
+      return res;
+    } finally { delete OEAGRB[sig]; }
+  })());
+}
+function oeAgrFilas(res) { // superficies → filas con la misma forma que las de cada TXT, para que el mapa, la leyenda y los totales las usen igual
+  return res.sups.map(s => ({ _agr: true, cod: s.cods[0], cods: s.cods, capa: s.nom, act: s.act, sec: s.sec, tipo: s.tipo, tipoSup: s.tipoSup, fecha: s.f1, f0: s.f0, f1: s.f1, llave: '', topografo: '', archivo: s.fl.length + (s.fl.length === 1 ? ' archivo TXT' : ' archivos TXT'), n: s.n, area: s.area, area3: s.area3, zmin: s.zmin, zmax: s.zmax, zprom: s.zprom, poly: s.poly, fl: s.fl, pts: s.pts }));
+}
+function oeXlsAgr(V, avisos, rango) { // Excel del modo agrupado: una fila por tramo de cada superficie, sin sumar dos veces lo traslapado
+  const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, rows = [], res = [], det = [];
+  V.filter(x => x.pts).slice().sort((a, b) => (a.sec || '') < (b.sec || '') ? -1 : (a.sec || '') > (b.sec || '') ? 1 : a.capa < b.capa ? -1 : a.capa > b.capa ? 1 : 0).forEach(x => {
+    const Zs = supZonas(x.pts, OE_OPT).filter(z => z.Z.length >= 3 && z.a2 > 0), T = [];
+    Zs.map(z => ({ z: z, t: oeTramoDe(z.Z.map(p => tmInv(p[0], p[1]))) })).sort((a, b) => (a.t ? a.t.i : 0) - (b.t ? b.t.i : 0)).forEach(o => { const z = o.z, t = o.t, zs = z.Z.map(p => p[2]); if (t) T.push(t);
+      rows.push([x.act || x.capa, x.sec || '', x.tipoSup, t ? oeK(t.i) : '', t ? oeK(t.f) : '', t ? r2(t.f - t.i) : '', r2(z.a2), z.Z.length, r3(Math.min.apply(null, zs)), r3(Math.max.apply(null, zs)), r3(zs.reduce((u, v) => u + v, 0) / zs.length), x.f0, x.f1, x.fl.length]); });
+    const TU = oeUnir(T);
+    res.push([x.act || x.capa, x.sec || '', x.tipoSup, x.fl.length, TU.map(t => oeK(t.i) + ' a ' + oeK(t.f) + (t.eje ? ' (' + t.eje + ')' : '')).join(' · '), r2(TU.reduce((u, t) => u + t.f - t.i, 0)), r2(Zs.reduce((u, z) => u + z.a2, 0)), x.n]);
+    x.fl.forEach(f => det.push([x.act || x.capa, x.sec || '', f.man ? 'Elegido al cargar' : (f.lado === null || f.lado === undefined ? '' : 'Regla del eje'), f.lado === null || f.lado === undefined ? '' : (f.lado > 0 ? 'Izquierda ' : 'Derecha ') + Math.abs(f.lado) + ' m', f.kmed ? oeK(f.kmed) : '', f.fecha, f.archivo, nomTop(f.topografo, f.llave), f.n, f.usados, f.reemp]));
+  });
+  const hres = ['Actividad', 'Sector', 'Tipo', 'Archivos TXT', 'Tramos', 'Longitud de tramos (m)', 'Área en planta (m²)', 'Puntos'];
+  const pre = { nombre: 'Resumen', aoa: [[MARCA.t + ' — OBRA EJECUTADA · CUADRO DE CANTIDADES (AGRUPADO)'], [], ['Rango', rango], ['Superficies', res.length], ['Generado', new Date().toLocaleString('es-CO')],
+    ['Nota', 'Una superficie por actividad y sector, con todos sus códigos juntos. Donde dos levantamientos se traslapan manda el más reciente: el área no se cuenta dos veces. Sector: el elegido al cargar el TXT o, si no se eligió, el que resulta del eje del plano (derecha = ' + oeSecCfg().der + '; izquierda = ' + oeSecCfg().izq + '; izquierda antes de K' + Math.floor(oeSecCfg().k / 1000) + '+' + String(oeSecCfg().k % 1000).padStart(3, '0') + ' = ' + oeSecCfg().ini + '). Sin volúmenes: requieren la superficie de terreno natural.'], [], hres].concat(res),
+    cols: hres.map((t, j) => ({ wch: j === 4 ? 60 : j <= 1 ? 24 : 18 })), merges: [{ s: { r: 0, c: 0 }, e: { r: 0, c: hres.length - 1 } }] };
+  const extras = [{ nombre: 'Detalle por TXT', cols: ['Actividad', 'Sector', 'Sector asignado por', 'Lado del eje', 'Abscisa media', 'Fecha', 'Archivo TXT', 'Cargado por', 'Puntos del TXT', 'Puntos usados', 'Reemplazados por uno más reciente'], rows: det }];
+  if (avisos && avisos.length) extras.push({ nombre: 'Avisos', cols: ['Aviso'], rows: avisos.map(a => [a]) });
+  const fs = V.map(x => x.f0).concat(V.map(x => x.f1)).filter(Boolean).sort();
+  excelHoja('Superficies', ['Actividad', 'Sector', 'Tipo', 'Abscisa inicial', 'Abscisa final', 'Longitud (m)', 'Área en planta (m²)', 'Puntos', 'Cota mínima (m)', 'Cota máxima (m)', 'Cota promedio (m)', 'Primer levantamiento', 'Último levantamiento', 'Archivos TXT'], rows,
+    'Cantidades_OE_AGRUPADO_' + fs[0] + (fs[fs.length - 1] !== fs[0] ? '_a_' + fs[fs.length - 1] : '') + '.xlsx', extras, { numerar: true, pre: pre });
+  return res.length;
 }
 
 /* ---------- Vista 3D de superficies (canvas, sin librerías): girar con un dedo, mover y acercar con dos, rueda del ratón para acercar.
@@ -3821,8 +4020,9 @@ async function pintarOeAvance(c) {
   const dA = $('desde').value, hA = $('hasta').value, k = dA + '|' + hA; // avance del rango del filtro (Desde – Hasta), igual que los demás módulos
   if (!OEAV || OEAV.k !== k) {
     if (!OEAV || OEAV.k !== k) { OEAV = { k: k, cargando: true }; c.appendChild(h('div', { class: 'trok' }, 'Cargando levantamientos…')); 
-      try { const r = await api({ accion: 'admin_oe_lev', llave: LLAVE, desde: dA, hasta: hA }); if (OEAV && OEAV.k === k) { OEOCULTAS = new Set(); OEAV = { k: k, lev: r.ok ? (r.lev || []) : [], anul: r.ok ? (r.anul || []) : [], err: r.ok ? '' : (r.mensaje || 'No se pudo cargar') }; } }
+      try { const r = await api({ accion: 'admin_oe_lev', llave: LLAVE, desde: dA, hasta: hA }); if (OEAV && OEAV.k === k) { OEOCULTAS = new Set(); Object.keys(OETXT).forEach(q => { delete OETXT[q]; }); /* un TXT recargado con el mismo nombre no debe leerse de la copia vieja */ if (r.ok && r.sectores) OESEC_CFG = r.sectores; OEAV = { k: k, sectores: r.ok ? r.sectores : null, lev: r.ok ? (r.lev || []) : [], anul: r.ok ? (r.anul || []) : [], err: r.ok ? '' : (r.mensaje || 'No se pudo cargar') }; } }
       catch (e) { if (OEAV && OEAV.k === k) OEAV = { k: k, lev: [], err: 'No se pudo conectar.' }; }
+      try { if (OEMODO === 'agrupado' && OEAV && OEAV.lev && OEAV.lev.length) await oeAgrPre(OEAV.lev); } catch (e2) {} // si ya se agrupó antes en este equipo, abre al instante
       if (OETAB === 'avance') pintarOe();
     }
     return;
@@ -3831,11 +4031,21 @@ async function pintarOeAvance(c) {
   if (OEAV.err) { c.appendChild(h('div', { class: 'trok' }, OEAV.err)); return; }
   if (!OEEJES) oeEjesCargar().then(() => { if (OETAB === 'avance' && document.querySelector('.av-grid')) pintarOe(); });
   if (!OERECALC_H && oeEd()) { OERECALC_H = true; setTimeout(oeRecalcViejos, 1500); } // dibujos hechos con un cálculo anterior: se reescriben en segundo plano (una vez por sesión)
-  const A = (OEAV.lev || []).map(x => Object.assign({}, x, { cod: x.capa, capa: oeNom(x.capa) })); // capa = nombre estándar (equivalencias); cod = como viene en el TXT
+  const A0 = (OEAV.lev || []).map(x => Object.assign({}, x, { cod: x.capa, capa: oeNom(x.capa) })); // capa = nombre estándar (equivalencias); cod = como viene en el TXT. A0 = una fila por TXT y código (TXT crudo)
+  const L0 = A0.filter(x => !OEAVF.top || x.llave === OEAVF.top);
+  // Agrupado: una superficie por actividad. Viendo un solo TXT se muestra ese TXT tal cual (crudo)
+  const modoAgr = OEMODO === 'agrupado' && !OEFOCO && L0.length > 0, ejesOk = !!OEEJES, sigAgr = modoAgr && ejesOk ? oeAgrSig(L0) : '', rangoAgr = oeAgrRango(), agrNuevo = modoAgr && ejesOk ? (OEAGRM[sigAgr] || null) : null, agrViejo = modoAgr && ejesOk && !agrNuevo && OEAGRU[rangoAgr] ? (OEAGRM[OEAGRU[rangoAgr]] || null) : null, AGR = agrNuevo || agrViejo, AGRVIEJO = !agrNuevo && !!agrViejo; OEAGRACT = sigAgr; // con un resultado anterior del mismo rango se ve ese mientras se actualiza
+  if (modoAgr && ejesOk && !agrNuevo && !OEAGRF[sigAgr] && !OEAGRB[sigAgr]) (OEAGRPROG = [0, 0], oeAgrObtener(L0, (i, n) => { OEAGRPROG = [i, n]; const t = document.querySelector('.av-agr-prog b'); if (t) t.textContent = i + ' de ' + n; }, rangoAgr)
+    .then(() => { if (OEAGRACT === sigAgr && MOD === 'oe' && OETAB === 'avance') { const y = window.scrollY; pintarOe(); window.scrollTo(0, y); } })
+    .catch(() => { OEAGRF[sigAgr] = true; if (OEAGRACT === sigAgr && MOD === 'oe' && OETAB === 'avance') pintarOe(); }));
+  const A = AGR ? oeAgrFilas(AGR).concat(L0.filter(x => AGR.crudos.indexOf(oeAgrArchK(x)) >= 0)) : A0; // los TXT que no se pudieron agrupar (sin coordenadas planas o sin bajar) se muestran crudos
   if (!A.length) c.appendChild(h('div', { class: 'trok', style: 'margin-bottom:8px' }, 'Sin levantamientos en estas fechas.')); // el mapa se muestra igual (plano base y ubicación en obra)
-  const capas = Array.from(new Set(A.map(x => x.capa))).sort(), tops = Array.from(new Set(A.map(x => x.llave))).sort((a, b) => (nomDe(a) || a).localeCompare(nomDe(b) || b));
-  const col = cp => OEAV_COL[capas.indexOf(cp) % OEAV_COL.length];
-  const L = A.filter(x => !OEAVF.top || x.llave === OEAVF.top);
+  const capas = AGR ? Array.from(new Set(A.slice().sort((p, q) => String(p.sec || '').localeCompare(String(q.sec || '')) || String(p.act || p.capa).localeCompare(String(q.act || q.capa))).map(x => x.capa))) : Array.from(new Set(A.map(x => x.capa))).sort(), capas0 = Array.from(new Set(A0.map(x => x.capa))).sort(), tops = Array.from(new Set(A0.map(x => x.llave))).sort((a, b) => (nomDe(a) || a).localeCompare(nomDe(b) || b));
+  const actDe = cp => { const x = AGR ? A.find(y => y.capa === cp) : null; return x && x.act ? x.act : cp; }, acts = Array.from(new Set(capas.map(actDe))).sort();
+  const col = cp => OEAV_COL[acts.indexOf(actDe(cp)) % OEAV_COL.length];
+  const sectores = AGR ? Array.from(new Set(A.filter(x => x.sec).map(x => x.sec))).sort() : [];
+  if (OEAVF.sec && sectores.indexOf(OEAVF.sec) < 0) OEAVF.sec = '';
+  const L = AGR ? A.filter(x => !OEAVF.sec || x.sec === OEAVF.sec) : L0;
   const e = x => String(x == null ? '' : x).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   let mapa = null, dibujar = () => {}; const modos = {}; const grupos = {}, chips = {};
   const enFoco = x => !OEFOCO || (x.fecha + '|' + x.llave + '|' + x.archivo) === OEFOCO;
@@ -3846,7 +4056,8 @@ async function pintarOeAvance(c) {
   const refrescar = ajustar => {
     if (alCambiar) setTimeout(alCambiar, 0);
     const V = L.filter(vis);
-    kA.set(new Set(V.map(x => x.fecha + x.llave + x.archivo)).size); kD.set(new Set(V.map(x => x.fecha)).size); kC.set(new Set(V.map(x => x.capa)).size);
+    const fa = x => x.fl || [x]; // en agrupado una fila reúne varios TXT
+    kA.set(new Set([].concat.apply([], V.map(x => fa(x).map(f => f.fecha + f.llave + f.archivo)))).size); kD.set(new Set([].concat.apply([], V.map(x => fa(x).map(f => f.fecha)))).size); kC.set(new Set(V.map(x => x.act || x.capa)).size);
     capas.forEach(cp => { if (chips[cp]) chips[cp](!OEOCULTAS.has(cp)); });
     tbody.textContent = '';
     V.slice().sort((x, y) => y.fecha.localeCompare(x.fecha) || x.capa.localeCompare(y.capa)).forEach(x => tbody.appendChild(h('tr', {}, h('td', {}, fmtF(x.fecha)), h('td', {}, x.capa), h('td', {}, nomTop(x.topografo, x.llave)), h('td', {}, x.archivo), h('td', {}, String(x.n)), h('td', {}, x.area ? oeFmt(x.area) : '—'), h('td', {}, oeR(x.zprom) + ' m'))));
@@ -3863,6 +4074,13 @@ async function pintarOeAvance(c) {
     if (dxfOcupado) return; const V = L.filter(vis); if (!V.length) { banner('No hay actividades visibles para exportar.'); return; }
     const t0 = btn.innerHTML; dxfOcupado = true;
     try {
+      if (AGR) { // agrupado: una superficie por actividad (todos sus códigos), la misma del mapa y del 3D
+        const gr = {}; V.filter(x => x.pts).forEach(x => { gr[x.act ? x.act + '_' + x.sec : x.capa] = { pts: x.pts, anillos: [], zonas: supZonas(x.pts, OE_OPT) }; });
+        if (!Object.keys(gr).length) { banner('No hay superficies agrupadas para exportar.'); return; }
+        const dx = dxfArmar(gr, null), fs = V.map(x => x.f0 || x.fecha).concat(V.map(x => x.f1 || x.fecha)).sort(), nom = 'SUPERFICIE_OE_AGRUPADA_' + fs[0] + (fs[fs.length - 1] !== fs[0] ? '_a_' + fs[fs.length - 1] : '') + '.dxf';
+        const u = URL.createObjectURL(new Blob([dx.txt], { type: 'application/dxf' })), l = h('a', { href: u, download: nom }); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+        banner('DXF listo: ' + nom + ' (' + Object.keys(gr).length + ' superficies agrupadas, ' + dx.tri + ' triángulos).', 'ok'); return;
+      }
       const r = await oeSupGrupos(V, (i, n) => { btn.textContent = '⏳ ' + i + ' de ' + n + '…'; });
       if (!Object.keys(r.grupos).length) { banner('No se pudo armar el DXF' + (r.geo ? ': los TXT vienen en latitud/longitud, no en coordenadas planas.' : '.')); return; }
       const dx = dxfArmar(r.grupos, OEUNIR ? r.txts : null), fs = V.map(x => x.fecha).sort(), nom = 'SUPERFICIE_OE_' + fs[0] + (fs[fs.length - 1] !== fs[0] ? '_a_' + fs[fs.length - 1] : '') + '.dxf';
@@ -3874,6 +4092,7 @@ async function pintarOeAvance(c) {
     if (dxfOcupado) return; const V = L.filter(vis); if (!V.length) { banner('No hay actividades visibles para exportar.'); return; }
     const t0 = btn.innerHTML; dxfOcupado = true;
     try {
+      if (AGR) { const n = oeXlsAgr(V, AGR.avisos, 'Del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)); banner('✔ Excel de cantidades descargado (' + n + ' superficies agrupadas).', 'ok'); return; }
       const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, A = {}, rows = []; let i = 0;
       const cols = ['Fecha', 'Actividad', 'Código en el TXT', 'Cargado por', 'Archivo TXT', 'Abscisa inicial', 'Abscisa final', 'Longitud (m)', 'Área en planta (m²)', 'Puntos', 'Cota mínima (m)', 'Cota máxima (m)', 'Cota promedio (m)'];
       for (const x of V.slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || a.capa.localeCompare(b.capa))) {
@@ -3901,23 +4120,33 @@ async function pintarOeAvance(c) {
   };
   const todas = v => { OEOCULTAS = v ? new Set() : new Set(capas); refrescar(true); };
   // barra superior: título con el rango + cargado por + DXF
-  const selTop = tops.length > 1 ? (() => { const s2 = h('select', { style: 'width:auto;min-width:200px', onchange: () => { OEAVF.top = s2.value; pintarOe(); } }, h('option', { value: '' }, 'Cargado por: todos'), tops.map(l => h('option', { value: l }, nomTop((A.find(x => x.llave === l && x.topografo) || {}).topografo, l) || l))); s2.value = OEAVF.top; return s2; })() : null;
+  const selTop = tops.length > 1 ? (() => { const s2 = h('select', { style: 'width:auto;min-width:200px', onchange: () => { OEAVF.top = s2.value; pintarOe(); } }, h('option', { value: '' }, 'Cargado por: todos'), tops.map(l => h('option', { value: l }, nomTop((A0.find(x => x.llave === l && x.topografo) || {}).topografo, l) || l))); s2.value = OEAVF.top; return s2; })() : null;
   { const a = $('oeH2Acc'); if (a) { a.textContent = ''; if (oeEd()) a.appendChild(h('button', { type: 'button', class: 'av-cargar av-bl-carga', onclick: () => cargarLevDash() }, '⬆ Cargar TXT')); } } // al lado del título, sin fila propia
+  const selSec = AGR && sectores.length > 1 ? (() => { const s3 = h('select', { style: 'width:auto;min-width:170px', onchange: () => { OEAVF.sec = s3.value; OEOCULTAS = new Set(); pintarOe(); } }, h('option', { value: '' }, 'Sector: todos'), sectores.map(k => h('option', { value: k }, k))); s3.value = OEAVF.sec; return s3; })() : null;
   const tarj = h('div', { class: 'av-tarj' }); c.appendChild(tarj);
-  tarj.appendChild(h('div', { class: 'av-top av-bl-mapa' }, h('div', { style: 'flex:1;min-width:220px' }, h('div', { style: 'font-size:18px;font-weight:800;color:#0f172a' }, $('desde').value === $('hasta').value ? '🗺️ Avance del ' + fmtF($('hasta').value) : '🗺️ Avance del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)), null), selTop));
+  const selModo = h('div', { class: 'av-modo' }, [['agrupado', '🧩 Agrupado'], ['crudo', '📄 TXT crudo']].map(([v, t]) => h('button', { type: 'button', class: OEMODO === v ? 'on' : '', 'data-v': v, onclick: () => { if (OEMODO === v) return; OEMODO = v; try { localStorage.setItem('oe_modo', v); } catch (e2) {} OEOCULTAS = new Set(); if (v === 'agrupado') OEFOCO = null; const y = window.scrollY; pintarOe(); window.scrollTo(0, y); } }, t)));
+  tarj.appendChild(h('div', { class: 'av-top av-bl-mapa' }, h('div', { style: 'flex:1;min-width:220px' }, h('div', { style: 'font-size:18px;font-weight:800;color:#0f172a' }, $('desde').value === $('hasta').value ? '🗺️ Avance del ' + fmtF($('hasta').value) : '🗺️ Avance del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)),
+    h('small', { class: 'av-modo-n' }, OEMODO === 'agrupado' ? (OEFOCO ? 'Viendo un solo TXT, tal cual.' : 'Una superficie por actividad. Donde dos levantamientos se traslapan, manda el más reciente.') : 'Un dibujo por TXT y por código.')), selModo, selSec, selTop));
+  if (modoAgr && (!AGR || AGRVIEJO)) tarj.appendChild(h('div', { class: 'av-agr-prog' }, OEAGRF[sigAgr] ? (AGRVIEJO ? '⚠ No se pudo actualizar. Se muestra lo último guardado.' : '⚠ No se pudo armar el agrupado. Se muestra el TXT crudo.') : [h('span', {}, AGRVIEJO ? '⏳ Actualizando con los últimos cambios… ' : '⏳ Armando las superficies agrupadas… '), h('b', {}, OEAGRPROG[1] ? OEAGRPROG[0] + ' de ' + OEAGRPROG[1] : ''), h('span', {}, AGRVIEJO ? ' · mientras tanto se ve lo último guardado' : ' · mientras tanto se ve el TXT crudo')]));
+  if (AGR && (AGR.avisos.length || AGR.crudos.length)) tarj.appendChild(h('div', { class: 'av-agr-av' }, AGR.avisos.map(t => h('div', {}, '⚠ ' + t)), AGR.crudos.length ? h('div', {}, '⚠ ' + AGR.crudos.length + (AGR.crudos.length === 1 ? ' archivo no se pudo agrupar' : ' archivos no se pudieron agrupar') + ' (sin coordenadas planas o sin descargar): se muestran como TXT crudo.') : null));
   tarj.appendChild(h('div', { class: 'av-ks' }, kA.el, kD.el, kC.el));
   // panel de actividades (leyenda) + mapa
   const seg = (val, fn) => { const w = h('div', { class: 'av-seg' }); const bs = [['pol', 'Área'], ['pts', 'Puntos']].map(([v, t]) => { const b = h('button', { type: 'button', class: val() === v ? 'on' : '', onclick: ev => { ev.stopPropagation(); fn(v); bs.forEach(x => x.className = x.dataset.v === val() ? 'on' : ''); } }, t); b.dataset.v = v; return b; }); bs.forEach(b => w.appendChild(b)); w.sync = () => bs.forEach(x => x.className = x.dataset.v === val() ? 'on' : ''); return w; };
   const lista = h('div', { class: 'av-lista' });
+  let secAct = null;
   capas.forEach(cp => {
-    const n = L.filter(x => x.capa === cp).length, ar = L.filter(x => x.capa === cp).reduce((s2, x) => s2 + (x.area || 0), 0);
+    if (AGR && !L.some(x => x.capa === cp)) return; // con el filtro de sector, solo las del sector elegido
+    const xs = AGR ? A.find(x => x.capa === cp) : null, secCp = xs ? xs.sec : '', nomAct = xs && xs.act ? xs.act : cp;
+    if (AGR && secCp && secCp !== secAct) { secAct = secCp; const grp = capas.filter(k => { const q = A.find(x => x.capa === k); return q && q.sec === secCp; }), arS = L.filter(x => x.sec === secCp).reduce((t, x) => t + (x.area || 0), 0);
+      lista.appendChild(h('div', { class: 'av-sg-h', title: 'Toca para mostrar u ocultar todo el sector', onclick: () => { if (grp.every(k => OEOCULTAS.has(k))) grp.forEach(k => OEOCULTAS.delete(k)); else grp.forEach(k => OEOCULTAS.add(k)); refrescar(false); } }, h('b', {}, secCp), h('span', {}, oeFmt(Math.round(arS)) + ' m²'))); }
+    const n = L.filter(x => x.capa === cp).reduce((s2, x) => s2 + (x.fl ? x.fl.length : 1), 0), ar = L.filter(x => x.capa === cp).reduce((s2, x) => s2 + (x.area || 0), 0), tp = (L.find(x => x.capa === cp && x.tipoSup) || {}).tipoSup;
     const caja = h('span', { class: 'av-chk' });
     const sg = seg(() => OEDIBC[cp] || OEDIB, v => { OEDIBC[cp] = v; try { localStorage.setItem('oe_dibc', JSON.stringify(OEDIBC)); } catch (e2) {} dibujar(); refrescar(false); });
     modos[cp] = () => sg.sync();
-    const cods = Array.from(new Set(A.filter(x => x.capa === cp).map(x => x.cod))).sort(), otros = cods.filter(k => k !== cp);
-    const nomEl = h('b', {}, cp, otros.length ? h('span', { style: 'font-weight:600;color:#6b7785;font-size:12px' }, ' (' + cods.join(', ') + ')') : null);
+    const cods = Array.from(new Set([].concat.apply([], A.filter(x => x.capa === cp).map(x => x.cods || [x.cod])))).sort(), otros = cods.filter(k => k !== nomAct);
+    const nomEl = h('b', {}, nomAct, otros.length ? h('span', { style: 'font-weight:600;color:#6b7785;font-size:12px' }, ' (' + cods.join(', ') + ')') : null, tp && tp !== 'Capa' ? h('span', { style: 'font-weight:800;color:#0a7a32;font-size:11.5px;margin-left:6px' }, tp) : null);
     const fila = h('div', { class: 'av-fila', title: 'Toca para mostrar u ocultar', onclick: () => { if (OEOCULTAS.has(cp)) OEOCULTAS.delete(cp); else OEOCULTAS.add(cp); refrescar(false); } }, caja, h('div', { style: 'flex:1;min-width:0' }, nomEl, h('small', {}, n + (n === 1 ? ' archivo' : ' archivos') + (ar ? ' · ' + oeFmt(Math.round(ar)) + ' m²' : '')), (() => { const T = oeTramos(L.filter(x => x.capa === cp)); return T.length ? h('small', { class: 'av-ab' }, '📏 ' + T.slice(0, 2).map(oeTramoTxt).join(' · ') + (T.length > 2 ? ' +' + (T.length - 2) + ' tramos' : '')) : null; })()),
-      D && D.oealiasEd ? h('button', { type: 'button', class: 'av-lapiz', title: 'Equivalencias de ' + cp + ' (no cambia los TXT)', onclick: ev => { ev.stopPropagation(); editarEquiv(cp, cods); } }, '✎') : null, sg);
+      D && D.oealiasEd ? h('button', { type: 'button', class: 'av-lapiz', title: 'Equivalencias de ' + nomAct + ' (no cambia los TXT)', onclick: ev => { ev.stopPropagation(); editarEquiv(nomAct, cods); } }, '✎') : null, sg);
     chips[cp] = on => { caja.style.background = on ? col(cp) : '#fff'; caja.style.borderColor = col(cp); caja.textContent = on ? '✓' : ''; fila.style.opacity = on ? '1' : '.55'; };
     lista.appendChild(fila);
   });
@@ -3967,7 +4196,7 @@ async function pintarOeAvance(c) {
   if (!OEPLANOS) cargarPlanos().then(() => { if (planoBox.isConnected) { pintarPlanos(); verPlanos(); } });
   const editarEquiv = (cp, cods) => { // códigos del TXT → nombre estándar. Ej: PAT, PT y PATA = PATA
     const cont = document.querySelector('.av-grid.av-full') || document.body, fondo = h('div', { class: 'av-dlg-f' }), filas = {};
-    const todos = Array.from(new Set(A.map(x => x.cod))).sort();
+    const todos = Array.from(new Set(A0.map(x => x.cod))).sort();
     const lista = h('div', { style: 'max-height:46vh;overflow:auto;margin:8px 0' });
     const fila = k => { const inp = h('input', { value: oeNom(k), style: 'flex:1;min-width:0;font-weight:700' }); filas[k] = inp; lista.appendChild(h('div', { style: 'display:flex;gap:8px;align-items:center;margin-bottom:6px' }, h('span', { style: 'width:110px;font-weight:800;color:#334155' }, k), h('span', {}, '='), inp)); };
     cods.forEach(fila);
@@ -3987,15 +4216,15 @@ async function pintarOeAvance(c) {
     cont.appendChild(fondo); };
   const listaTxt = h('div', { class: 'av-lista av-lista-txt' }), panelCont = h('div', { class: 'av-pnc' });
   const pnSeg = h('div', { class: 'av-pseg' }, [['act', '🧱 Por actividades'], ['txt', '📄 Por TXT']].map(([v, t]) => h('button', { type: 'button', class: OEPANEL === v ? 'on' : '', 'data-v': v, onclick: () => { OEPANEL = v; try { sessionStorage.setItem('oe_panel', v); } catch (e) {} pnSeg.querySelectorAll('button').forEach(b => b.className = b.dataset.v === v ? 'on' : ''); pintaPanel(); } }, t)));
-  const bVerTodo = h('button', { type: 'button', class: 'sec av-vertodo', title: 'Encuadra en el mapa todo lo marcado', onclick: () => { if (OEVISTA === '3d') { if (v3) v3.reset(); } else refrescar(true); } }, '🎯 Centrar');
+  const mkCentrar = () => h('button', { type: 'button', class: 'sec av-vertodo', title: 'Encuadra en el mapa todo lo marcado', onclick: () => { if (OEVISTA === '3d') { if (v3) v3.reset(); } else refrescar(true); } }, '🎯 Centrar');
   const pintaPanel = () => { panelCont.textContent = '';
-    if (OEPANEL === 'txt') { panelCont.appendChild(listaTxt); return; }
+    if (OEPANEL === 'txt') { panelCont.appendChild(h('div', { class: 'av-acc' }, h('div', { class: 'av-acc-b av-acc-1' }, mkCentrar()))); panelCont.appendChild(listaTxt); return; }
     panelCont.appendChild(h('div', { class: 'av-top2' }, h('div', { class: 'av-pf2' }, h('span', {}, 'Dibujar todas como'), todasSeg)));
-    panelCont.appendChild(h('div', { class: 'av-ph' }, h('b', {}, 'Actividades'), h('span', {}, h('a', { href: '#', onclick: ev => { ev.preventDefault(); todas(true); } }, 'Todas'), ' · ', h('a', { href: '#', onclick: ev => { ev.preventDefault(); todas(false); } }, 'Ninguna'))));
+    panelCont.appendChild(h('div', { class: 'av-acc' }, h('b', { class: 'av-acc-t' }, 'Actividades'), h('div', { class: 'av-acc-b' }, h('button', { type: 'button', class: 'sec av-acc-todas', onclick: () => todas(true) }, '✓ Todas'), h('button', { type: 'button', class: 'sec av-acc-ning', onclick: () => todas(false) }, '✕ Ninguna'), mkCentrar())));
     panelCont.appendChild(lista); };
   const panel = h('div', { class: 'av-panel' },
     h('button', { type: 'button', class: 'av-cerrar-act', onclick: () => { grid.classList.remove('ver-act'); const mb = grid.querySelector('.av-mob-b'); if (mb) mb.textContent = '☰ Actividades'; } }, '✕ Cerrar lista'),
-    pnSeg, bVerTodo, panelCont);
+    pnSeg, panelCont);
   const box = h('div', { class: 'av-mapa' }, h('div', { class: 'av3-vacio carga' }, 'Cargando mapa…')), box3 = h('div', { class: 'av-mapa av-3d' });
   const lienzo = h('div', { class: 'av-lz' }, box, box3), barra = h('div', { class: 'av-tb' });
   const vista = h('div', { class: 'av-vista' }, barra, lienzo); // barra de trabajo fija arriba; el dibujo queda libre debajo
@@ -4008,13 +4237,14 @@ async function pintarOeAvance(c) {
   const montar3d = async () => { // en 3D se ve lo marcado que está en el área visible del mapa (o todo lo marcado si no hay nada a la vista)
     const V0 = L.filter(vis); let V = V0;
     if (mapa) { const bd = mapa.getBounds(); const en = V0.filter(x => oeVerts(x.poly || []).some(p => isFinite(p[0]) && bd.contains(p))); if (en.length) V = en; }
-    const k = (OEUNIR ? 'U;' : '') + V.map(x => x.fecha + '|' + x.llave + '|' + x.archivo + '|' + x.cod).sort().join(';'); if (v3 && k === v3k) return;
+    const k = (AGR ? 'G' + sigAgr + ';' : OEUNIR ? 'U;' : '') + V.map(x => x.fecha + '|' + x.llave + '|' + x.archivo + '|' + x.cod).sort().join(';'); if (v3 && k === v3k) return;
     const yo = ++v3n; v3 = null; v3k = ''; box3.textContent = ''; const msg = h('div', { class: 'av3-vacio carga' }, 'Cargando superficies…'); box3.appendChild(msg);
     if (!V.length) { msg.classList.remove('carga'); msg.textContent = 'No hay actividades marcadas. Márcalas en la lista de actividades.'; return; }
-    const r = await oeSupGrupos(V, (i, n) => { if (yo === v3n) msg.textContent = 'Cargando superficies… ' + i + ' de ' + n; });
+    let r = null; if (!AGR) r = await oeSupGrupos(V, (i, n) => { if (yo === v3n) msg.textContent = 'Cargando superficies… ' + i + ' de ' + n; });
     if (yo !== v3n || OEVISTA !== '3d') return;
-    const capasD = OEUNIR ? r.txts.map(t => ({ nom: t.archivo, color: '#475569', colorDe: col, zonas: supZonas(t.pts) })) // una superficie por TXT con todos sus códigos
-      : Object.keys(r.grupos).sort().map(nm => ({ nom: nm, color: col(nm), zonas: [].concat.apply([], (r.grupos[nm].lotes || [r.grupos[nm].pts]).map(supZonas)) }));
+    const capasD = AGR ? V.filter(x => x.pts).map(x => ({ nom: x.capa, color: col(x.capa), zonas: supZonas(x.pts, OE_OPT) })) // una superficie por actividad, la misma del mapa
+      : OEUNIR ? r.txts.map(t => ({ nom: t.archivo, color: '#475569', colorDe: col, zonas: supZonas(t.pts) })) // una superficie por TXT con todos sus códigos
+      : Object.keys(r.grupos).sort().map(nm => ({ nom: nm, color: col(nm), zonas: [].concat.apply([], (r.grupos[nm].lotes || [r.grupos[nm].pts]).map(lt => supZonas(lt))) }));
     v3 = oe3d(box3, capasD); v3k = k; pintaMenu();
   };
   alCambiar = () => { if (OEVISTA === '3d') montar3d(); };
@@ -4028,8 +4258,9 @@ async function pintarOeAvance(c) {
   const bDxf = bt('📐', 'DXF (AutoCAD / Civil 3D)', b => bajarDxf(b), 'Puntos, contorno y superficie de lo marcado');
   const bXls = bt('📊', 'Excel de cantidades', b => bajarXls(b), 'Abscisas, áreas y cotas de lo marcado');
   // pantalla completa: arriba del dibujo; adentro el mismo botón dice «✕ Salir»
-  const bFull = h('button', { type: 'button', class: 'av-tbf' + (OEFULL ? ' salir' : '') }, OEFULL ? '✕ Salir' : '⛶ Pantalla completa');
-  const ponerFull = on => { OEFULL = on; grid.classList.toggle('av-full', on); bFull.textContent = on ? '✕ Salir' : '⛶ Pantalla completa'; bFull.classList.toggle('salir', on); if (!on) grid.classList.remove('ver-act'); menu(false); menuTxt(false); [60, 250, 600].forEach(t => setTimeout(() => { if (mapa) mapa.invalidateSize(); }, t)); };
+  const bFull = h('button', { type: 'button', class: 'av-tbf' + (OEFULL ? ' salir' : '') });
+  const pintaBF = on => { bFull.textContent = ''; bFull.appendChild(h('span', { class: 'av-tbf-i' }, on ? '✕' : '⛶')); bFull.appendChild(h('span', { class: 'av-tbf-t' }, on ? ' Salir' : ' Pantalla completa')); bFull.title = on ? 'Salir de pantalla completa' : 'Pantalla completa'; }; pintaBF(OEFULL);
+  const ponerFull = on => { OEFULL = on; grid.classList.toggle('av-full', on); pintaBF(on); bFull.classList.toggle('salir', on); if (!on) grid.classList.remove('ver-act'); menu(false); menuTxt(false); [60, 250, 600].forEach(t => setTimeout(() => { if (mapa) mapa.invalidateSize(); }, t)); };
   const cambiarFull = on => { ponerFull(on); try { if (on) { const fe = $('oeBody') || grid; if (fe.requestFullscreen) fe.requestFullscreen().catch(() => {}); } else if (document.fullscreenElement) document.exitFullscreen(); } catch (e2) {} };
   bFull.onclick = () => cambiarFull(!grid.classList.contains('av-full'));
   window.__avFull = ponerFull;
@@ -4041,22 +4272,22 @@ async function pintarOeAvance(c) {
   const pintaMenu = () => { hm.textContent = '';
     const sw = h('button', { type: 'button', class: 'av-sw' + (OEUNIR ? ' on' : ''), onclick: () => { OEUNIR = !OEUNIR; pintaMenu(); if (OEVISTA === '3d') montar3d(); } },
       h('span', { class: 'av-sw-t' }, h('b', {}, '🔗 Unir códigos del mismo TXT'), h('small', {}, OEUNIR ? 'Encendido: corona, talud y fondo en una sola superficie' : 'Apagado: una superficie por código')), h('span', { class: 'av-sw-k' }));
-    [sec('Superficie', sw, h('div', { class: 'av-sw-n' }, 'Solo cambia el dibujo, el DXF y el Excel. No cambia los TXT.')), OEVISTA === '3d' ? sec('Vista 3D', v3 ? v3.opciones : h('div', { class: 'small' }, 'Cargando…')) : null, sec('Descargar lo marcado', bDxf, bXls)].forEach(x => { if (x) hm.appendChild(x); }); };
+    [sec('Superficie', modoAgr ? h('div', { class: 'av-sw-n', style: 'margin:0' }, 'Agrupado ya une todos los códigos de cada actividad y quita lo traslapado. Solo cambia el dibujo, el DXF y el Excel. No cambia los TXT.') : sw, modoAgr ? null : h('div', { class: 'av-sw-n' }, 'Solo cambia el dibujo, el DXF y el Excel. No cambia los TXT.')), OEVISTA === '3d' ? sec('Vista 3D', v3 ? v3.opciones : h('div', { class: 'small' }, 'Cargando…')) : null, sec('Descargar lo marcado', bDxf, bXls)].forEach(x => { if (x) hm.appendChild(x); }); };
   bHerr.onclick = ev => { ev.stopPropagation(); pintaMenu(); menu(!grid.classList.contains('ver-herr')); };
   hm.addEventListener('click', ev => { const b2 = ev.target.closest('.av-bt'); if (b2) setTimeout(() => menu(false), 150); }); // las acciones cierran el menú; las opciones 3D no
   document.addEventListener('click', ev => { if (grid.isConnected && grid.classList.contains('ver-herr') && !ev.composedPath().includes(hm) && ev.target !== bHerr) menu(false); });
   pintaMenu();
   // archivos TXT dentro del mapa: elegir uno para ver solo ese, o todos. El botón siempre dice qué se está viendo
-  const ARCH = {}; L.forEach(x => { const k = x.fecha + '|' + x.llave + '|' + x.archivo; (ARCH[k] = ARCH[k] || { k: k, fecha: x.fecha, llave: x.llave, top: nomTop(x.topografo, x.llave), archivo: x.archivo, capas: [] }).capas.push(x.capa); });
+  const ARCH = {}; L0.forEach(x => { const k = x.fecha + '|' + x.llave + '|' + x.archivo; (ARCH[k] = ARCH[k] || { k: k, fecha: x.fecha, llave: x.llave, top: nomTop(x.topografo, x.llave), archivo: x.archivo, capas: [] }).capas.push(x.capa); });
   const AL = Object.keys(ARCH).map(k => ARCH[k]).sort((a, b) => b.fecha.localeCompare(a.fecha) || a.archivo.localeCompare(b.archivo)), foco = OEFOCO && ARCH[OEFOCO];
   const bTxt = tbb('📄', 'Archivos TXT', 'av-tb-txt' + (foco ? ' sel' : '')), tm = h('div', { class: 'av-txtm' });
   const menuTxt = on => { grid.classList.toggle('ver-txt', on); bTxt.classList.toggle('on', on); };
-  const verSolo = a => { OEFOCO = a ? a.k : null; OEOCULTAS = a ? new Set(capas.filter(cp => a.capas.indexOf(cp) < 0)) : new Set(); menuTxt(false); const y = window.scrollY; pintarOe(); window.scrollTo(0, y); };
+  const verSolo = a => { OEFOCO = a ? a.k : null; OEOCULTAS = a ? new Set(capas0.filter(cp => a.capas.indexOf(cp) < 0)) : new Set(); menuTxt(false); const y = window.scrollY; pintarOe(); window.scrollTo(0, y); };
   tm.appendChild(h('div', { class: 'av-hs-t' }, 'Ver por archivo TXT'));
   tm.appendChild(h('button', { type: 'button', class: 'av-txti' + (!foco ? ' on' : ''), onclick: () => verSolo(null) }, h('b', {}, '🗂 Todos los TXT'), h('small', {}, AL.length + (AL.length === 1 ? ' archivo' : ' archivos') + ' en estas fechas')));
   AL.forEach(a => tm.appendChild(h('button', { type: 'button', class: 'av-txti' + (foco === a ? ' on' : ''), onclick: () => verSolo(a) }, h('b', {}, '📄 ' + a.archivo), h('small', {}, fmtF(a.fecha) + ' · ' + a.top + ' · ' + Array.from(new Set(a.capas)).join(', ')))));
-  listaTxt.appendChild(h('button', { type: 'button', class: 'av-txti' + (!foco ? ' on' : ''), onclick: () => verSolo(null) }, h('b', {}, '🗂 Todos los TXT'), h('small', {}, AL.length + (AL.length === 1 ? ' archivo' : ' archivos') + ' en estas fechas')));
-  AL.forEach(a => listaTxt.appendChild(h('button', { type: 'button', class: 'av-txti' + (foco === a ? ' on' : ''), onclick: () => verSolo(a) }, h('b', {}, '📄 ' + a.archivo), h('small', {}, fmtF(a.fecha) + ' · ' + a.top + ' · ' + Array.from(new Set(a.capas)).join(', ')))));
+  listaTxt.appendChild(h('button', { type: 'button', class: 'av-txti' + (!foco ? ' on' : ''), onclick: () => verSolo(null) }, h('b', {}, 'Todos los TXT'), h('small', {}, AL.length + (AL.length === 1 ? ' archivo' : ' archivos') + ' en estas fechas')));
+  AL.forEach(a => listaTxt.appendChild(h('button', { type: 'button', class: 'av-txti' + (foco === a ? ' on' : ''), onclick: () => verSolo(a) }, h('b', {}, a.archivo), h('small', {}, fmtF(a.fecha) + ' · ' + a.top + ' · ' + Array.from(new Set(a.capas)).join(', ')))));
   pintaPanel();
   bTxt.onclick = ev => { ev.stopPropagation(); menu(false); menuTxt(!grid.classList.contains('ver-txt')); };
   document.addEventListener('click', ev => { if (grid.isConnected && grid.classList.contains('ver-txt') && !ev.composedPath().includes(tm) && ev.target !== bTxt) menuTxt(false); });
@@ -4068,18 +4299,24 @@ async function pintarOeAvance(c) {
     h('button', { type: 'button', onclick: () => verSolo(null) }, '✕ Ver todos')), lienzo); // siempre se sabe qué se está viendo
   lienzo.appendChild(hm); lienzo.appendChild(tm);
   if (!OEPREV.length) { // archivos TXT cargados por los topógrafos: descargar y, con permiso, anular los erróneos
-    const arch = {}; L.forEach(x => { const k = x.fecha + '|' + x.llave + '|' + x.archivo; (arch[k] = arch[k] || { fecha: x.fecha, llave: x.llave, topografo: x.topografo, archivo: x.archivo, txt: x.txt, capas: [] }).capas.push(x.capa); });
+    const arch = {}; L0.forEach(x => { const k = x.fecha + '|' + x.llave + '|' + x.archivo; (arch[k] = arch[k] || { fecha: x.fecha, llave: x.llave, topografo: x.topografo, archivo: x.archivo, txt: x.txt, capas: [] }).capas.push(x.capa); });
     const bajarTxt = async a => { try { const r = await api({ accion: 'admin_oe_lev_txt', llave: LLAVE, fecha: a.fecha, top: a.llave, archivo: a.archivo }); if (!r.ok) { banner(r.mensaje || 'No se pudo descargar.'); return; } const u = URL.createObjectURL(new Blob([r.txt], { type: 'text/plain' })), l = h('a', { href: u, download: r.nombre }); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); } catch (er) { banner('No se pudo descargar.'); } };
     const anular = async a => { const mot = prompt('Anular el TXT «' + a.archivo + '» del ' + fmtF(a.fecha) + ' (' + (nomTop(a.topografo, a.llave)) + ').\nPara corregirlo, vuelve a cargar el TXT.\n\nMotivo de la anulación (obligatorio):'); if (mot === null) return; if (mot.trim().length < 5) { banner('Escribe el motivo de la anulación (mínimo 5 letras).'); return; } try { const r = await api({ accion: 'admin_oe_lev_anular', llave: LLAVE, fecha: a.fecha, top: a.llave, archivo: a.archivo, motivo: mot.trim() }); if (!r.ok) { banner(r.mensaje || 'No se pudo anular.'); return; } OEAV = null; pintarOe(); } catch (er) { banner('No se pudo anular.'); } };
     const fb = h('tbody', {});
-    const ed = oeEd();
-    Object.keys(arch).map(k => arch[k]).sort((x, y) => y.fecha.localeCompare(x.fecha) || x.archivo.localeCompare(y.archivo)).forEach(a => fb.appendChild(h('tr', {}, h('td', { style: 'white-space:nowrap' }, fmtF(a.fecha)), h('td', {}, nomTop(a.topografo, a.llave)), h('td', { style: 'word-break:break-all' }, a.archivo), h('td', {}, a.capas.map(oeNom).join(', ')),
+    const ed = oeEd(), segDe = {}; // actividad y sector de cada TXT: lo elegido al cargar o, si no, lo que resulta del agrupado
+    if (AGR) AGR.sups.forEach(sp => sp.fl.forEach(f => { const o = segDe[f.k] = segDe[f.k] || { acts: [], sec: f.sec, man: f.man }; if (o.acts.indexOf(sp.act) < 0) o.acts.push(sp.act); }));
+    L0.forEach(x => { if (x.act || x.sec) { const k = x.fecha + '|' + x.llave + '|' + x.archivo, o = segDe[k] = segDe[k] || { acts: [], sec: '', man: true }; if (x.act && o.acts.indexOf(oeNom(x.act)) < 0) o.acts = [oeNom(x.act)]; if (x.sec) { o.sec = x.sec; o.man = true; } } });
+    const segmentar = async a => { const k = a.fecha + '|' + a.llave + '|' + a.archivo, o = segDe[k] || { acts: [], sec: '' }, st = L0.find(x => x.fecha === a.fecha && x.llave === a.llave && x.archivo === a.archivo) || {};
+      const r0 = await oeSegDialogo(a.archivo, st.act || '', st.sec || o.sec || ''); if (!r0) return;
+      try { const r = await api({ accion: 'admin_oe_lev_seg', llave: LLAVE, fecha: a.fecha, top: a.llave, archivo: a.archivo, act: r0.act, sec: r0.sec }); if (!r.ok) { banner(r.mensaje || 'No se pudo guardar.'); return; }
+        banner('✔ Guardado: ' + (r0.act || 'actividad automática') + ' · ' + r0.sec + '. Queda en el control de cambios.', 'ok'); OEAV = null; CDB.del('admin_oe'); pintarOe(); } catch (e3) { banner('No se pudo guardar (sin conexión).'); } };
+    Object.keys(arch).map(k => arch[k]).sort((x, y) => y.fecha.localeCompare(x.fecha) || x.archivo.localeCompare(y.archivo)).forEach(a => fb.appendChild(h('tr', {}, h('td', { style: 'white-space:nowrap' }, fmtF(a.fecha)), h('td', {}, nomTop(a.topografo, a.llave)), h('td', { style: 'word-break:break-all' }, a.archivo), h('td', {}, a.capas.map(oeNom).join(', ')), h('td', {}, (() => { const o = segDe[a.fecha + '|' + a.llave + '|' + a.archivo]; return o ? (o.acts.join(', ') || 'Automática') + ' · ' + (o.sec || '—') : '—'; })(), ed ? h('button', { type: 'button', class: 'av-lapiz', title: 'Cambiar actividad y sector (el TXT no cambia)', style: 'margin-left:6px', onclick: () => segmentar(a) }, '✎') : null),
       h('td', { style: 'text-align:center' }, h('button', { style: 'width:auto;min-height:32px;padding:4px 12px;background:#1565c0', title: 'Ver en el mapa dónde está este levantamiento', onclick: () => verLevMapa(a) }, '📍 Ver')),
       ed ? h('td', { style: 'text-align:center' }, h('button', { class: 'sec', style: 'width:auto;min-height:32px;padding:4px 12px', onclick: () => bajarTxt(a) }, '⬇ TXT')) : null,
       ed ? h('td', { style: 'text-align:center' }, h('button', { class: 'sec', style: 'width:auto;min-height:32px;padding:4px 12px;color:#b3261e;border-color:#e6b4b0', onclick: () => anular(a) }, 'Anular')) : null)));
     const verLevMapa = a => { // deja visible SOLO ese TXT (sus actividades) y acerca el mapa
       if (!mapa) { banner('El mapa aún está cargando.'); return; }
-      OEFOCO = a.fecha + '|' + a.llave + '|' + a.archivo; OEOCULTAS = new Set(capas.filter(cp => a.capas.indexOf(cp) < 0));
+      OEFOCO = a.fecha + '|' + a.llave + '|' + a.archivo; OEOCULTAS = new Set(capas0.filter(cp => a.capas.indexOf(cp) < 0));
       pintarOe(); setTimeout(() => { const bx = document.querySelector('.av-mapa'); if (bx) bx.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300); };
     const AN = (OEAV && OEAV.anul) || [], nA = Object.keys(arch).length;
     const seccion = (clave, titulo, total, cuerpo, extra) => { const abierto = !!OEABIERTO[clave], caja = h('div', { class: 'av-sec' + (abierto ? ' ab' : '') });
@@ -4095,7 +4332,7 @@ async function pintarOeAvance(c) {
         banner('✔ ZIP con ' + it.length + ' TXT descargado' + (mal.length ? '. No se encontraron: ' + mal.join(', ') : '.'), 'ok');
       } catch (e3) { banner('No se pudo armar el ZIP (sin conexión).'); } finally { bZip.disabled = false; bZip.textContent = t0; } };
     seccion('txt', 'Archivos TXT cargados', nA, h('div', {}, 
-      h('div', { class: 'tw' }, h('table', {}, h('thead', {}, h('tr', {}, ['Fecha', 'Cargado por', 'Archivo', 'Actividades', 'Mapa'].concat(ed ? ['Descargar', 'Anular'] : []).map(t => h('th', {}, t)))), fb))), nA && ed ? bZip : null);
+      h('div', { class: 'tw' }, h('table', {}, h('thead', {}, h('tr', {}, ['Fecha', 'Cargado por', 'Archivo', 'Códigos', 'Actividad · sector', 'Mapa'].concat(ed ? ['Descargar', 'Anular'] : []).map(t => h('th', {}, t)))), fb))), nA && ed ? bZip : null);
     let cuerpoC;
     if (!AN.length) cuerpoC = h('div', { class: 'trok' }, 'No hay cambios en estas fechas.');
     else { const cb = h('tbody', {}); AN.slice().sort((x, y) => y.cambio.localeCompare(x.cambio)).forEach(x => cb.appendChild(h('tr', {}, h('td', {}, /^\d{4}-\d{2}-\d{2}/.test(x.cambio) ? x.cambio.slice(8, 10) + '/' + x.cambio.slice(5, 7) + '/' + x.cambio.slice(0, 4) + ' ' + x.cambio.slice(11, 16) : '—'), h('td', {}, fmtF(x.fecha)), h('td', {}, x.archivo), h('td', { style: 'font-weight:800' }, x.resultado), h('td', {}, sinLlaveTxt(x.usuario)), h('td', {}, x.motivo))));
@@ -4119,7 +4356,8 @@ async function pintarOeAvance(c) {
       const ok = p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]);
       const g = grupos[x.capa] = grupos[x.capa] || window.L.layerGroup();
       const op = { color: col(x.capa), weight: tipo === 'lin' ? 4 : 3, fillColor: col(x.capa), fillOpacity: .35 };
-      const pop = '<b>' + e(oeNom(x.capa)) + '</b>' + (x.cod && x.cod !== x.capa ? ' (' + e(x.cod) + ')' : '') + '<br>' + e(fmtF(x.fecha)) + ' · ' + e(nomTop(x.topografo, x.llave)) + '<br>' + e(x.archivo) + (oeTramo(x).length ? '<br>📏 <b>' + e(oeTramosTxt(oeTramo(x))) + '</b>' : '') + '<br>' + (x.area ? '<b>' + e(oeFmt(x.area)) + ' m²</b> · ' : '') + x.n + ' puntos<br>Cota ' + oeR(x.zmin) + ' a ' + oeR(x.zmax) + ' m';
+      const pop = x.fl ? '<b>' + e(x.act || x.capa) + '</b>' + (x.sec ? ' · ' + e(x.sec) : '') + (x.tipoSup && x.tipoSup !== 'Capa' ? ' · ' + e(x.tipoSup) : '') + '<br>' + e(x.archivo) + ' · ' + (x.f0 === x.f1 ? 'del ' + e(fmtF(x.f1)) : 'del ' + e(fmtF(x.f0)) + ' al ' + e(fmtF(x.f1))) + (oeTramo(x).length ? '<br>📏 <b>' + e(oeTramosTxt(oeTramo(x))) + '</b>' : '') + '<br>' + (x.area ? '<b>' + e(oeFmt(x.area)) + ' m²</b> · ' : '') + x.n + ' puntos' + (x.fl.some(f => f.reemp) ? ' (' + x.fl.reduce((u, f) => u + f.reemp, 0) + ' reemplazados por levantamientos más recientes)' : '') + '<br>Cota ' + oeR(x.zmin) + ' a ' + oeR(x.zmax) + ' m'
+        : '<b>' + e(oeNom(x.capa)) + '</b>' + (x.cod && x.cod !== x.capa ? ' (' + e(x.cod) + ')' : '') + '<br>' + e(fmtF(x.fecha)) + ' · ' + e(nomTop(x.topografo, x.llave)) + '<br>' + e(x.archivo) + (oeTramo(x).length ? '<br>📏 <b>' + e(oeTramosTxt(oeTramo(x))) + '</b>' : '') + '<br>' + (x.area ? '<b>' + e(oeFmt(x.area)) + ' m²</b> · ' : '') + x.n + ' puntos<br>Cota ' + oeR(x.zmin) + ' a ' + oeR(x.zmax) + ' m';
       const verts = (function f(a) { return Array.isArray(a) && a.length && Array.isArray(a[0]) ? (typeof a[0][0] === 'number' ? a : a.flatMap(f)) : []; })(poly);
       if ((OEDIBC[x.capa] || OEDIB) === 'pts' || tipo === 'pts') { verts.filter(ok).forEach(q => window.L.circleMarker(q, { radius: 5, color: '#fff', weight: 1.5, fillColor: col(x.capa), fillOpacity: .95 }).addTo(g).bindPopup(pop)); return; }
       if (false) { poly.filter(ok).forEach(q => window.L.circleMarker(q, { radius: 5, color: '#fff', weight: 1.5, fillColor: col(x.capa), fillOpacity: .95 }).addTo(g).bindPopup(pop)); return; }
