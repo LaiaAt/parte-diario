@@ -280,7 +280,7 @@ header>span{gap:6px!important;min-width:0}
 .av-gpsc{margin:0 10px 22px 0}.av-gpsc .av-gps{width:auto;min-height:40px;padding:0 14px;border-radius:20px;background:#fff;color:#0f172a;border:1px solid #cfd8e3;font-weight:800;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.18)}.av-gpsc .av-gps.on{background:#0a7a32;color:#fff;border-color:#0a7a32}
 .av-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.av-top select,.av-top button{width:auto;min-height:40px}
 .av-modo{display:inline-grid;grid-template-columns:1fr 1fr;border:1px solid #cfd8e3;border-radius:10px;overflow:hidden;flex:none}.av-modo button{min-height:40px;border:0;border-radius:0;background:#fff;color:#334155;font-weight:800;font-size:13.5px;padding:0 14px;width:auto;margin:0;box-shadow:none}.av-modo button.on{background:#0a7a32;color:#fff}.av-modo-n{display:block;color:#475569;font-size:12.5px;font-weight:600;margin-top:2px;line-height:1.3}
-.av-mf{display:flex;align-items:center;gap:5px;padding:6px;min-width:0;overflow:hidden;background:#f8fafc;border-bottom:1px solid #cfd8e3;flex:none}.av-mf .av-modo{width:auto;flex:none}.av-mf .av-modo button{min-height:36px;font-size:12px;padding:0 6px;white-space:nowrap}.av-mf select{flex:1;min-width:60px;width:auto;min-height:36px;font-size:13px;padding:0 4px;text-overflow:ellipsis}.av-mfb{flex:none;width:auto;min-height:36px;padding:0 9px;border:1px solid #cfd8e3;background:#fff;border-radius:10px;font-size:16px;margin:0}
+.av-mf{display:flex;align-items:center;gap:5px;padding:6px;min-width:0;overflow:hidden;background:#f8fafc;border-bottom:1px solid #cfd8e3;flex:none}.av-panel>.av-modo{display:grid;width:100%;flex:none;margin-bottom:8px}.av-panel>.av-modo button{min-height:40px;font-size:14px;white-space:nowrap}.av-mf select{flex:1;min-width:60px;width:auto;min-height:36px;font-size:13px;padding:0 4px;text-overflow:ellipsis}.av-mfb{flex:none;width:auto;min-height:36px;padding:0 9px;border:1px solid #cfd8e3;background:#fff;border-radius:10px;font-size:16px;margin:0}
 .av-conv-w{overflow:auto;max-height:60vh;border:1px solid #d9e2ec;border-radius:10px;margin-top:8px}.av-conv{width:100%;border-collapse:collapse;font-size:13px}.av-conv th{position:sticky;top:0;background:#eaf4ee;text-align:left;padding:6px 8px;white-space:nowrap}.av-conv td{padding:5px 8px;border-top:1px solid #e5eaf0;white-space:nowrap}.av-conv tr.g td{border-top:2px solid #9fcfae}.av-conv td.n{text-align:right}.av-conv b{color:#0f172a}
 .av-agr-prog{background:#fff8e1;border:1px solid #f3d98b;color:#5f4a00;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:13.5px;font-weight:600}.av-agr-av{background:#fff3e0;border:1px solid #f5c98f;color:#7a4300;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:13px;font-weight:600;line-height:1.35}
 .av-ks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}.av-k{background:#f3faf5;border:1px solid #cfe8d6;border-radius:12px;padding:8px 12px}.av-k span{font-size:12px;color:#4b5b67;font-weight:600}
@@ -3771,6 +3771,7 @@ async function oeSupGrupos(V, avance) { // puntos de los levantamientos visibles
 /* ---------- Avance AGRUPADO: una superficie por actividad con todos sus códigos juntos; donde dos levantamientos se traslapan manda el más reciente
    (así el área no se cuenta dos veces). Es solo una lectura: los TXT no cambian. «TXT crudo» conserva el dibujo por TXT y por código. ---------- */
 const OE_AGR_V = 3; // al cambiar la regla de agrupar se sube este número y se recalcula
+let OEMAPV = null; // vista del mapa (centro y zoom) que se conserva al cambiar de sector o de modo
 let OEMODO = (() => { try { return localStorage.getItem('oe_modo') === 'crudo' ? 'crudo' : 'agrupado'; } catch (e) { return 'agrupado'; } })();
 const OE_BORDES = new Set(['PT', 'CT', 'CT-2', 'COR', 'PAT', 'PATA', 'CORONA', 'CR', 'CRN', '0']); // códigos de borde: no dicen la actividad del TXT
 const OE_OPT = { cruz: 10.5, tope: 30000 }; // hueco máximo (m) entre puntos de TXT distintos: comprobado contra la excavación de Civil 3D (coincide 84 %). Dentro de un mismo TXT rige la regla general
@@ -4083,7 +4084,8 @@ async function pintarOeAvance(c) {
     if (mapa) {
       const b = [];
       capas.forEach(cp => { const g = grupos[cp]; if (!g) return; if (OEOCULTAS.has(cp)) { if (mapa.hasLayer(g)) mapa.removeLayer(g); } else { if (!mapa.hasLayer(g)) g.addTo(mapa); g.eachLayer(l => { if (l.getLatLngs) { const ll = l.getLatLngs(); (Array.isArray(ll[0]) ? ll.flat(2) : ll).forEach(p => b.push(p)); } else if (l.getLatLng) b.push(l.getLatLng()); }); } });
-      if (ajustar && b.length) mapa.fitBounds(b, { padding: [30, 30], maxZoom: 19 });
+      if (ajustar === 'cons') { if (b.length && !b.some(p => mapa.getBounds().contains(p))) mapa.fitBounds(b, { padding: [30, 30], maxZoom: 19 }); }
+      else if (ajustar && b.length) mapa.fitBounds(b, { padding: [30, 30], maxZoom: 19 });
       else if (!mapa._loaded) mapa.setView([4.7952, -74.0395], 15); // sin levantamientos: vista general de la obra (K0 a K5+770)
     }
   };
@@ -4140,9 +4142,9 @@ async function pintarOeAvance(c) {
   // barra superior: título con el rango + cargado por + DXF
   const selTop = tops.length > 1 ? (() => { const s2 = h('select', { style: 'width:auto;min-width:200px', onchange: () => { OEAVF.top = s2.value; pintarOe(); } }, h('option', { value: '' }, 'Cargado por: todos'), tops.map(l => h('option', { value: l }, nomTop((A0.find(x => x.llave === l && x.topografo) || {}).topografo, l) || l))); s2.value = OEAVF.top; return s2; })() : null;
   { const a = $('oeH2Acc'); if (a) { a.textContent = ''; if (oeEd()) a.appendChild(h('button', { type: 'button', class: 'av-cargar av-bl-carga', onclick: () => cargarLevDash() }, '⬆ Cargar TXT')); } } // al lado del título, sin fila propia
-  const selSec = AGR ? (() => { const s3 = h('select', { title: 'Sector', onchange: () => { OEAVF.sec = s3.value; OEOCULTAS = new Set(); pintarOe(); } }, h('option', { value: '' }, 'Sectores'), secsTodos.map(k => h('option', { value: k }, k + ' · ' + oeFmt(Math.round(A.filter(x => x.sec === k).reduce((t, x) => t + (x.area || 0), 0))) + ' m²'))); s3.value = OEAVF.sec; return s3; })() : null;
+  const selSec = AGR ? (() => { const s3 = h('select', { title: 'Sector', onchange: () => { OEAVF.sec = s3.value; OEOCULTAS = new Set(); const y = window.scrollY; if (mapa) OEMAPV = { c: mapa.getCenter(), z: mapa.getZoom() }; pintarOe(); window.scrollTo(0, y); } }, h('option', { value: '' }, 'Todos los sectores'), secsTodos.map(k => { const m2 = Math.round(A.filter(x => x.sec === k).reduce((t, x) => t + (x.area || 0), 0)), o = h('option', { value: k }, k + ' · ' + oeFmt(m2) + ' m²'); if (!m2 && k !== OEAVF.sec) o.disabled = true; return o; })); s3.value = OEAVF.sec; return s3; })() : null;
   const tarj = h('div', { class: 'av-tarj' }); c.appendChild(tarj);
-  const selModo = h('div', { class: 'av-modo' }, [['agrupado', '🧩 Agrupado'], ['crudo', '📄 Crudo']].map(([v, t]) => h('button', { type: 'button', class: OEMODO === v ? 'on' : '', 'data-v': v, onclick: () => { if (OEMODO === v) return; OEMODO = v; try { localStorage.setItem('oe_modo', v); } catch (e2) {} OEOCULTAS = new Set(); if (v === 'agrupado') OEFOCO = null; const y = window.scrollY; pintarOe(); window.scrollTo(0, y); } }, t)));
+  const selModo = h('div', { class: 'av-modo' }, [['agrupado', '🧩 Agrupado'], ['crudo', '📄 Crudo']].map(([v, t]) => h('button', { type: 'button', class: OEMODO === v ? 'on' : '', 'data-v': v, onclick: () => { if (OEMODO === v) return; OEMODO = v; try { localStorage.setItem('oe_modo', v); } catch (e2) {} OEOCULTAS = new Set(); if (v === 'agrupado') OEFOCO = null; const y = window.scrollY; if (mapa) OEMAPV = { c: mapa.getCenter(), z: mapa.getZoom() }; pintarOe(); window.scrollTo(0, y); } }, t)));
   tarj.appendChild(h('div', { class: 'av-top av-bl-mapa' }, h('div', { style: 'flex:1;min-width:220px' }, h('div', { style: 'font-size:18px;font-weight:800;color:#0f172a' }, $('desde').value === $('hasta').value ? '🗺️ Avance del ' + fmtF($('hasta').value) : '🗺️ Avance del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)),
     ), selTop));
   if (modoAgr && (!AGR || AGRVIEJO)) tarj.appendChild(h('div', { class: 'av-agr-prog' }, OEAGRF[sigAgr] ? '⚠ No se pudo agrupar. Se ve el TXT crudo.' : [h('span', {}, '⏳ Agrupando… '), h('b', {}, OEAGRPROG[1] ? OEAGRPROG[0] + ' de ' + OEAGRPROG[1] : '')]));
@@ -4242,10 +4244,10 @@ async function pintarOeAvance(c) {
     panelCont.appendChild(lista); };
   const panel = h('div', { class: 'av-panel' },
     h('button', { type: 'button', class: 'av-cerrar-act', onclick: () => { grid.classList.remove('ver-act'); const mb = grid.querySelector('.av-mob-b'); if (mb) mb.textContent = '☰ Actividades'; } }, '✕ Cerrar lista'),
-    pnSeg, panelCont);
+    selModo, pnSeg, panelCont);
   const box = h('div', { class: 'av-mapa' }, h('div', { class: 'av3-vacio carga' }, 'Cargando mapa…')), box3 = h('div', { class: 'av-mapa av-3d' });
   const lienzo = h('div', { class: 'av-lz' }, box, box3), barra = h('div', { class: 'av-tb' });
-  const bConv = AGR ? h('button', { type: 'button', class: 'av-mfb', title: 'Conversiones de códigos a actividades', onclick: () => oeConvDialogo(AGR) }, '📋') : null, filtros = h('div', { class: 'av-mf' }, selModo, selSec, bConv);
+  const bConv = AGR ? h('button', { type: 'button', class: 'av-mfb', title: 'Conversiones de códigos a actividades', onclick: () => oeConvDialogo(AGR) }, '📋') : null, filtros = AGR ? h('div', { class: 'av-mf' }, selSec, bConv) : null;
   const vista = h('div', { class: 'av-vista' }, barra, filtros, lienzo); // barra de trabajo fija arriba; el dibujo queda libre debajo
   const grid = h('div', { class: 'av-grid' + (OEFULL ? ' av-full' : '') + (OEVISTA === '3d' ? ' en3d' : '') }, panel, vista); tarj.appendChild(grid);
   if (window.ResizeObserver) new ResizeObserver(() => { if (mapa) mapa.invalidateSize(); }).observe(box); // el mapa se reacomoda al cambiar de tamaño (pantalla completa, girar el celular)
@@ -4387,7 +4389,7 @@ async function pintarOeAvance(c) {
     });
     };
     dibujar(); window.__dib = dibujar;
-    refrescar(true);
+    if (OEMAPV) { const mv = OEMAPV; OEMAPV = null; m.setView(mv.c, mv.z, { animate: false }); refrescar('cons'); } else refrescar(true);
     if (OEVISTA === '3d') montar3d();
     setTimeout(() => { m.invalidateSize(); verPlanos(); }, 50);
   }).catch(() => { box.textContent = 'No se pudo cargar el mapa (sin señal).'; });
