@@ -289,7 +289,7 @@ header>span{gap:6px!important;min-width:0}
 .av-ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.av-ph b{font-size:15px}.av-ph a{color:#0a7a32;font-weight:700;font-size:13px}
 .av-lista{overflow:auto;flex:1;min-height:120px;display:flex;flex-direction:column;gap:4px;padding-right:2px}
 .av-fila{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:10px;cursor:pointer;user-select:none}
-.av-sg-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 9px;margin-top:6px;background:#e6f2ea;border-radius:8px;font-size:13px;font-weight:800;color:#14532d;cursor:pointer;user-select:none}.av-sg-h:first-child{margin-top:0}.av-sg-h span{font-weight:700;color:#3f6b52;font-size:12px}.av-seg-c{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.av-seg-c label{font-size:11.5px;font-weight:800;color:#4b5b67;display:block}.av-seg-c select{width:100%;min-height:36px}@media (max-width:520px){.av-seg-c{grid-template-columns:1fr}}.av-fila:hover{background:#f2f5f8}.av-fila b{display:block;font-size:14px;word-break:break-word}.av-fila small{display:block;font-size:11.5px;color:#5b6b78;white-space:nowrap}
+.av-sg-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 9px;margin-top:6px;background:#e6f2ea;border-radius:8px;font-size:13px;font-weight:800;color:#14532d;cursor:pointer;user-select:none}.av-sg-h:first-child{margin-top:0}.av-sg-h span{font-weight:700;color:#3f6b52;font-size:12px}.av-seg-c{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.av-seg-c label{font-size:11.5px;font-weight:800;color:#4b5b67;display:block}.av-seg-c select{width:100%;min-height:36px}.av-seg-c select.falta{border:2px solid #c0392b;background:#fff4f3}@media (max-width:520px){.av-seg-c{grid-template-columns:1fr}}.av-fila:hover{background:#f2f5f8}.av-fila b{display:block;font-size:14px;word-break:break-word}.av-fila small{display:block;font-size:11.5px;color:#5b6b78;white-space:nowrap}
 .av-chk{width:22px;height:22px;flex:none;border:2px solid #999;border-radius:6px;color:#fff;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center}
 .av-seg{display:inline-flex;background:#eef2f5;border-radius:8px;padding:2px;flex:none}.av-seg button{border:0;background:transparent;font-size:11.5px;font-weight:700;padding:4px 7px;border-radius:6px;min-height:0;width:auto;color:#4b5b67;cursor:pointer;box-shadow:none}.av-seg button.on{background:#fff;color:#0a7a32;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .av-pf{display:flex;justify-content:space-between;align-items:center;gap:6px;border-top:1px solid #e3e8ee;margin-top:8px;padding-top:8px;font-size:12.5px;font-weight:700;color:#4b5b67}
@@ -3469,22 +3469,16 @@ function oeListaSeg() { // actividades agrupadas y sectores que ya existen: se e
   ((OEAV && OEAV.lev) || []).forEach(x => { if (x.act) acts.add(oeNom(x.act)); if (x.sec) secs.add(x.sec); });
   secs.delete(OE_SEC_NING); acts.delete('TN'); return { acts: Array.from(acts).sort(), secs: Array.from(secs).sort() };
 }
-function oeSugerirSeg(archivo, txt) { // propuesta al cargar un TXT: la actividad sale de sus códigos y el sector del eje del plano
-  const porD = oePtsTxt(txt); if (!porD) return { act: '', sec: '' };
-  const r = oeAgrPiezas(archivo, porD, new Set(Object.keys(porD)), ''), todos = []; Object.keys(porD).forEach(d => { if (d !== 'SIN DESCRIPCION') porD[d].forEach(q => todos.push(q)); });
-  const mayor = r.piezas.filter(z => z.cod !== 'TN').sort((a, b) => b.pts.length - a.pts.length)[0], sc = OEEJES && OEEJES.length ? oeSectorDe(todos) : null;
-  return { act: mayor && !r.sinClas ? oeNom(mayor.cod) : '', sec: sc && sc.sec !== OE_SEC_NING ? sc.sec : '' };
-}
-function oeSegCampos(act0, sec0, sug) { // dos listas: actividad agrupada y sector, con «Nueva…». Devuelve { el, act(), sec() }
+function oeSegCampos(act0, sec0) { // dos listas obligatorias: actividad agrupada y sector, con «Nueva…». Sin valor por defecto: la persona elige o crea. Devuelve { el, act(), sec(), falta() }
   const LS = oeListaSeg(), mk = (lista, val, vacio, nuevo, titulo, ayuda) => {
     const sl = h('select', {}); let prev = '';
-    const poner = v => { if (v && !Array.from(sl.options).some(o => o.value === v)) sl.insertBefore(h('option', { value: v }, v), sl.querySelector('option[value="__nuevo"]')); sl.value = v || ''; prev = sl.value; };
+    const marca = () => sl.classList.toggle('falta', !sl.value || sl.value === '__nuevo'), poner = v => { if (v && !Array.from(sl.options).some(o => o.value === v)) sl.insertBefore(h('option', { value: v }, v), sl.querySelector('option[value="__nuevo"]')); sl.value = v || ''; prev = sl.value; marca(); };
     sl.appendChild(h('option', { value: '' }, vacio)); lista.forEach(v => sl.appendChild(h('option', { value: v }, v))); sl.appendChild(h('option', { value: '__nuevo' }, nuevo));
-    sl.onchange = async () => { if (sl.value !== '__nuevo') { prev = sl.value; return; } const v = await avDialogo({ titulo: titulo, ayuda: ayuda, campo: true, valor: '', ok: 'Crear' }), t = (v || '').trim().toUpperCase().slice(0, 40); if (t) poner(t); else sl.value = prev; };
+    sl.onchange = async () => { if (sl.value !== '__nuevo') { prev = sl.value; marca(); return; } const v = await avDialogo({ titulo: titulo, ayuda: ayuda, campo: true, valor: '', ok: 'Crear' }), t = (v || '').trim().toUpperCase().slice(0, 40); if (t) poner(t); else { sl.value = prev; marca(); } };
     poner(val); return sl; };
-  const sa = mk(LS.acts, act0 ? oeNom(act0) : '', sug && sug.act ? 'Automática: ' + sug.act : 'Automática (por los códigos del TXT)', '＋ Nueva actividad…', 'Nueva actividad', 'Nombre de la actividad agrupada. Ej: SELLO'),
-    ss = mk(LS.secs, sec0 || (sug && sug.sec) || '', 'Elegir sector…', '＋ Nuevo sector…', 'Nuevo sector', 'Nombre del sector. Ej: CALZADA ORIENTAL');
-  return { el: h('div', { class: 'av-seg-c' }, h('div', {}, h('label', {}, 'Actividad'), sa), h('div', {}, h('label', {}, 'Sector'), ss)), act: () => sa.value === '__nuevo' ? '' : sa.value, sec: () => ss.value === '__nuevo' ? '' : ss.value };
+  const sa = mk(LS.acts, act0 ? oeNom(act0) : '', 'Elegir actividad…', '＋ Nueva actividad…', 'Nueva actividad', 'Nombre de la actividad agrupada. Ej: SELLO'),
+    ss = mk(LS.secs, sec0 || '', 'Elegir sector…', '＋ Nuevo sector…', 'Nuevo sector', 'Nombre del sector. Ej: CALZADA ORIENTAL');
+  return { el: h('div', { class: 'av-seg-c' }, h('div', {}, h('label', {}, 'Actividad'), sa), h('div', {}, h('label', {}, 'Sector'), ss)), act: () => sa.value === '__nuevo' ? '' : sa.value, sec: () => ss.value === '__nuevo' ? '' : ss.value, falta: () => !(sa.value && sa.value !== '__nuevo' && ss.value && ss.value !== '__nuevo') };
 }
 function oeConvDialogo(res) { // tabla de conversiones: de qué código del TXT sale cada actividad del agrupado y por qué regla
   const cont = document.querySelector('.av-grid.av-full') || document.body, fondo = h('div', { class: 'av-dlg-f' }), cerrar = () => fondo.remove(); let prev = null;
@@ -3498,8 +3492,8 @@ function oeConvDialogo(res) { // tabla de conversiones: de qué código del TXT 
 }
 function oeSegDialogo(archivo, act0, sec0) { // corregir la actividad y el sector de un TXT ya cargado (el TXT no cambia)
   return new Promise(fin => {
-    const cont = document.querySelector('.av-grid.av-full') || document.body, fondo = h('div', { class: 'av-dlg-f' }), cerrar = v => { fondo.remove(); fin(v); }, cp = oeSegCampos(act0, sec0, null);
-    const bOk = h('button', { style: 'width:auto;min-height:40px;padding:0 18px', onclick: () => { if (!cp.sec()) { banner('Elige el sector.'); return; } cerrar({ act: cp.act(), sec: cp.sec() }); } }, 'Guardar');
+    const cont = document.querySelector('.av-grid.av-full') || document.body, fondo = h('div', { class: 'av-dlg-f' }), cerrar = v => { fondo.remove(); fin(v); }, cp = oeSegCampos(act0, sec0);
+    const bOk = h('button', { style: 'width:auto;min-height:40px;padding:0 18px', onclick: () => { if (cp.falta()) { banner('Elige o crea la actividad y el sector.'); return; } cerrar({ act: cp.act(), sec: cp.sec() }); } }, 'Guardar');
     fondo.appendChild(h('div', { class: 'av-dlg', style: 'width:min(520px,100%)' }, h('div', { style: 'font-size:17px;font-weight:800;margin-bottom:4px' }, 'Actividad y sector'), h('div', { class: 'small', style: 'word-break:break-all' }, archivo), cp.el,
       h('div', { style: 'display:flex;gap:8px;justify-content:flex-end;margin-top:12px' }, h('button', { class: 'sec', style: 'width:auto;min-height:40px;padding:0 16px', onclick: () => cerrar(null) }, 'Cancelar'), bOk)));
     fondo.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); cerrar(null); } });
@@ -3517,11 +3511,12 @@ function cargarLevDash() { // el Dashboard carga los TXT a nombre del topógrafo
         h('small', { style: 'color:#4b5b67' }, a.err ? a.err : (a.res.capas.length + ' códigos · ' + a.res.n + ' puntos · fecha ' + fmtF(a.fecha || fec.value) + (a.fecha ? ' (del nombre)' : '') + (a.ok ? ' · subido' : ''))))),
       !a.err && !a.ok && a.cp ? a.cp.el : null)));
     bSub.disabled = !A.some(a => !a.err && !a.ok); };
-  const faltaSec = () => A.some(a => !a.err && !a.ok && a.cp && !a.cp.sec());
-  fin.onchange = async () => { A = []; await oeEjesEsperar(4000); for (const f of Array.from(fin.files || [])) { const t = await f.text(), res = levParse(t), err = res.error || (res.geo ? 'El TXT viene en latitud/longitud; se necesita en coordenadas planas.' : ''), sug = err ? null : oeSugerirSeg(f.name, t); A.push({ f: f, txt: t, res: res, err: err, fecha: levFecha(f.name), cp: err ? null : oeSegCampos('', '', sug) }); } fin.value = ''; pinta(); };
+  const faltaSec = () => A.some(a => !a.err && !a.ok && a.cp && a.cp.falta());
+  fin.onchange = async () => { A = []; await oeEjesEsperar(4000); for (const f of Array.from(fin.files || [])) { const t = await f.text(), res = levParse(t), err = res.error || (res.geo ? 'El TXT viene en latitud/longitud; se necesita en coordenadas planas.' : '');
+      A.push({ f: f, txt: t, res: res, err: err, fecha: levFecha(f.name), cp: err ? null : oeSegCampos('', '') }); } fin.value = ''; pinta(); };
   fec.onchange = pinta;
   const cerrar = () => fondo.remove();
-  bSub.onclick = async () => { if (faltaSec()) { banner('Elige el sector de cada TXT antes de subir.'); return; } bSub.disabled = true; let n = 0, mal = 0;
+  bSub.onclick = async () => { if (faltaSec()) { banner('Elige o crea la actividad y el sector de cada TXT antes de subir.'); return; } bSub.disabled = true; let n = 0, mal = 0;
     for (const a of A) { if (a.err || a.ok) continue; bSub.textContent = '⏳ ' + (n + mal + 1) + ' de ' + A.filter(x => !x.err).length + '…';
       try { const subir = modo => api({ accion: 'admin_oe_lev_subir', llave: LLAVE, fecha: a.fecha || fec.value, archivo: a.f.name, capas: a.res.capas.map(c => { const o = Object.assign({}, c); delete o.rxyz; return o; }), txt: a.txt, calc: OE_CALC, modo: modo, act: a.cp.act(), sec: a.cp.sec() });
         let r = await subir('');
@@ -3914,7 +3909,7 @@ function oeXlsAgr(V, avisos, rango, AG) { // Excel del modo agrupado: una fila p
   });
   const hres = ['Actividad', 'Sector', 'Tipo', 'Archivos TXT', 'Tramos', 'Longitud de tramos (m)', 'Área en planta (m²)', 'Puntos'];
   const pre = { nombre: 'Resumen', aoa: [[MARCA.t + ' — OBRA EJECUTADA · CUADRO DE CANTIDADES (AGRUPADO)'], [], ['Rango', rango], ['Superficies', res.length], ['Generado', new Date().toLocaleString('es-CO')],
-    ['Nota', 'Una superficie por actividad y sector, con todos sus códigos juntos. Donde dos levantamientos se traslapan manda el más reciente: el área no se cuenta dos veces. Sector: el elegido al cargar el TXT o, si no se eligió, el que resulta del eje del plano (antes de K' + Math.floor(oeSecCfg().k / 1000) + '+' + String(oeSecCfg().k % 1000).padStart(3, '0') + ' = ' + oeSecCfg().ini + '; desde ahí, a más de ' + oeSecCfg().lim + ' m a la derecha de las marcas K = ' + oeSecCfg().der + '; el resto = ' + oeSecCfg().izq + '). Sin volúmenes: requieren la superficie de terreno natural.'], [], hres].concat(res),
+    ['Nota', 'Una superficie por actividad y sector, con todos sus códigos juntos. Donde dos levantamientos se traslapan manda el más reciente: el área no se cuenta dos veces. Actividad y sector: los elegidos al cargar cada TXT; en los TXT anteriores a esa norma, el que resulta de los códigos y del eje del plano (antes de K' + Math.floor(oeSecCfg().k / 1000) + '+' + String(oeSecCfg().k % 1000).padStart(3, '0') + ' = ' + oeSecCfg().ini + '; desde ahí, a más de ' + oeSecCfg().lim + ' m a la derecha de las marcas K = ' + oeSecCfg().der + '; el resto = ' + oeSecCfg().izq + '). Sin volúmenes: requieren la superficie de terreno natural.'], [], hres].concat(res),
     cols: hres.map((t, j) => ({ wch: j === 4 ? 60 : j <= 1 ? 24 : 18 })), merges: [{ s: { r: 0, c: 0 }, e: { r: 0, c: hres.length - 1 } }] };
   const extras = [{ nombre: 'Detalle por TXT', cols: ['Actividad', 'Sector', 'Sector asignado por', 'Lado del eje', 'Abscisa media', 'Fecha', 'Archivo TXT', 'Cargado por', 'Puntos del TXT', 'Puntos usados', 'Reemplazados por uno más reciente'], rows: det }];
   if (AG && AG.conv) { extras.push({ nombre: 'Conversiones', cols: ['Código del TXT', 'Actividad', 'Regla', 'Archivos TXT', 'Puntos'], rows: AG.conv.map(q => [q.cod, q.act, q.regla, q.archivos, q.puntos]).concat([['', '', '', '', ''], ['Sin código de actividad, por el nombre del archivo:', OE_NOM_JAR.source + ' → JARILLON · ' + OE_NOM_EXC.source + ' → EXC', '', '', ''], ['Códigos de borde (siguen a la actividad del TXT):', Array.from(OE_BORDES).join(', '), '', '', '']]) });
@@ -4324,10 +4319,10 @@ async function pintarOeAvance(c) {
     if (AGR) AGR.sups.forEach(sp => sp.fl.forEach(f => { const o = segDe[f.k] = segDe[f.k] || { acts: [], sec: f.sec, man: f.man }; if (o.acts.indexOf(sp.act) < 0) o.acts.push(sp.act); }));
     L0.forEach(x => { if (x.act || x.sec) { const k = x.fecha + '|' + x.llave + '|' + x.archivo, o = segDe[k] = segDe[k] || { acts: [], sec: '', man: true }; if (x.act && o.acts.indexOf(oeNom(x.act)) < 0) o.acts = [oeNom(x.act)]; if (x.sec) { o.sec = x.sec; o.man = true; } } });
     const segmentar = async a => { const k = a.fecha + '|' + a.llave + '|' + a.archivo, o = segDe[k] || { acts: [], sec: '' }, st = L0.find(x => x.fecha === a.fecha && x.llave === a.llave && x.archivo === a.archivo) || {};
-      const r0 = await oeSegDialogo(a.archivo, st.act || '', st.sec || o.sec || ''); if (!r0) return;
+      const r0 = await oeSegDialogo(a.archivo, st.act || (o.acts.length === 1 ? o.acts[0] : ''), st.sec || o.sec || ''); if (!r0) return;
       try { const r = await api({ accion: 'admin_oe_lev_seg', llave: LLAVE, fecha: a.fecha, top: a.llave, archivo: a.archivo, act: r0.act, sec: r0.sec }); if (!r.ok) { banner(r.mensaje || 'No se pudo guardar.'); return; }
-        banner('✔ Guardado: ' + (r0.act || 'actividad automática') + ' · ' + r0.sec + '. Queda en el control de cambios.', 'ok'); OEAV = null; CDB.del('admin_oe'); pintarOe(); } catch (e3) { banner('No se pudo guardar (sin conexión).'); } };
-    Object.keys(arch).map(k => arch[k]).sort((x, y) => y.fecha.localeCompare(x.fecha) || x.archivo.localeCompare(y.archivo)).forEach(a => fb.appendChild(h('tr', {}, h('td', { style: 'white-space:nowrap' }, fmtF(a.fecha)), h('td', {}, nomTop(a.topografo, a.llave)), h('td', { style: 'word-break:break-all' }, a.archivo), h('td', {}, a.capas.map(oeNom).join(', ')), h('td', {}, (() => { const o = segDe[a.fecha + '|' + a.llave + '|' + a.archivo]; return o ? (o.acts.join(', ') || 'Automática') + ' · ' + (o.sec || '—') : '—'; })(), ed ? h('button', { type: 'button', class: 'av-lapiz', title: 'Cambiar actividad y sector (el TXT no cambia)', style: 'margin-left:6px', onclick: () => segmentar(a) }, '✎') : null),
+        banner('✔ Guardado: ' + r0.act + ' · ' + r0.sec + '. Queda en el control de cambios.', 'ok'); OEAV = null; CDB.del('admin_oe'); pintarOe(); } catch (e3) { banner('No se pudo guardar (sin conexión).'); } };
+    Object.keys(arch).map(k => arch[k]).sort((x, y) => y.fecha.localeCompare(x.fecha) || x.archivo.localeCompare(y.archivo)).forEach(a => fb.appendChild(h('tr', {}, h('td', { style: 'white-space:nowrap' }, fmtF(a.fecha)), h('td', {}, nomTop(a.topografo, a.llave)), h('td', { style: 'word-break:break-all' }, a.archivo), h('td', {}, a.capas.map(oeNom).join(', ')), h('td', {}, (() => { const o = segDe[a.fecha + '|' + a.llave + '|' + a.archivo]; return o ? (o.acts.join(', ') || 'Sin asignar') + ' · ' + (o.sec || '—') : '—'; })(), ed ? h('button', { type: 'button', class: 'av-lapiz', title: 'Cambiar actividad y sector (el TXT no cambia)', style: 'margin-left:6px', onclick: () => segmentar(a) }, '✎') : null),
       h('td', { style: 'text-align:center' }, h('button', { style: 'width:auto;min-height:32px;padding:4px 12px;background:#1565c0', title: 'Ver en el mapa dónde está este levantamiento', onclick: () => verLevMapa(a) }, '📍 Ver')),
       ed ? h('td', { style: 'text-align:center' }, h('button', { class: 'sec', style: 'width:auto;min-height:32px;padding:4px 12px', onclick: () => bajarTxt(a) }, '⬇ TXT')) : null,
       ed ? h('td', { style: 'text-align:center' }, h('button', { class: 'sec', style: 'width:auto;min-height:32px;padding:4px 12px;color:#b3261e;border-color:#e6b4b0', onclick: () => anular(a) }, 'Anular')) : null)));
