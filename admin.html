@@ -257,6 +257,7 @@ header>span{gap:6px!important;min-width:0}
 .cuNom{display:flex;gap:8px;flex-wrap:wrap}.cuCard .cuNom input{flex:1 1 220px;width:auto;margin:0}.cuNom button{width:auto}
 .cuT{width:100%;border-collapse:collapse;font-size:13.5px}.cuT th{position:sticky;top:0;background:#f4f7f9;text-align:left;padding:6px 8px;white-space:nowrap}.cuT td{padding:6px 8px;border-top:1px solid #e3e8ec;vertical-align:top}
 .cuT tr.sel td{background:#fff8e1}.cuEd{border:1px solid #cfd8de;border-radius:12px;padding:12px;margin:0 0 10px;background:#fafcfd}.cuEd label{display:inline-flex;align-items:center;gap:6px;margin:2px 12px 2px 0;font-weight:600;font-size:13.5px}.cuCard .cuEd input[type=checkbox]{width:auto;margin:0;min-height:0}.cuCard .cuEd input[type=text]{margin:0 0 8px}
+.cuMx{border-collapse:collapse;margin:8px 0 4px;width:100%;max-width:420px}.cuMx th{text-align:left;font-size:12.5px;color:#4a5560;padding:4px 8px;border-bottom:2px solid #cfd8de}.cuMx td{padding:5px 8px;border-bottom:1px solid #e6ebef;font-weight:600;font-size:14px}.cuMx td.ck,.cuMx th:not(:first-child){text-align:center;width:90px}.cuCard .cuMx input[type=checkbox]{width:20px;height:20px;margin:0;min-height:0}.cuRes{font-size:13.5px;font-weight:700;color:#0a5a8a;background:#eaf4fb;border-radius:8px;padding:6px 10px;margin:4px 0}.cuBar{position:relative;height:24px;background:#e6ebef;border-radius:12px;overflow:hidden;margin:8px 0}.cuBar[hidden]{display:none}.cuBarI{height:100%;width:0;background:#2e9e57;transition:width .35s}.cuBarT{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;color:#12301d}
 @media(max-width:700px){.cuF{grid-template-columns:1fr;gap:2px 0}.cuF>b{margin-top:6px}}
 .clOv{position:fixed;inset:0;z-index:9999;background:rgba(15,32,22,.72);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}.clOv[hidden]{display:none}
 .clCard{background:#fff;border-radius:16px;max-width:460px;width:100%;padding:22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
@@ -720,7 +721,7 @@ async function guardarNuevaLlave() {
 const CU_MODS = [['TODOS', 'Todos'], ['PARTE', 'Parte diario'], ['TRANSPORTES', 'Transportes'], ['MAQUINARIA', 'Maquinaria'], ['ACERO', 'Acero'], ['OE', 'O. Ejecutada']];
 let CU = null, CUTAB = 'yo', CUSEL = '', CUQ = '';
 const cuNomMod = t => (CU_MODS.find(x => x[0] === t) || [0, t])[1];
-const cuChips = (L, vacio) => L && L.length ? L.map(t => h('span', { class: 'cuChip' }, cuNomMod(t))) : [h('span', { class: 'cuChip no' }, vacio)];
+const cuChips = (L, vacio) => L && L.length ? (L.indexOf('TODOS') >= 0 ? CU_MODS.filter(x => x[0] !== 'TODOS').map(x => x[0]) : L).map(t => h('span', { class: 'cuChip' }, cuNomMod(t))) : [h('span', { class: 'cuChip no' }, vacio)];
 const cuDias = f => f && CU && CU.hoy ? Math.round((Date.parse(f) - Date.parse(CU.hoy)) / 864e5) : null;
 function cuVence(u) {
   if (!u.admin) return '—';
@@ -768,29 +769,63 @@ function cambiarLlaveVoluntario() {
   $('clCancelar').hidden = false; $('cambioLlave').hidden = false; $('clNueva').value = ''; $('clRep').value = ''; $('clMsg').textContent = '';
   setTimeout(() => { try { $('clNueva').focus(); } catch (e) {} }, 150);
 }
+const CU_VIS = CU_MODS.filter(x => x[0] !== 'TODOS');
+const cuExp = L => !L || !L.length || L.indexOf('TODOS') >= 0 ? CU_VIS.map(x => x[0]) : L;
 function cuEditor(c, u) {
   const msg = h('div', { class: 'small', style: 'min-height:18px' });
   const nom = h('input', { type: 'text', value: u.nombre, maxlength: '60', style: 'width:100%;margin:0 0 8px' });
   const est = h('select', { style: 'width:auto;margin:0 0 8px' }, ['ACTIVO', 'INACTIVO'].map(x => h('option', { value: x, selected: x === u.estado ? 'selected' : null }, x)));
-  const cb = (L, t) => { const i = h('input', { type: 'checkbox' }); i.checked = L.indexOf(t) >= 0; i.dataset.t = t; return i; };
-  const ver = CU_MODS.map(([t, n]) => h('label', {}, cb(u.mod, t), n)), ed = CU_MODS.map(([t, n]) => h('label', {}, cb(u.edita, t), n));
-  const marcados = L => L.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.dataset.t);
+  const V = cuExp(u.mod), E = cuExp(u.edita && u.edita.length ? u.edita : []), cv = {}, ce = {};
+  const caja = (t, on) => { const i = h('input', { type: 'checkbox' }); i.checked = on; return i; };
+  CU_VIS.forEach(([t]) => { cv[t] = caja(t, V.indexOf(t) >= 0); ce[t] = caja(t, u.admin && (u.edita || []).length && E.indexOf(t) >= 0); });
+  const resumen = h('div', { class: 'cuRes' });
+  const nombres = L => L.length ? L.map(cuNomMod).join(', ') : 'ninguna';
+  const refrescar = () => {
+    const ver = CU_VIS.filter(([t]) => cv[t].checked).map(x => x[0]), ed = CU_VIS.filter(([t]) => ce[t].checked).map(x => x[0]);
+    resumen.textContent = u.admin ? 'Verá: ' + nombres(ver) + '.  Editará: ' + nombres(ed) + (ed.length ? '.' : ' (solo mira).') : 'Podrá usar: ' + nombres(ver) + '.';
+  };
+  CU_VIS.forEach(([t]) => {
+    cv[t].onchange = () => { if (!cv[t].checked) ce[t].checked = false; refrescar(); };
+    ce[t].onchange = () => { if (ce[t].checked) cv[t].checked = true; refrescar(); };
+  });
+  const todo = on => { CU_VIS.forEach(([t]) => { cv[t].checked = on; if (!on || false) ce[t].checked = false; }); refrescar(); };
+  const todoEd = () => { CU_VIS.forEach(([t]) => { cv[t].checked = true; ce[t].checked = true; }); refrescar(); };
+  const barra = h('div', { class: 'cuBar', hidden: true }, h('div', { class: 'cuBarI' }), h('span', { class: 'cuBarT' }));
+  const prog = (p, t) => { barra.hidden = false; barra.firstChild.style.width = p + '%'; barra.lastChild.textContent = t; };
+  const bGuardar = h('button', { type: 'button' }, 'Guardar'), bCancelar = h('button', { type: 'button', class: 'sec', onclick: () => { CUSEL = ''; pintarCuenta(); } }, 'Cancelar');
   const guardar = async () => {
     msg.style.color = '#b3261e'; msg.textContent = '';
-    if (nom.value.trim() !== u.nombre) { const ok = await cuGuardarNombre(u.cod, nom.value, msg); if (!ok) return; }
-    const campos = { estado: est.value, mod: marcados(ver), edita: marcados(ed) };
-    if (!campos.mod.length) { msg.textContent = 'Elige al menos un módulo que pueda ver.'; return; }
+    const ver = CU_VIS.filter(([t]) => cv[t].checked).map(x => x[0]), ed = CU_VIS.filter(([t]) => ce[t].checked).map(x => x[0]);
+    if (!ver.length) { msg.textContent = u.admin ? 'Marca al menos una vista que pueda ver.' : 'Marca al menos una app que pueda usar.'; return; }
+    bGuardar.disabled = bCancelar.disabled = true; let pct = 5, tm = null;
+    const fin = () => { if (tm) clearInterval(tm); bGuardar.disabled = bCancelar.disabled = false; };
     try {
+      prog(pct, 'Preparando…');
+      if (nom.value.trim() !== u.nombre) { prog(15, 'Guardando el nombre…'); const ok = await cuGuardarNombre(u.cod, nom.value, msg); if (!ok) { fin(); barra.hidden = true; return; } }
+      pct = 35; prog(pct, 'Aplicando los permisos…');
+      tm = setInterval(() => { if (pct < 90) { pct += 3; prog(pct, 'Aplicando los permisos…'); } }, 400);
+      const campos = { estado: est.value, mod: ver }; if (u.admin) campos.edita = ed;
       const r = await api({ accion: 'admin_cuenta_permisos', llave: LLAVE, cod: u.cod, campos: campos }, 60000);
-      if (!r || !r.ok) { msg.textContent = (r && r.mensaje) || 'No se pudo guardar.'; return; }
+      if (!r || !r.ok) { fin(); barra.hidden = true; msg.textContent = (r && r.mensaje) || 'No se pudo guardar.'; return; }
+      clearInterval(tm); tm = null; prog(100, '✔ Cambios aplicados');
       const i = CU.usuarios.findIndex(z => z.cod === u.cod); if (i >= 0) CU.usuarios[i] = r.usuario;
-      CUSEL = ''; CDB.del('admin'); banner(r.cambios ? '✔ Permisos guardados para ' + r.usuario.nombre + '. Rigen en unos minutos.' : 'Sin cambios en los permisos', 'ok'); pintarCuenta();
-    } catch (e) { msg.textContent = 'Sin señal: no se guardó.'; }
+      CDB.del('admin'); banner(r.cambios ? '✔ Permisos guardados para ' + r.usuario.nombre + '. Rigen en unos minutos.' : 'Sin cambios en los permisos', 'ok');
+      await new Promise(f => setTimeout(f, 700)); CUSEL = ''; pintarCuenta();
+    } catch (e) { fin(); barra.hidden = true; msg.textContent = 'Sin señal: no se guardó.'; }
   };
+  bGuardar.onclick = guardar;
+  const filas = CU_VIS.map(([t, n]) => u.admin ? h('tr', {}, h('td', {}, n), h('td', { class: 'ck' }, cv[t]), h('td', { class: 'ck' }, ce[t])) : h('tr', {}, h('td', {}, n), h('td', { class: 'ck' }, cv[t])));
+  const mx = h('table', { class: 'cuMx' }, h('thead', {}, h('tr', {}, h('th', {}, u.admin ? 'Vista' : 'App'), h('th', {}, u.admin ? 'Ver' : 'Puede usar'), u.admin ? h('th', {}, 'Editar') : null)), h('tbody', {}, filas));
+  refrescar();
   c.appendChild(h('div', { class: 'cuEd' }, h('b', {}, 'Editar ' + u.cod + ' · ' + u.rol), h('div', { style: 'margin:8px 0 2px;font-weight:700;font-size:13px' }, 'Nombre de usuario'), nom,
-    h('div', { style: 'font-weight:700;font-size:13px' }, 'Estado ', est), h('div', { style: 'font-weight:700;font-size:13px;margin-top:4px' }, 'Puede ver'), h('div', {}, ver), h('div', { style: 'font-weight:700;font-size:13px;margin-top:6px' }, 'Puede editar (sin marcar = solo ver)'), h('div', {}, ed),
-    h('div', { class: 'small', style: 'margin-top:6px' }, 'Un usuario INACTIVO no entra a ninguna aplicación. La llave no se toca desde aquí.'),
-    h('div', { style: 'display:flex;gap:8px;margin-top:8px' }, h('button', { type: 'button', onclick: guardar }, 'Guardar'), h('button', { type: 'button', class: 'sec', onclick: () => { CUSEL = ''; pintarCuenta(); } }, 'Cancelar')), msg));
+    h('div', { style: 'font-weight:700;font-size:13px' }, 'Estado ', est),
+    mx,
+    h('div', { style: 'display:flex;gap:8px;margin:6px 0' }, h('button', { type: 'button', class: 'sec', style: 'width:auto;min-height:32px;padding:0 12px', onclick: () => todo(true) }, u.admin ? 'Ver todo' : 'Todas las apps'),
+      u.admin ? h('button', { type: 'button', class: 'sec', style: 'width:auto;min-height:32px;padding:0 12px', onclick: todoEd }, 'Ver y editar todo') : null,
+      h('button', { type: 'button', class: 'sec', style: 'width:auto;min-height:32px;padding:0 12px', onclick: () => todo(false) }, 'Quitar todo')),
+    resumen,
+    h('div', { class: 'small', style: 'margin-top:6px' }, (u.admin ? 'Editar incluye ver. Sin editar marcado, solo mira. ' : '') + 'Un usuario INACTIVO no entra a ninguna aplicación. La llave no se toca desde aquí.'),
+    h('div', { style: 'display:flex;gap:8px;margin-top:8px' }, bGuardar, bCancelar), barra, msg));
 }
 function cuUsuarios(c) {
   const U = CU.usuarios || [], sel = U.find(u => u.cod === CUSEL);
@@ -802,7 +837,7 @@ function cuUsuarios(c) {
     tb.textContent = ''; const k = norm(CUQ);
     U.filter(u => !k || norm([u.cod, u.nombre, u.rol, u.estado].join(' ')).indexOf(k) >= 0).forEach(u => tb.appendChild(h('tr', { class: u.cod === CUSEL ? 'sel' : '' },
       h('td', { style: 'white-space:nowrap;font-weight:700' }, u.cod), h('td', {}, u.nombre), h('td', { class: 'small' }, u.rol.replace('ADMINISTRADOR', 'ADMIN.')),
-      h('td', { style: 'font-weight:700;color:' + (u.estado === 'ACTIVO' ? '#0a7a32' : '#b3261e') }, u.estado), h('td', {}, cuChips(u.mod, '—')), h('td', {}, cuChips(u.edita, 'Solo ver')), h('td', { class: 'small' }, cuVence(u)),
+      h('td', { style: 'font-weight:700;color:' + (u.estado === 'ACTIVO' ? '#0a7a32' : '#b3261e') }, u.estado), h('td', {}, cuChips(u.mod, '—')), h('td', {}, u.admin ? cuChips(u.edita, 'Solo ver') : h('span', { class: 'small' }, '—')), h('td', { class: 'small' }, cuVence(u)),
       h('td', {}, u.super ? '' : h('button', { type: 'button', style: 'width:auto;min-height:32px;padding:0 12px', onclick: () => { CUSEL = u.cod; pintarCuenta(); } }, 'Editar')))));
   };
   pintaFilas();
