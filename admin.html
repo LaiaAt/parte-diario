@@ -4117,6 +4117,7 @@ async function oeAgrObtener(L0, avance, rango) { // L0: filas por TXT y código 
       const ks = Object.keys(arch), files = [], crudos = [], T = await oeTxtLote(arch, ks, avance);
       ks.forEach(k => { const a = arch[k], t = T[k]; if (!t) { crudos.push(k); return; } const porD = oePtsTxt(t); if (!porD) { crudos.push(k); return; } a.porD = porD; files.push(a); }); // a.h = marca del contenido del TXT (la usa el cuaderno de cada superficie)
       files.sort((a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : 0);
+      if (avance) avance(ks.length, ks.length, 'calc');
       const res = await oeAgrCalc(files, true); res.crudos = crudos.sort(); res.sig = sig; OEAGRM[sig] = res; if (rango) { OEAGRU[rango] = sig; CDB.set('oeagr_u|' + rango, sig); }
       try { await CDB.set('oeagr|' + sig, res); const ix = (await CDB.get('oeagr_ix')) || []; ix.push(sig); while (ix.length > 6) CDB.del('oeagr|' + ix.shift()); await CDB.set('oeagr_ix', ix); } catch (e) {}
       return res;
@@ -4370,14 +4371,15 @@ async function pintarOeAvance(c) {
   const L0 = A0.filter(x => !OEAVF.top || x.llave === OEAVF.top);
   // Agrupado: una superficie por actividad. Viendo un solo TXT se muestra ese TXT tal cual (crudo)
   const modoAgr = OEMODO === 'agrupado' && !OEFOCO && L0.length > 0, ejesOk = !!OEEJES, sigAgr = modoAgr && ejesOk ? oeAgrSig(L0) : '', rangoAgr = oeAgrRango(), agrNuevo = modoAgr && ejesOk ? (OEAGRM[sigAgr] || null) : null, agrViejo = modoAgr && ejesOk && !agrNuevo && OEAGRU[rangoAgr] ? (OEAGRM[OEAGRU[rangoAgr]] || null) : null, AGR = agrNuevo || agrViejo, AGRVIEJO = !agrNuevo && !!agrViejo; OEAGRACT = sigAgr; // con un resultado anterior del mismo rango se ve ese mientras se actualiza
-  if (modoAgr && ejesOk && !agrNuevo && !OEAGRF[sigAgr] && !OEAGRB[sigAgr]) (OEAGRPROG = [0, 0], oeAgrObtener(L0, (i, n) => { OEAGRPROG = [i, n]; const t = document.querySelector('.av-agr-prog b'); if (t) t.textContent = i + ' de ' + n; }, rangoAgr)
-    .then(() => { if (OEAGRACT === sigAgr && MOD === 'oe' && OETAB === 'avance') { const y = window.scrollY; pintarOe(); window.scrollTo(0, y); } })
+  if (modoAgr && ejesOk && !agrNuevo && !OEAGRF[sigAgr] && !OEAGRB[sigAgr]) (OEAGRPROG = [0, 0], oeAgrObtener(L0, (i, n, fase) => { OEAGRPROG = [i, n, fase || '']; const t = document.querySelector('.av-agr-prog b'); if (t) t.textContent = fase === 'calc' ? 'Calculando las superficies de ' + n + ' TXT… esto tarda unos minutos' : 'Bajando TXT: ' + i + ' de ' + n; }, rangoAgr)
+    .then(() => { banner('✔ TXT agrupados. Ya puedes ver las actividades.', 'ok'); if (OEAGRACT === sigAgr && MOD === 'oe' && OETAB === 'avance') { const y = window.scrollY; pintarOe(); window.scrollTo(0, y); } })
     .catch(() => { OEAGRF[sigAgr] = true; if (OEAGRACT === sigAgr && MOD === 'oe' && OETAB === 'avance') pintarOe(); }));
   const A = AGR ? oeAgrFilas(AGR).concat(L0.filter(x => AGR.crudos.indexOf(oeAgrArchK(x)) >= 0)) : A0; // los TXT que no se pudieron agrupar (sin coordenadas planas o sin bajar) se muestran crudos
   if (!A.length) c.appendChild(h('div', { class: 'trok', style: 'margin-bottom:8px' }, 'No hay TXT en estas fechas.')); // el mapa se muestra igual (plano base y ubicación en obra)
   const capas = AGR ? Array.from(new Set(A.slice().sort((p, q) => String(p.sec || '').localeCompare(String(q.sec || '')) || String(p.act || p.capa).localeCompare(String(q.act || q.capa))).map(x => x.capa))) : Array.from(new Set(A.map(x => x.capa))).sort(), capas0 = Array.from(new Set(A0.map(x => x.capa))).sort(), tops = Array.from(new Set(A0.map(x => x.llave))).sort((a, b) => (nomDe(a) || a).localeCompare(nomDe(b) || b));
   const actDe = cp => { const x = AGR ? A.find(y => y.capa === cp) : null; return x && x.act ? x.act : cp; }, acts = Array.from(new Set(capas.map(actDe))).sort();
-  const col = cp => OEAV_COL[acts.indexOf(actDe(cp)) % OEAV_COL.length];
+  const OECOLU = (() => { try { return JSON.parse(localStorage.getItem('oe_col_act') || '{}') || {}; } catch (e) { return {}; } })(); // colores que el usuario eligió por actividad
+  const col = cp => OECOLU[actDe(cp)] || OEAV_COL[acts.indexOf(actDe(cp)) % OEAV_COL.length];
   const sectores = AGR ? Array.from(new Set(A.filter(x => x.sec).map(x => x.sec))).sort() : [];
   const cfS = oeSecCfg(), secsTodos = AGR ? Array.from(new Set([cfS.der, cfS.izq, cfS.ini].concat(sectores))) : [];
   if (OEAVF.sec && secsTodos.indexOf(OEAVF.sec) < 0) OEAVF.sec = '';
@@ -4476,7 +4478,7 @@ async function pintarOeAvance(c) {
   OEAVF.sec = ''; // el sector se elige con su casilla en «Qué ver»
   const tarj = h('div', { class: 'av-tarj' }); c.appendChild(tarj);
   tarj.appendChild(h('div', { class: 'av-top av-bl-mapa' }, h('div', { class: 'av-res', style: 'flex:1;min-width:200px;margin:0' }, kA.el, ' · ', kD.el, ' · ', kC.el), selTop));
-  if (modoAgr && (!AGR || AGRVIEJO)) tarj.appendChild(h('div', { class: 'av-agr-prog' }, OEAGRF[sigAgr] ? '⚠ No se pudo agrupar. Se ven los TXT tal cual.' : [h('span', {}, '⏳ Agrupando… '), h('b', {}, OEAGRPROG[1] ? OEAGRPROG[0] + ' de ' + OEAGRPROG[1] : '')]));
+  if (modoAgr && (!AGR || AGRVIEJO)) tarj.appendChild(h('div', { class: 'av-agr-prog' }, OEAGRF[sigAgr] ? '⚠ No se pudo agrupar. Se ven los TXT tal cual.' : [h('span', {}, '⏳ Agrupando los TXT por actividad. '), h('b', {}, OEAGRPROG[2] === 'calc' ? 'Calculando las superficies de ' + OEAGRPROG[1] + ' TXT… esto tarda unos minutos' : OEAGRPROG[1] ? 'Bajando TXT: ' + OEAGRPROG[0] + ' de ' + OEAGRPROG[1] : ''), h('small', { style: 'display:block;font-weight:400;margin-top:2px' }, 'Solo la primera vez en este equipo: queda guardado y después abre al instante. Este aviso se quita solo al terminar.')]));
   if (AGR && (AGR.avisos.length || AGR.crudos.length)) tarj.appendChild(h('div', { class: 'av-agr-av' }, AGR.avisos.map(t => h('div', {}, '⚠ ' + t)), AGR.crudos.length ? h('div', {}, '⚠ ' + AGR.crudos.length + (AGR.crudos.length === 1 ? ' TXT sin agrupar.' : ' TXT sin agrupar.')) : null));
   // panel de actividades (leyenda) + mapa
   const lista = h('div', { class: 'av-lista' + (AGR ? ' con-sec' : '') });
@@ -4496,6 +4498,9 @@ async function pintarOeAvance(c) {
     const fila = h('div', { class: 'av-fila', title: otros.length ? 'Incluye los códigos: ' + cods.join(', ') : 'Toca para mostrar u ocultar', onclick: () => { if (OEOCULTAS.has(cp)) OEOCULTAS.delete(cp); else OEOCULTAS.add(cp); refrescar(false); } }, caja,
       h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'av-f1' }, nomEl, h('span', { class: 'av-f-m' }, ar ? oeFmt(Math.round(ar)) + ' m²' : nPt ? nPt + (nPt === 1 ? ' punto' : ' puntos') : n + (n === 1 ? ' archivo' : ' archivos'))), T.length ? h('small', { class: 'av-ab' }, oeTramoTxt(T[0]) + (T.length > 1 ? ' · +' + (T.length - 1) + ' más' : '')) : null));
     chips[cp] = on => { caja.style.background = on ? col(cp) : '#fff'; caja.style.borderColor = col(cp); caja.textContent = on ? '✓' : ''; fila.style.opacity = on ? '1' : '.55'; };
+    const selC = h('input', { type: 'color', value: col(cp), title: 'Cambiar el color de ' + nomAct, style: 'width:22px;height:22px;padding:0;border:1px solid #bbb;border-radius:6px;background:#fff;flex:none;cursor:pointer', onclick: ev => ev.stopPropagation() });
+    selC.onchange = () => { OECOLU[actDe(cp)] = selC.value; try { localStorage.setItem('oe_col_act', JSON.stringify(OECOLU)); } catch (e) {} refrescar(false); };
+    fila.appendChild(selC);
     lista.appendChild(fila);
   });
   const planoBox = h('div', { class: 'av-plano' }), grPlano = {}; let fondoSel = null;
