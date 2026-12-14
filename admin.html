@@ -3772,18 +3772,18 @@ async function cargarPlanos() {
    como los demás datos del proyecto: los ve todo el que entra al Dashboard. Una proyectada cuenta como ejecutada si hay un punto levantado (actividad de MD o de IR) a menos de OE_TOL_PROY. */
 let OEPROY = null, OEPROY_P = null;
 const OE_TOL_PROY = 0.5; // m
-const PROY_COL = { IR: '#6a1b9a', MD: '#00838f' }, PROY_NOM = { IR: 'Inclusiones rígidas (IR)', MD: 'Mechas drenantes (MD)' }, PROY_NOM1 = { IR: 'Inclusión rígida (IR)', MD: 'Mecha drenante (MD)' }, PROY_OK = '#2e7d32';
+const PROY_COL = { IR: '#6a1b9a', MD: '#00838f', ES: '#e65100' }, PROY_NOM = { IR: 'Inclusiones rígidas (IR)', MD: 'Mechas drenantes (MD)', ES: 'Estructuras' }, PROY_NOM1 = { IR: 'Inclusión rígida (IR)', MD: 'Mecha drenante (MD)' }, PROY_DC = t => t.es ? 'ES' : t.k, /* clase que se ve en el menú: las estructuras (muros, ODT, sifones, puentes) son una capa aparte */ PROY_OK = '#2e7d32';
 const proyClase = a => { a = String(a || '').toUpperCase(); return /MECHA|DRENANTE|^MDR?$/.test(a) ? 'MD' : /INCLUSI|RIGID|^IRS?$/.test(a) ? 'IR' : null; };
 const proyUserKey = () => 'oe_proy_on|' + ((typeof D !== 'undefined' && D && D.nombre) || '');
 const proyOn = () => { try { return new Set(JSON.parse(localStorage.getItem(proyUserKey()) || '[]')); } catch (e) { return new Set(); } };
 const proyGuardar = S => { try { localStorage.setItem(proyUserKey(), JSON.stringify(Array.from(S))); } catch (e) {} };
 function proyArmar(o) {
-  const T = o.tipos, n = T.reduce((q, t) => q + t.n, 0), X = new Float64Array(n), Y = new Float64Array(n), LA = new Float64Array(n), LO = new Float64Array(n), TI = new Uint16Array(n), CL = new Uint8Array(n), grid = new Map(); let i = 0;
+  const T = o.tipos, n = T.reduce((q, t) => q + t.n, 0), X = new Float64Array(n), Y = new Float64Array(n), LA = new Float64Array(n), LO = new Float64Array(n), TI = new Uint16Array(n), CL = new Uint8Array(n), DC = new Uint8Array(n), grid = new Map(); let i = 0;
   T.forEach((t, ti) => { t.ini = i; t.ml = t.n * t.l;
-    for (let j = 0; j < t.n; j++, i++) { const x = o.ox + t.x[j] / 100, y = o.oy + t.y[j] / 100, g = tmInv(x, y); X[i] = x; Y[i] = y; LA[i] = g[0]; LO[i] = g[1]; TI[i] = ti; CL[i] = t.k === 'MD' ? 1 : 0;
+    for (let j = 0; j < t.n; j++, i++) { const x = o.ox + t.x[j] / 100, y = o.oy + t.y[j] / 100, g = tmInv(x, y); X[i] = x; Y[i] = y; LA[i] = g[0]; LO[i] = g[1]; TI[i] = ti; CL[i] = t.k === 'MD' ? 1 : 0; DC[i] = t.es ? 2 : CL[i];
       const k = Math.floor(x / 20) * 10000 + Math.floor(y / 20); let c = grid.get(k); if (!c) grid.set(k, c = []); c.push(i); }
     t.x = null; t.y = null; });
-  return { n: n, X: X, Y: Y, LA: LA, LO: LO, TI: TI, CL: CL, T: T, grid: grid, est: new Uint8Array(n), dist: new Float32Array(n), fch: new Int32Array(n), ab: null, creado: o.creado, ex: null };
+  return { n: n, X: X, Y: Y, LA: LA, LO: LO, TI: TI, CL: CL, DC: DC, T: T, grid: grid, est: new Uint8Array(n), dist: new Float32Array(n), fch: new Int32Array(n), ab: null, creado: o.creado, ex: null };
 }
 function proyCargar() { // trae y arma los datos una sola vez; si falla, se puede intentar de nuevo
   if (OEPROY) return Promise.resolve(OEPROY); if (OEPROY_P) return OEPROY_P;
@@ -3829,11 +3829,11 @@ let PROY_HAY = (() => { try { return localStorage.getItem('oe_proy_hay') !== '0'
 function proyRevisarHay(cb) { try { fetch('oe/y.dat', { method: 'HEAD', cache: 'no-store' }).then(r => { if (r.ok !== PROY_HAY) { PROY_HAY = r.ok; try { localStorage.setItem('oe_proy_hay', r.ok ? '1' : '0'); } catch (e) {} cb(); } }).catch(() => {}); } catch (e) {} }
 function proyBajar(c) { // capa completa de IR o MD proyectada → DXF: un punto por elemento, una capa por tipo; las ejecutadas van además en su propia capa verde
   const P = OEPROY; if (!P) return; const grupos = {}, sinAc = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, ''), vistos = {}; let idx = 0, n = 0;
-  P.T.forEach(t => { if (t.k !== c) return; idx++; const cab = c + String(idx).padStart(2, '0') + '_UF' + t.uf + (t.z ? '_' + t.z : '') + (t.sec ? '_S' + t.sec : ''), cola = (t.h ? '_H' + t.h : '') + '_S' + t.s + '_L' + t.l, el = dxfNombre(sinAc(t.el)).slice(0, Math.max(4, 38 - cab.length - cola.length - 1));
-    const k = dxfNombre(cab + '_' + el + cola), pts = []; for (let j = 0; j < t.n; j++) pts.push([P.X[t.ini + j], P.Y[t.ini + j], 0]); grupos[vistos[k] ? k + idx : k] = { pts: pts, color: c === 'MD' ? 4 : 6 }; vistos[k] = 1; n += t.n; });
-  const ej = []; for (let i = 0; i < P.n; i++) if (P.est[i] && P.CL[i] === (c === 'MD' ? 1 : 0)) ej.push([P.X[i], P.Y[i], 0]); if (ej.length) grupos[c + '_EJECUTADAS'] = { pts: ej, color: 3 };
-  const dx = dxfArmar(grupos, null, { solo: true }), nom = (c === 'MD' ? 'MECHAS_DRENANTES' : 'INCLUSIONES_RIGIDAS') + '_proyectadas.dxf';
-  bajar(new Blob([dx.txt], { type: 'application/dxf' }), nom); banner('✔ ' + (c === 'MD' ? 'Mechas drenantes' : 'Inclusiones rígidas') + ': ' + oeFmt(n) + ' proyectadas' + (ej.length ? ' · ' + oeFmt(ej.length) + ' ejecutadas en verde' : '') + ' en ' + nom, 'ok'); }
+  P.T.forEach(t => { if (PROY_DC(t) !== c) return; idx++; const cab = c + String(idx).padStart(2, '0') + '_UF' + t.uf + (t.z ? '_' + t.z : '') + (t.sec ? '_S' + t.sec : ''), cola = (t.h ? '_H' + t.h : '') + '_S' + t.s + '_L' + t.l, el = dxfNombre(sinAc(t.el)).slice(0, Math.max(4, 38 - cab.length - cola.length - 1));
+    const k = dxfNombre(cab + '_' + el + cola), pts = []; for (let j = 0; j < t.n; j++) pts.push([P.X[t.ini + j], P.Y[t.ini + j], 0]); grupos[vistos[k] ? k + idx : k] = { pts: pts, color: c === 'MD' ? 4 : c === 'ES' ? 30 : 6 }; vistos[k] = 1; n += t.n; });
+  const ej = []; for (let i = 0; i < P.n; i++) if (P.est[i] && P.DC[i] === (c === 'MD' ? 1 : c === 'ES' ? 2 : 0)) ej.push([P.X[i], P.Y[i], 0]); if (ej.length) grupos[c + '_EJECUTADAS'] = { pts: ej, color: 3 };
+  const dx = dxfArmar(grupos, null, { solo: true }), nom = (c === 'MD' ? 'MECHAS_DRENANTES' : c === 'ES' ? 'ESTRUCTURAS' : 'INCLUSIONES_RIGIDAS') + '_proyectadas.dxf';
+  bajar(new Blob([dx.txt], { type: 'application/dxf' }), nom); banner('✔ ' + (c === 'MD' ? 'Mechas drenantes' : c === 'ES' ? 'Estructuras' : 'Inclusiones rígidas') + ': ' + oeFmt(n) + ' proyectadas' + (ej.length ? ' · ' + oeFmt(ej.length) + ' ejecutadas en verde' : '') + ' en ' + nom, 'ok'); }
 let PROY_CAPA = null;
 function proyCapaClase() { // capa de Leaflet que dibuja miles de puntos en un solo lienzo (solo los que se ven en pantalla)
   if (PROY_CAPA) return PROY_CAPA; const LF = window.L;
@@ -3849,8 +3849,8 @@ function proyCapaClase() { // capa de Leaflet que dibuja miles de puntos en un s
       const mpp = 40075016.686 * Math.cos(m.getCenter().lat * Math.PI / 180) / sc, S = 1 / (4 * Math.PI), s0 = b.getSouth(), n0 = b.getNorth(), w0 = b.getWest(), e0 = b.getEast();
       const lienzo = (cv, pas) => { LF.DomUtil.setPosition(cv, m.containerPointToLayerPoint([0, 0])); cv.width = Math.round(sz.x * dpr); cv.height = Math.round(sz.y * dpr); cv.style.width = sz.x + 'px'; cv.style.height = sz.y + 'px';
         const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, sz.x, sz.y);
-        [['IR', 0.15, 0], ['MD', 0.075, 1]].forEach(q => { if (!this._ver.has(q[0])) return; const col = PROY_COL[q[0]], r = Math.max(q[0] === 'IR' ? 2.6 : 2.2, q[1] / mpp) + (pas ? 2.4 : 0), cl = q[2];
-          g.beginPath(); for (let i = 0; i < P.n; i++) { if (P.CL[i] !== cl || (P.est[i] ? 1 : 0) !== pas) continue; const la = P.LA[i], lo = P.LO[i]; if (la < s0 || la > n0 || lo < w0 || lo > e0) continue;
+        [['IR', 0.15, 0], ['MD', 0.075, 1], ['ES', 0.15, 2]].forEach(q => { if (!this._ver.has(q[0])) return; const col = PROY_COL[q[0]], r = Math.max(q[0] === 'MD' ? 2.2 : 2.6, q[1] / mpp) + (pas ? 2.4 : 0), cl = q[2];
+          g.beginPath(); for (let i = 0; i < P.n; i++) { if (P.DC[i] !== cl || (P.est[i] ? 1 : 0) !== pas) continue; const la = P.LA[i], lo = P.LO[i]; if (la < s0 || la > n0 || lo < w0 || lo > e0) continue;
             const x = (lo + 180) / 360 * sc - tl.x, sn = Math.sin(la * Math.PI / 180), y = (0.5 - Math.log((1 + sn) / (1 - sn)) * S) * sc - tl.y; g.moveTo(x + r, y); g.arc(x, y, r, 0, 6.2832); }
           if (pas) { g.fillStyle = PROY_OK; g.fill(); g.lineWidth = 1.4; g.strokeStyle = '#fff'; g.stroke(); } else { g.fillStyle = col + '40'; g.fill(); g.lineWidth = 1; g.strokeStyle = col; g.stroke(); } }); };
       lienzo(this._cv, 0); lienzo(this._cv2, 1);
@@ -3859,9 +3859,9 @@ function proyCapaClase() { // capa de Leaflet que dibuja miles de puntos en un s
       const m = this._m, P = this._P; if (!m || !P || m.getZoom() < 17) return; const lat = ev.latlng.lat, lon = ev.latlng.lng, mpp = 40075016.686 * Math.cos(lat * Math.PI / 180) / (256 * Math.pow(2, m.getZoom())), g = tmDir(lat, lon), rad = Math.max(0.4, 12 * mpp);
       const cx = Math.floor(g[0] / 20), cy = Math.floor(g[1] / 20); let mej = -1, md = rad;
       for (let a = cx - 1; a <= cx + 1; a++) for (let c = cy - 1; c <= cy + 1; c++) { const L2 = P.grid.get(a * 10000 + c); if (!L2) continue;
-        L2.forEach(i => { if (!this._ver.has(P.T[P.TI[i]].k)) return; const d = Math.hypot(P.X[i] - g[0], P.Y[i] - g[1]); if (d < md) { md = d; mej = i; } }); }
+        L2.forEach(i => { if (!this._ver.has(PROY_DC(P.T[P.TI[i]]))) return; const d = Math.hypot(P.X[i] - g[0], P.Y[i] - g[1]); if (d < md) { md = d; mej = i; } }); }
       if (mej < 0) return; const t = P.T[P.TI[mej]], a = oeAbsLL(P.LA[mej], P.LO[mej]), f = P.est[mej] ? oeFecha(P.fch[mej]) : '';
-      const html = '<b>' + PROY_NOM1[t.k] + '</b><br>UF' + t.uf + (t.z ? ' · Zona ' + t.z : '') + ' · ' + t.el + (t.h ? '<br>Terraplén H ' + t.h + ' m' : '') + '<br>L ' + t.l + ' m · S ' + t.s + ' m' + (t.fc ? " · f'c " + t.fc + ' MPa' : '') + (a ? '<br>Abscisa ' + oeK(a.v) : '')
+      const html = '<b>' + PROY_NOM1[t.k] + '</b><br>UF' + t.uf + (t.z ? ' · Zona ' + t.z : '') + ' · ' + t.el + (t.h ? '<br>H ' + t.h + ' m' : '') + '<br>L ' + t.l + ' m · S ' + t.s + ' m' + (t.fc ? " · f'c " + t.fc + ' MPa' : '') + (a ? '<br>Abscisa ' + oeK(a.v) : '')
         + '<br><b style="color:' + (P.est[mej] ? PROY_OK : '#6b7a86') + '">' + (P.est[mej] ? '✔ Ejecutada' + (f ? ' el ' + f : '') : 'Pendiente') + '</b>';
       LF.popup({ maxWidth: 240 }).setLatLng([P.LA[mej], P.LO[mej]]).setContent(html).openOn(m); }
   });
@@ -4247,7 +4247,7 @@ function oeXlsAgr(V, filtros, rango) { // Excel simple del modo agrupado, 3 hoja
     const nA = PY.tipos.length, nc = 15, AH = 7;
     const filasY = PY.tipos.concat([[]], PY.tot, [[]], PY.sin.map(q => ['SIN PROYECTADA ' + q[0], '', '', 'Puntos levantados que no caen a menos de ' + Math.round(PY.tol * 100) + ' cm de ninguna proyectada: ' + q[2] + ' de ' + q[1]]));
     const nomT = PY.cls.length > 1 ? 'MECHAS DRENANTES E INCLUSIONES RÍGIDAS' : PY.cls[0] === 'MD' ? 'MECHAS DRENANTES' : 'INCLUSIONES RÍGIDAS';
-    const aoa = cabH(nomT + ' · PROYECTADO VS EJECUTADO').concat([['Clase', 'UF', 'Zona', 'Elemento', 'Altura terraplén H (m)', 'Espaciamiento S (m)', 'Longitud L (m)', "f'c (MPa)", 'Proyectadas (un)', 'Proyectado (ml)', 'Ejecutadas (un)', 'Ejecutado (ml)', 'Avance (%)', 'Pendientes (un)', 'Pendiente (ml)']], filasY);
+    const aoa = cabH(nomT + ' · PROYECTADO VS EJECUTADO').concat([['Clase', 'UF', 'Zona', 'Elemento', 'H (m)', 'Espaciamiento S (m)', 'Longitud L (m)', "f'c (MPa)", 'Proyectadas (un)', 'Proyectado (ml)', 'Ejecutadas (un)', 'Ejecutado (ml)', 'Avance (%)', 'Pendientes (un)', 'Pendiente (ml)']], filasY);
     aoa.push([], ['POR TRAMO DE ABSCISA (CADA 100 M)'], ['Clase', 'Eje', 'Tramo de abscisa', 'Proyectadas (un)', 'Proyectado (ml)', 'Ejecutadas (un)', 'Ejecutado (ml)', 'Avance (%)']); const rT = aoa.length; PY.tramos.forEach(f => aoa.push(f));
     aoa.push([], ['POR DÍA (FECHA DEL LEVANTAMIENTO)'], ['Clase', 'Fecha', 'Ejecutadas (un)', 'Ejecutado (ml)', 'Acumulado (ml)']); const rD = aoa.length; PY.dias.forEach(f => aoa.push(f));
     const wy = XLSX.utils.aoa_to_sheet(aoa), mg = [{ s: { r: 0, c: 0 }, e: { r: 0, c: nc - 1 } }];
@@ -4450,7 +4450,7 @@ async function pintarOeAvance(c) {
   const e = x => String(x == null ? '' : x).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   let mapa = null, dibujar = () => {}; const modos = {}; const grupos = {}, chips = {}, chipsSec = [];
   const proyVer = proyOn(); let proyCapa = null, proyRepintar = () => {}; // capa proyectada de IR y MD: cuáles están prendidas (por usuario)
-  const verProy = () => { if (!mapa) return; const on = new Set(['IR', 'MD'].filter(c => proyVer.has(c)));
+  const verProy = () => { if (!mapa) return; const on = new Set(['IR', 'MD', 'ES'].filter(c => proyVer.has(c)));
     if (OEPROY) proyMarcar(L); // ejecutadas: puntos levantados de las actividades de MD e IR dentro de las fechas del Avance
     if (on.size && OEPROY) { if (!proyCapa) proyCapa = new (proyCapaClase())(OEPROY, on); else proyCapa.poner(OEPROY, on); if (!mapa.hasLayer(proyCapa)) proyCapa.addTo(mapa); }
     else if (proyCapa && mapa.hasLayer(proyCapa)) mapa.removeLayer(proyCapa); };
@@ -4602,9 +4602,9 @@ async function pintarOeAvance(c) {
         oeEd() && h('button', { type: 'button', class: 'sec', title: 'Descargar esta capa en DXF', style: 'width:auto;min-height:28px;padding:2px 8px;font-size:12px;margin-right:4px', onclick: ev => { ev.stopPropagation(); planoBajar(p); } }, '⬇'),
         p.fijo || !p.mia ? null : h('button', { type: 'button', class: 'sec', title: 'Quitar esta capa', style: 'width:auto;min-height:28px;padding:2px 8px;font-size:12px', onclick: async ev => { ev.stopPropagation(); if (!(await avDialogo({ titulo: '¿Quitar la capa «' + p.nombre + '»?', ayuda: 'Deja de verse para todos los usuarios.', ok: 'Quitar', peligro: true }))) return; try { const r = await api({ accion: 'admin_oe_plano_borrar', llave: LLAVE, id: p.id }); if (!r.ok) { banner(r.mensaje || 'No se pudo quitar.'); return; } recargarPlanos(); } catch (e) { banner('No se pudo quitar.'); } } }, '✕')));
     });
-    (PROY_HAY ? ['MD', 'IR'] : []).forEach(c => { const on = proyVer.has(c), P = OEPROY, e = P && P.ex && P.ex[c], T = P ? P.T.filter(t => t.k === c) : [], n = T.reduce((q, t) => q + t.n, 0), ml = T.reduce((q, t) => q + t.n * t.l, 0);
+    (PROY_HAY ? ['MD', 'IR', 'ES'] : []).forEach(c => { const on = proyVer.has(c), P = OEPROY, T = P ? P.T.filter(t => PROY_DC(t) === c) : [], e = P && (c === 'ES' ? (T.length ? { e: T.reduce((q, t) => { let z = 0; for (let j = 0; j < t.n; j++) if (P.est[t.ini + j]) z++; return q + z; }, 0), ml: T.reduce((q, t) => { let z = 0; for (let j = 0; j < t.n; j++) if (P.est[t.ini + j]) z++; return q + z * t.l; }, 0) } : null) : P.ex && P.ex[c]), n = T.reduce((q, t) => q + t.n, 0), ml = T.reduce((q, t) => q + t.n * t.l, 0);
       const caja = h('span', { class: 'av-chk', style: 'border-color:' + PROY_COL[c] + ';background:' + (on ? PROY_COL[c] : '#fff') }, on ? '✓' : '');
-      planoBox.appendChild(h('div', { class: 'av-fila', title: 'Cada ' + (c === 'MD' ? 'mecha drenante' : 'inclusión rígida') + ' proyectada, con su longitud. Toca un punto del mapa para ver sus datos.', onclick: async () => {
+      planoBox.appendChild(h('div', { class: 'av-fila', title: 'Cada ' + (c === 'MD' ? 'mecha drenante' : c === 'ES' ? 'inclusión rígida de una estructura (muro, ODT, sifón, puente)' : 'inclusión rígida') + ' proyectada, con su longitud. Toca un punto del mapa para ver sus datos.', onclick: async () => {
         if (proyVer.has(c)) proyVer.delete(c); else proyVer.add(c); proyGuardar(proyVer);
         if (proyVer.has(c) && !OEPROY) { pintarPlanos(); try { await proyCargar(); } catch (e2) { proyVer.delete(c); proyGuardar(proyVer); banner('No se pudo cargar la capa proyectada. Revisa la conexión.'); } }
         verProy(); pintarPlanos(); } }, caja,
