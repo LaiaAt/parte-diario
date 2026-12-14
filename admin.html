@@ -3973,7 +3973,7 @@ function oeAreaPorDia(Zn, fl, f1) { // zona de supZonas → { fecha: m² }. Cada
     let prev = 0; Array.from(new Set(P.map(fe))).sort().forEach(d => { const H = levCasco(P.filter(p => fe(p) <= d)); let ar = 0; for (let i = 0; i < H.length; i++) { const a = H[i], b = H[(i + 1) % H.length]; ar += a[0] * b[1] - b[0] * a[1]; } ar = Math.abs(ar) / 2; if (ar > prev) { out[d] = ar - prev; prev = ar; } }); }
   return out;
 }
-function oeXlsAgr(V, avisos, rango, AG) { // Excel simple del modo agrupado: una fila por polígono (sin sumar dos veces lo traslapado) y, en otra hoja, el área que se levantó cada día
+function oeXlsAgr(V, filtros, rango) { // Excel simple del modo agrupado, en la hoja «Avance»: encabezado del Dashboard con el filtro usado, una fila por polígono (sin sumar dos veces lo traslapado) y el área levantada cada día; la hoja «Método» explica cómo se calcula
   const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, rows = [], dia = [], fechas = new Set();
   V.filter(x => x.pts).slice().sort((a, b) => (a.sec || '') < (b.sec || '') ? -1 : (a.sec || '') > (b.sec || '') ? 1 : (a.act || a.capa) < (b.act || b.capa) ? -1 : (a.act || a.capa) > (b.act || b.capa) ? 1 : 0).forEach(x => {
     const Zs = supZonas(x.pts, OE_OPT).filter(z => z.Z.length >= 3 && z.a2 > 0);
@@ -3982,11 +3982,36 @@ function oeXlsAgr(V, avisos, rango, AG) { // Excel simple del modo agrupado: una
       const pd = oeAreaPorDia(z, x.fl || [], x.f1), ds = Object.keys(pd).sort(), por = {}; let ac = 0, acR = 0; // el día = diferencia de acumulados redondeados: la suma de los días da justo el área
       ds.forEach(d => { ac += pd[d]; const nuevo = r2(ac), v = r2(nuevo - acR); acR = nuevo; if (v > 0) { por[d] = v; fechas.add(d); } });
       dia.push({ fila: [n, x.sec || '', x.act || x.capa, t ? oeK(t.i) : '', t ? oeK(t.f) : ''], total: r2(z.a2), por: por }); }); });
-  const FS = Array.from(fechas).sort(), fs = V.map(x => x.f0).concat(V.map(x => x.f1)).filter(Boolean).sort();
-  const colsDia = ['N.º', 'Sector', 'Actividad', 'Abscisa inicial', 'Abscisa final', 'Área total (m²)'].concat(FS.map(fmtF));
-  const rowsDia = dia.map(q => q.fila.concat([q.total], FS.map(d => q.por[d] || null)));
-  excelHoja('Polígonos', ['N.º', 'Sector', 'Actividad', 'Abscisa inicial', 'Abscisa final', 'Longitud (m)', 'Área en planta (m²)', 'Cota mínima (m)', 'Cota máxima (m)'], rows,
-    'Cantidades_OE_' + fs[0] + (fs[fs.length - 1] !== fs[0] ? '_a_' + fs[fs.length - 1] : '') + '.xlsx', [{ nombre: 'Área por día', cols: colsDia, rows: rowsDia }]);
+  const FS = Array.from(fechas).sort(), fs = V.map(x => x.f0).concat(V.map(x => x.f1)).filter(Boolean).sort(), nf = FS.length, nc = 9 + nf, AH = 8; // AH: fila (desde 0) de los títulos de columna
+  const cab9 = ['N.º', 'Sector', 'Actividad', 'Abscisa inicial', 'Abscisa final', 'Longitud (m)', 'Área en planta (m²)', 'Cota mínima (m)', 'Cota máxima (m)'];
+  const aoa = [[MARCA.t + ' — OBRA EJECUTADA · MAPA DE AVANCE'], [], ['RANGO DE DATOS DEL LIBRO', null, null, rango], ['Primer y último levantamiento', null, null, fs.length ? fmtF(fs[0]) + ' a ' + fmtF(fs[fs.length - 1]) : ''], ['Filtros aplicados', null, null, filtros || 'Ninguno (todo lo levantado en el periodo)'], ['Generado', null, null, new Date().toLocaleString('es-CO')], [],
+    new Array(9).fill(null).concat(nf ? ['ÁREA LEVANTADA CADA DÍA (m²)'] : []), cab9.concat(FS.map(fmtF))];
+  rows.forEach((r, i) => aoa.push(r.concat(FS.map(d => dia[i].por[d] || null))));
+  const ws = XLSX.utils.aoa_to_sheet(aoa), mg = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }];
+  for (let r = 2; r <= 5; r++) { mg.push({ s: { r: r, c: 0 }, e: { r: r, c: 2 } }); mg.push({ s: { r: r, c: 3 }, e: { r: r, c: nc - 1 } }); }
+  if (nf > 1) mg.push({ s: { r: AH - 1, c: 9 }, e: { r: AH - 1, c: nc - 1 } });
+  ws['!merges'] = mg; ws['!cols'] = [6, 17, 16, 14, 14, 13, 19, 16, 16].map(w => ({ wch: w })).concat(FS.map(() => ({ wch: 11 })));
+  ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: AH, c: 0 }, e: { r: aoa.length - 1, c: nc - 1 } }) };
+  const MET = [[MARCA.t + ' — MÉTODO: CÓMO SE SACA EL ÁREA Y EL ÁREA POR DÍA'], [],
+    ['1. Datos de origen', 'El topógrafo de obra levanta el terreno con la estación y carga a la app los archivos TXT.'],
+    ['', 'Cada línea del TXT es un punto: coordenadas X, Y, cota y un código (excavación, rajón, sello, etc.).'], [],
+    ['2. Manejo de datos', 'El Dashboard lee los TXT del periodo y les hace el manejo de datos. Con eso arma lo que se ve en el mapa y en este Excel.'],
+    ['', 'A cada punto le asigna su actividad (pestaña Convenciones) y su sector (el elegido al cargar o el del eje del plano).'],
+    ['', 'Junta los puntos de la misma actividad y sector, aunque vengan de varios TXT y de varios días.'], [],
+    ['3. Polígono y área', 'Une los puntos cercanos en triángulos y descarta los que cruzan huecos (puntos muy separados).'],
+    ['', 'Cada zona que queda es un polígono (una fila de la hoja Avance). Su área en planta es la suma de sus triángulos.'],
+    ['', 'Si dos levantamientos se traslapan, manda el más reciente: el área no se cuenta dos veces.'], [],
+    ['4. Abscisas y cotas', 'Las abscisas se toman donde el polígono empieza y termina sobre el eje del plano.'],
+    ['', 'Longitud = abscisa final − abscisa inicial. Cota mínima y máxima = la más baja y la más alta de sus puntos.'], [],
+    ['5. Área por día', 'Cada triángulo cuenta el día en que ya estaban levantados sus tres puntos (la fecha más reciente de los tres).'],
+    ['', 'Se suman los triángulos de cada día: esa es el área que quedó levantada ese día.'],
+    ['', 'Por eso los días suman exacto el área total. Ejemplo: 1000 m² = día 1: 300 + día 2: 300 + día 3: 400.'], [],
+    ['6. Aclaraciones', 'Los TXT originales no se modifican: todo se calcula al leerlos.'],
+    ['', 'El área es en planta (vista desde arriba). No hay volúmenes: requieren la superficie del terreno natural.'],
+    ['', 'Solo entra lo marcado en el mapa de Avance. El encabezado de la hoja Avance dice qué filtros se usaron.']];
+  const wm = XLSX.utils.aoa_to_sheet(MET); wm['!cols'] = [{ wch: 22 }, { wch: 122 }]; wm['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Avance'); XLSX.utils.book_append_sheet(wb, wm, 'Método');
+  XLSX.writeFile(wb, 'Cantidades_OE_' + fs[0] + (fs[fs.length - 1] !== fs[0] ? '_a_' + fs[fs.length - 1] : '') + '.xlsx');
   return rows.length;
 }
 
@@ -4217,7 +4242,9 @@ async function pintarOeAvance(c) {
     if (dxfOcupado) return; const V = L.filter(vis); if (!V.length) { banner('No hay nada marcado para descargar.'); return; }
     const t0 = btn.innerHTML; dxfOcupado = true;
     try {
-      if (AGR) { const n = oeXlsAgr(V, AGR.avisos, 'Del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value), AGR); banner('✔ Excel descargado.', 'ok'); return; }
+      if (AGR) { // encabezado igual al de los Excel del Dashboard: rango de fechas y filtros usados
+        const filt = [OEAVF.top ? 'Cargado por: ' + (nomTop((A0.find(x => x.llave === OEAVF.top && x.topografo) || {}).topografo, OEAVF.top) || OEAVF.top) : '', V.length < L.length ? 'Actividades marcadas: ' + V.map(x => x.capa).sort().join(', ') : ''].filter(Boolean).join(' · ');
+        oeXlsAgr(V, filt, 'Del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)); banner('✔ Excel descargado.', 'ok'); return; }
       const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, A = {}, rows = []; let i = 0;
       const cols = ['Fecha', 'Actividad', 'Código en el TXT', 'Cargado por', 'Archivo TXT', 'Abscisa inicial', 'Abscisa final', 'Longitud (m)', 'Área en planta (m²)', 'Puntos', 'Cota mínima (m)', 'Cota máxima (m)', 'Cota promedio (m)'];
       for (const x of V.slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || a.capa.localeCompare(b.capa))) {
