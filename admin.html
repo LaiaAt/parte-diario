@@ -3262,7 +3262,7 @@ function vistaOeMapa(c, L) {
 }
 
 /* ---------- OE · Avance: levantamientos TXT de la estación total dibujados en el mapa ---------- */
-let OEAGRACT = '', OEAGRPROG = [0, 0], OEAGRF = {}; // firma que se está viendo, avance del cálculo y firmas que fallaron
+let OEAGRT0 = 0, OEAGRACT = '', OEAGRPROG = [0, 0], OEAGRF = {}; // firma que se está viendo, avance del cálculo y firmas que fallaron
 let OEMARC = new Set(), OEBUSCA = ''; // códigos marcados para unir y texto de la búsqueda de TXT: sobreviven a los repintados de fondo
 let OEAJ = 'txt'; // pestaña elegida bajo el mapa (TXT cargados · Convenciones · Cambios)
 let OEAV = null, OEAVF = { top: '', sec: '' }, OEPREV = [], OEOCULTAS = new Set(), OEDIBC = {}, OEDIB = 'pol'; // puntos o zona lo define cada actividad en Convenciones (columna «Se dibuja»)
@@ -4371,8 +4371,8 @@ async function pintarOeAvance(c) {
   const L0 = A0.filter(x => !OEAVF.top || x.llave === OEAVF.top);
   // Agrupado: una superficie por actividad. Viendo un solo TXT se muestra ese TXT tal cual (crudo)
   const modoAgr = OEMODO === 'agrupado' && !OEFOCO && L0.length > 0, ejesOk = !!OEEJES, sigAgr = modoAgr && ejesOk ? oeAgrSig(L0) : '', rangoAgr = oeAgrRango(), agrNuevo = modoAgr && ejesOk ? (OEAGRM[sigAgr] || null) : null, agrViejo = modoAgr && ejesOk && !agrNuevo && OEAGRU[rangoAgr] ? (OEAGRM[OEAGRU[rangoAgr]] || null) : null, AGR = agrNuevo || agrViejo, AGRVIEJO = !agrNuevo && !!agrViejo; OEAGRACT = sigAgr; // con un resultado anterior del mismo rango se ve ese mientras se actualiza
-  if (modoAgr && ejesOk && !agrNuevo && !OEAGRF[sigAgr] && !OEAGRB[sigAgr]) (OEAGRPROG = [0, 0], oeAgrObtener(L0, (i, n, fase) => { OEAGRPROG = [i, n, fase || '']; const t = document.querySelector('.av-agr-prog b'); if (t) t.textContent = fase === 'calc' ? 'Calculando las superficies de ' + n + ' TXT… esto tarda unos minutos' : 'Bajando TXT: ' + i + ' de ' + n; }, rangoAgr)
-    .then(() => { banner('✔ TXT agrupados. Ya puedes ver las actividades.', 'ok'); if (OEAGRACT === sigAgr && MOD === 'oe' && OETAB === 'avance') { const y = window.scrollY; pintarOe(); window.scrollTo(0, y); } })
+  if (modoAgr && ejesOk && !agrNuevo && !OEAGRF[sigAgr] && !OEAGRB[sigAgr]) (OEAGRPROG = [0, 0], OEAGRT0 = Date.now(), oeAgrObtener(L0, (i, n, fase) => { OEAGRPROG = [i, n, fase || '']; const t = document.querySelector('.av-agr-prog b'); if (t) t.textContent = fase === 'calc' ? 'Calculando las superficies de ' + n + ' TXT… esto tarda unos minutos' : 'Bajando TXT: ' + i + ' de ' + n; }, rangoAgr)
+    .then(() => { if (Date.now() - OEAGRT0 > 4000) banner('✔ TXT agrupados. Ya puedes ver las actividades.', 'ok'); // solo si tardó: así no tapa otros avisos if (OEAGRACT === sigAgr && MOD === 'oe' && OETAB === 'avance') { const y = window.scrollY; pintarOe(); window.scrollTo(0, y); } })
     .catch(() => { OEAGRF[sigAgr] = true; if (OEAGRACT === sigAgr && MOD === 'oe' && OETAB === 'avance') pintarOe(); }));
   const A = AGR ? oeAgrFilas(AGR).concat(L0.filter(x => AGR.crudos.indexOf(oeAgrArchK(x)) >= 0)) : A0; // los TXT que no se pudieron agrupar (sin coordenadas planas o sin bajar) se muestran crudos
   if (!A.length) c.appendChild(h('div', { class: 'trok', style: 'margin-bottom:8px' }, 'No hay TXT en estas fechas.')); // el mapa se muestra igual (plano base y ubicación en obra)
