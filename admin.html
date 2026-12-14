@@ -374,7 +374,7 @@ header>span{gap:6px!important;min-width:0}
 .av-hm .av-bt:hover{background:#eef5ef;border-color:#0a7a32}.av-hm .av-bt.on{background:#1565c0;color:#fff;border-color:#1565c0}.av-bt-i{font-size:18px;width:24px;text-align:center}
 .av-ph2{display:flex;align-items:center;gap:8px;margin:0 0 8px;flex:none}.av-ph2-t{flex:1;min-width:0;font-size:18px;color:#0f172a}
 .av-volver{width:auto;min-height:40px;padding:0 12px;margin:0;font-weight:800;font-size:14px;flex:none}
-.act-t td.c{width:1%}.act-t td.k,.act-t th.k{width:34px;padding-left:2px;padding-right:2px}.act-t td select{min-width:150px}.act-t th.n,.act-t td.n{width:40px;padding-left:4px;padding-right:4px}
+.act-t td.c{width:1%}.act-t td.k,.act-t th.k{width:34px;padding-left:2px;padding-right:2px}.act-t td select{min-width:150px}.act-t td select.fm{min-width:84px}@media(max-width:760px){.act-t td,.act-t th{padding-left:4px;padding-right:4px}.act-t th{white-space:normal;line-height:1.15;vertical-align:bottom}.act-t th.n,.act-t td.n{width:26px;padding-left:1px;padding-right:2px;font-size:12.5px}.act-t td.c{font-size:13px}.act-t td.k,.act-t th.k{width:22px;padding-left:1px;padding-right:1px}.act-t td select{-webkit-appearance:none;appearance:none;min-width:106px;font-size:12.5px;font-weight:600;padding:0 14px 0 5px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='5'><path d='M0 0l4 5 4-5z' fill='%23475569'/></svg>");background-repeat:no-repeat;background-position:right 4px center}.act-t td select.fm{min-width:60px;font-size:12px;font-weight:700}}.act-t th.n,.act-t td.n{width:40px;padding-left:4px;padding-right:4px}
 .av-pie2{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid #e3e8ee}.av-pie2[hidden]{display:none}
 .av-pie-b{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin:0;padding:0 8px;border:1px solid #d5dde5;background:#f8fafc;color:#0f172a;border-radius:11px;font-weight:800;font-size:14px;cursor:pointer;box-shadow:none;white-space:nowrap}.av-pie-b:hover{border-color:#0a7a32;background:#eef7f0}
 .av-pie2 .av-sw{margin:0;min-height:46px;padding:0 10px;gap:6px}.av-sw-s .av-sw-t b{font-size:14px}.av-sw-s .av-sw-k,.av-sw-w .av-sw-k{width:40px;height:24px}.av-sw-s .av-sw-k::after,.av-sw-w .av-sw-k::after{width:18px;height:18px}.av-sw-s.on .av-sw-k::after,.av-sw-w.on .av-sw-k::after{left:19px}.av-sw-w{grid-column:1/-1}
@@ -642,7 +642,7 @@ function avance(txt) {
 }
 // Permisos del Dashboard: el servidor manda D.edita (módulos que el usuario puede editar). Sin permiso = solo ver.
 const ACC_EDITA = { admin_oe_cuad_guardar: 'OE', admin_oe_firmas_guardar: 'OE', admin_liberar: 'PARTE', admin_abrir_fecha: 'PARTE', admin_autorizar_parte: 'PARTE', admin_sembrar_parte: 'PARTE', admin_tr_vol: 'TRANSPORTES', admin_tr_dist: 'TRANSPORTES', admin_tr_geo: 'TRANSPORTES', admin_tr_bloq: 'TRANSPORTES', admin_tr_foto_add: 'TRANSPORTES', admin_tr_revisar: 'TRANSPORTES', admin_tr_anular: 'TRANSPORTES', admin_tr_editar: 'TRANSPORTES',
-  admin_mq_maq: 'MAQUINARIA', admin_mq_asig: 'MAQUINARIA', admin_mq_foto_alb: 'MAQUINARIA', admin_oe_rev: 'OE', admin_oe_cc: 'OE', admin_oe_ccnuevo: 'OE', admin_oe_lev_txts: 'OE', admin_oe_lev_anular: 'OE', admin_oe_lev_subir: 'OE', admin_oe_alias: 'OE', admin_oe_plano_subir: 'OE', admin_oe_plano_borrar: 'OE' };
+  admin_mq_maq: 'MAQUINARIA', admin_mq_asig: 'MAQUINARIA', admin_mq_foto_alb: 'MAQUINARIA', admin_oe_rev: 'OE', admin_oe_cc: 'OE', admin_oe_ccnuevo: 'OE', admin_oe_lev_txts: 'OE', admin_oe_lev_anular: 'OE', admin_oe_lev_subir: 'OE', admin_oe_alias: 'OE', admin_oe_forma: 'OE', admin_oe_plano_subir: 'OE', admin_oe_plano_borrar: 'OE' };
 const MOD_NOM = { PARTE: 'Parte diario', TRANSPORTES: 'Transportes', MAQUINARIA: 'Maquinaria', ACERO: 'Acero', OE: 'O. Ejecutada' };
 const modDe = m => ({ transportes: 'TRANSPORTES', acero: 'ACERO', maquinaria: 'MAQUINARIA', oe: 'OE' })[m] || 'PARTE';
 const puedeEd = mod => !(typeof D !== 'undefined' && D && D.edita) || !!D.edita[mod];
@@ -3441,6 +3441,7 @@ function elegirCapasDxf(porCapa, nombre) { // ventana para escoger las capas del
 let OEUNIR = false; // «Unir códigos del mismo TXT»: solo cambia el dibujo; siempre arranca apagado al entrar a Avance
 let OEALIAS = {}, OEABIERTO = {}, OEIMG = {}, OEFOCO = null, OEFULL = false, OESINPANEL = false, OEVISTA = 'planta'; // al entrar a Avance siempre abre en planta (2D)
 const oeNom = cp => ((D && D.oealias) || OEALIAS)[cp] || cp; // nombre visible de la actividad (no cambia los datos)
+const oePts = act => !!(D && D.oeforma && D.oeforma[act] === 'pts'); // actividad que se dibuja como puntos, sin área (columna «Se dibuja como» de Convenciones)
 function tmDir(lat, lon) { // [lat, lon] → plano de Bogotá (inversa de tmInv)
   const a = 6378137, f = 1 / 298.257222101, e2 = 2 * f - f * f, ep2 = e2 / (1 - e2), R = Math.PI / 180, p = lat * R;
   const arco = q => a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256) * q - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 * e2 * e2 / 1024) * Math.sin(2 * q) + (15 * e2 * e2 / 256 + 45 * e2 * e2 * e2 / 1024) * Math.sin(4 * q) - (35 * e2 * e2 * e2 / 3072) * Math.sin(6 * q));
@@ -3894,24 +3895,25 @@ async function oeAgrCalc(files, usarCache) { // files: [{ k, fecha, llave, archi
   const ll = p => { const g = tmInv(p[0], p[1]); return [Math.round(g[0] * 1e6) / 1e6, Math.round(g[1] * 1e6) / 1e6]; };
   const orden = (a, b) => (a.sec < b.sec ? -1 : a.sec > b.sec ? 1 : a.act < b.act ? -1 : a.act > b.act ? 1 : 0);
   const sups = []; for (const s of Object.keys(S).map(k => S[k]).sort(orden)) {
-    const cods = Array.from(s.cods).sort(), nom = s.act + ' · ' + s.sec;
+    const cods = Array.from(s.cods).sort(), nom = s.act + ' · ' + s.sec, pt = oePts(s.act); // pt: actividad de puntos
     const fl = Object.keys(s.arch).map(k => s.arch[k]).sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.archivo < a.archivo ? -1 : b.archivo > a.archivo ? 1 : 0)); // del más reciente al más viejo
-    const ksig = cache ? oeHash([OE_AGR_V, s.act, s.sec, Array.from(s.cods).sort().join(','), s.sin ? 1 : 0, JSON.stringify(opt)].concat(fl.map(f => f.k + ':' + f.h + ':' + f.pts.length)).join('|')) : ''; // la superficie solo se recalcula si cambió alguno de sus TXT
+    const ksig = cache ? oeHash([OE_AGR_V, s.act, s.sec, Array.from(s.cods).sort().join(','), s.sin ? 1 : 0, JSON.stringify(opt)].concat(fl.map(f => f.k + ':' + f.h + ':' + f.pts.length), pt ? ['pts'] : []).join('|')) : ''; // la superficie solo se recalcula si cambió alguno de sus TXT
     if (ksig) { const c = await CDB.get('oeagrs|' + ksig); if (c && c.R && c.nom === s.act + ' · ' + s.sec) { const R0 = c.R; delete c.R; Object.defineProperty(c, '_R', { value: R0, enumerable: false }); sups.push(c); stat.hit++; continue; } stat.miss++; }
     const huellas = [], kept = []; let i = 0;
-    while (i < fl.length) { let j = i; while (j < fl.length && fl[j].fecha === fl[i].fecha) j++; // los de la misma fecha se tratan como iguales
+    if (pt) { const vistos = new Set(); fl.forEach(f => { f.n = f.pts.length; let u = 0; f.pts.forEach(p => { const kk = Math.round(p[0] * 10) + '_' + Math.round(p[1] * 10); if (vistos.has(kk)) return; vistos.add(kk); kept.push(p); u++; }); f.usados = u; f.reemp = f.n - u; }); } // puntos: se dibujan todos, sin superficie ni área; el que se levantó dos veces queda con el más reciente
+    else while (i < fl.length) { let j = i; while (j < fl.length && fl[j].fecha === fl[i].fecha) j++; // los de la misma fecha se tratan como iguales
       const nuevas = [];
       for (let q = i; q < j; q++) { await ceder(); const f = fl[q]; f.n = f.pts.length;
         const K = huellas.length ? f.pts.filter(p => !huellas.some(h => p[0] >= h.bb[0] && p[0] <= h.bb[2] && p[1] >= h.bb[1] && p[1] <= h.bb[3] && oeEnPoli(p[0], p[1], h.R))) : f.pts; // lo que cae dentro de un levantamiento más reciente se reemplaza
         f.usados = K.length; f.reemp = f.n - K.length; K.forEach(p => kept.push(p));
         if (j < fl.length) { const R = []; supZonas(f.pts, opt).forEach(z => z.B.forEach(r => R.push(r))); if (R.length) { let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; R.forEach(r => r.forEach(p => { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; })); nuevas.push({ bb: [x0, y0, x1, y1], R: R }); } } }
       nuevas.forEach(h => huellas.push(h)); i = j; }
-    const Z = supZonas(kept, opt), rings = [], R = []; let a2 = 0, a3 = 0; Z.forEach(z => { a2 += z.a2; a3 += z.a3; z.B.forEach(r => { R.push(r); rings.push(r.map(ll)); }); });
+    const Z = pt ? [] : supZonas(kept, opt), rings = [], R = []; let a2 = 0, a3 = 0; Z.forEach(z => { a2 += z.a2; a3 += z.a3; z.B.forEach(r => { R.push(r); rings.push(r.map(ll)); }); });
     const zs = kept.map(p => p[2]), tipo = rings.length ? 'pol' : 'pts', fi = {}; fl.forEach((f, q) => { fi[f.k] = q; }); // el 5.º dato de cada punto dice de qué TXT viene
     const nomU = (s.act + ' ' + cods.join(' ')).toUpperCase();
-    const sup = { nom: nom, act: s.act, sec: s.sec, cods: cods, tipoSup: s.sin ? 'Sin clasificar' : /EXC/.test(nomU) ? 'Excavación' : /JAR/.test(nomU) ? 'Acopio' : 'Capa', tipo: tipo,
+    const sup = { nom: nom, act: s.act, sec: s.sec, cods: cods, tipoSup: s.sin ? 'Sin clasificar' : pt ? 'Puntos' : /EXC/.test(nomU) ? 'Excavación' : /JAR/.test(nomU) ? 'Acopio' : 'Capa', tipo: tipo,
       fl: fl.map(f => ({ k: f.k, fecha: f.fecha, llave: f.llave, archivo: f.archivo, topografo: f.topografo, sec: f.sec, lado: f.lado, kmed: f.kmed, man: f.man, n: f.n, usados: f.usados, reemp: f.reemp })), f0: fl[fl.length - 1].fecha, f1: fl[0].fecha,
-      pts: kept.map(p => [r3(p[0]), r3(p[1]), r3(p[2]), p[3], fi[p[4]]]), poly: rings.length ? rings : kept.slice(0, 400).map(ll), area: r2(a2), area3: r2(a3), n: kept.length, zmin: zs.length ? r3(Math.min.apply(null, zs)) : 0, zmax: zs.length ? r3(Math.max.apply(null, zs)) : 0, zprom: zs.length ? r3(zs.reduce((u, v) => u + v, 0) / zs.length) : 0 };
+      pts: kept.map(p => [r3(p[0]), r3(p[1]), r3(p[2]), p[3], fi[p[4]]]), poly: rings.length ? rings : kept.slice(0, pt ? 5000 : 400).map(ll), area: r2(a2), area3: r2(a3), n: kept.length, zmin: zs.length ? r3(Math.min.apply(null, zs)) : 0, zmax: zs.length ? r3(Math.max.apply(null, zs)) : 0, zprom: zs.length ? r3(zs.reduce((u, v) => u + v, 0) / zs.length) : 0 };
     Object.defineProperty(sup, '_R', { value: R, enumerable: false }); sups.push(sup); if (ksig) { CDB.set('oeagrs|' + ksig, Object.assign({}, sup, { R: R })); nuevosS.push(ksig); } }
   if (nuevosS.length) { try { const ix = Array.from(new Set(((await CDB.get('oeagrs_ix')) || []).concat(nuevosS))); while (ix.length > 300) CDB.del('oeagrs|' + ix.shift()); await CDB.set('oeagrs_ix', ix); } catch (e) {} }
   const exc = sups.filter(s => s.tipoSup === 'Excavación'); // el acopio (jarillón) sale de la excavación: no debe quedar encima de lo excavado
@@ -3924,7 +3926,8 @@ const oeHash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++
 const oeAgrArchK = x => x.fecha + '|' + x.llave + '|' + x.archivo;
 function oeAgrSig(L0) { // identifica lo que se agrupa: los archivos, sus códigos y su actividad/sector elegidos, más las equivalencias de actividad y el eje vigentes
   const al = D && D.oealias || OEALIAS || {}, ks = Object.keys(al).sort().map(k => k + '=' + al[k]).join(','), ej = (OEEJES || []).map(e => e.P.length + '@' + Math.round(e.P[0].x) + ',' + Math.round(e.P[0].y) + ',' + Math.round(e.P[e.P.length - 1].v)).join(';');
-  return oeHash(OE_AGR_V + '#' + ks + '#' + ej + '#' + JSON.stringify(oeSecCfg()) + '#' + L0.map(x => oeAgrArchK(x) + '|' + (x.cod != null ? x.cod : x.capa) + '|' + x.n + '|' + x.zprom + '|' + (x.act || '') + '|' + (x.sec || '')).sort().join(';'));
+  const fo = Object.keys((D && D.oeforma) || {}).filter(k => D.oeforma[k] === 'pts').sort().join(',');
+  return oeHash(OE_AGR_V + '#' + ks + (fo ? '#F' + fo : '') + '#' + ej + '#' + JSON.stringify(oeSecCfg()) + '#' + L0.map(x => oeAgrArchK(x) + '|' + (x.cod != null ? x.cod : x.capa) + '|' + x.n + '|' + x.zprom + '|' + (x.act || '') + '|' + (x.sec || '')).sort().join(';'));
 }
 const OEAGRM = {}, OEAGRB = {}, OEAGRU = {}; // resultados de la sesión por firma / cálculos en curso / última firma lista de cada rango de fechas
 const oeAgrRango = () => $('desde').value + '|' + $('hasta').value + '|' + (OEAVF.top || '');
@@ -3981,7 +3984,7 @@ function oeAreaPorDia(Zn, fl, f1, AB) { // zona de supZonas → { fecha: [{ a: m
 }
 function oeXlsAgr(V, filtros, rango) { // Excel simple del modo agrupado, 3 hojas: Método · Avance (una fila por polígono, sin sumar dos veces lo traslapado, con el encabezado del Dashboard y el filtro usado) · Avance área por día (el área levantada cada día, con su abscisa inicial y final)
   const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, rows = [], dias = [];
-  V.filter(x => x.pts).slice().sort((a, b) => (a.sec || '') < (b.sec || '') ? -1 : (a.sec || '') > (b.sec || '') ? 1 : (a.act || a.capa) < (b.act || b.capa) ? -1 : (a.act || a.capa) > (b.act || b.capa) ? 1 : 0).forEach(x => {
+  V.filter(x => x.pts && x.tipo !== 'pts').slice().sort((a, b) => (a.sec || '') < (b.sec || '') ? -1 : (a.sec || '') > (b.sec || '') ? 1 : (a.act || a.capa) < (b.act || b.capa) ? -1 : (a.act || a.capa) > (b.act || b.capa) ? 1 : 0).forEach(x => {
     const Zs = supZonas(x.pts, OE_OPT).filter(z => z.Z.length >= 3 && z.a2 > 0);
     Zs.map(z => { const AB = z.Z.map(p => { const g = tmInv(p[0], p[1]); return isFinite(g[0]) && isFinite(g[1]) ? oeAbsLL(g[0], g[1]) : null; }), q = AB.filter(Boolean), vs = q.map(a => a.v); return { z: z, AB: AB, t: q.length ? { i: Math.min.apply(null, vs), f: Math.max.apply(null, vs), eje: q[0].eje } : null }; }).sort((a, b) => (a.t ? a.t.i : 0) - (b.t ? b.t.i : 0)).forEach(o => { const z = o.z, t = o.t, zs = z.Z.map(p => p[2]), n = rows.length + 1, act = x.act || x.capa;
       rows.push([n, x.sec || '', act, t ? oeK(t.i) : '', t ? oeK(t.f) : '', t ? r2(t.f - t.i) : '', r2(z.a2), r3(Math.min.apply(null, zs)), r3(Math.max.apply(null, zs))]);
@@ -4164,12 +4167,16 @@ function oeConvCuerpo(repinta) { // tabla de convenciones: cada código de activ
       if (v === '__nuevo') { const t = await avDialogo({ titulo: 'Nueva actividad', ayuda: 'Nombre para «' + cod + '». Ej: RAJONCILLO', campo: true, valor: '', ok: 'Crear' }); v = (t || '').trim().toUpperCase().slice(0, 40); if (!v) { sl.value = prev; return; } }
       sl.disabled = true; const ok = await guardar([[cod, v]]);
       if (ok) { banner('✔ Guardado: ' + cod + ' se lee como ' + v + '.', 'ok'); repinta(); } else { sl.value = prev; sl.disabled = !ed; } };
+    const fm = h('select', { class: 'fm', disabled: ed ? undefined : true, title: ed ? 'Cómo se dibuja esta actividad en el mapa, el 3D y el DXF' : 'Solo los editores de O. Ejecutada cambian las convenciones' }, h('option', { value: 'pol' }, 'Zona'), h('option', { value: 'pts' }, 'Puntos')); fm.value = oePts(oeNom(cod)) ? 'pts' : 'pol';
+    fm.onchange = async () => { msg(''); const act = oeNom(cod), v = fm.value; fm.disabled = true;
+      try { const r = await api({ accion: 'admin_oe_forma', llave: LLAVE, act: act, forma: v }); if (!r.ok) throw new Error(r.mensaje || 'No se pudo guardar.'); D.oeforma = r.forma || {}; banner('✔ Guardado: ' + act + ' se dibuja como ' + (v === 'pts' ? 'puntos' : 'zona') + '.', 'ok'); repinta(); }
+      catch (e) { const t = e && e.message && !/fetch|network/i.test(e.message) ? e.message : 'No se pudo guardar (sin conexión).'; msg('⚠ ' + t, false); banner(t); fm.value = v === 'pts' ? 'pol' : 'pts'; fm.disabled = !ed; } };
     const ck = h('input', { type: 'checkbox', checked: marcados.has(cod) ? true : undefined, disabled: ed ? undefined : true, title: 'Marca varios códigos para unirlos en una sola actividad', onchange: () => { if (ck.checked) marcados.add(cod); else marcados.delete(cod); pintaUn(); } });
-    tbody.appendChild(h('tr', { class: oeNom(cod) !== cod ? 'cam' : '' }, h('td', { class: 'k' }, ed ? ck : null), h('td', { class: 'c' }, cod), h('td', { class: 'n' }, String(C[cod].f.size)), h('td', {}, sl))); });
+    tbody.appendChild(h('tr', { class: oeNom(cod) !== cod ? 'cam' : '' }, h('td', { class: 'k' }, ed ? ck : null), h('td', { class: 'c' }, cod), h('td', { class: 'n' }, String(C[cod].f.size)), h('td', {}, sl), h('td', {}, fm))); });
   return { total: cods.length, cuerpo: h('div', {},
-    h('div', { class: 'act-n' }, ed ? 'Elige cómo se llama cada código. Para juntar varios, márcalos y pulsa Unir.' : 'Solo puedes mirar: no tienes permiso para cambiar nombres.'),
+    h('div', { class: 'act-n' }, ed ? 'Elige cómo se llama y cómo se dibuja cada código. Para juntar varios, márcalos y pulsa Unir.' : 'Solo puedes mirar: no tienes permiso para cambiar nombres.'),
     barra, ub, aviso,
-    cods.length ? h('table', { class: 'act-t' }, h('thead', {}, h('tr', {}, h('th', { class: 'k' }), h('th', {}, 'Código en el TXT'), h('th', { class: 'n' }, 'TXT'), h('th', {}, 'Se lee como'))), tbody) : h('div', { class: 'act-n' }, 'No hay TXT con código de actividad en estas fechas.'),
+    cods.length ? h('table', { class: 'act-t' }, h('thead', {}, h('tr', {}, h('th', { class: 'k' }), h('th', {}, 'Código en el TXT'), h('th', { class: 'n' }, 'TXT'), h('th', {}, 'Se lee como'), h('th', {}, 'Se dibuja'))), tbody) : h('div', { class: 'act-n' }, 'No hay TXT con código de actividad en estas fechas.'),
     h('div', { class: 'act-pie' }, 'Los bordes (' + Array.from(OE_BORDES).filter(x => x !== '0').join(', ') + ') no son actividad.'),
     sinCod ? h('div', { class: 'act-pie' }, sinCod + (sinCod === 1 ? ' TXT sin código' : ' TXT sin código') + ': la actividad sale del nombre del archivo' + (sinClas ? '. Sin clasificar: ' + sinClas + ' (usa ✎ Editar)' : '') + '.') : null) };
 }
@@ -4188,7 +4195,7 @@ async function pintarOeAvance(c) {
   if (OEAV.err) { c.appendChild(h('div', { class: 'trok' }, OEAV.err)); return; }
   if (!OEEJES) oeEjesCargar().then(() => { if (OETAB === 'avance' && document.querySelector('.av-grid')) pintarOe(); });
   if (!OERECALC_H && oeEd()) { OERECALC_H = true; setTimeout(oeRecalcViejos, 1500); } // dibujos hechos con un cálculo anterior: se reescriben en segundo plano (una vez por sesión)
-  const A0 = (OEAV.lev || []).map(x => Object.assign({}, x, { cod: x.capa, capa: oeNom(x.capa) })); // capa = nombre estándar (equivalencias); cod = como viene en el TXT. A0 = una fila por TXT y código (TXT crudo)
+  const A0 = (OEAV.lev || []).map(x => Object.assign({}, x, { cod: x.capa, capa: oeNom(x.capa) })).map(x => oePts(x.capa) ? Object.assign(x, { area: 0, area3: 0, tipo: 'pts' }) : x); // capa = nombre estándar (equivalencias); cod = como viene en el TXT. A0 = una fila por TXT y código (TXT crudo)
   const L0 = A0.filter(x => !OEAVF.top || x.llave === OEAVF.top);
   // Agrupado: una superficie por actividad. Viendo un solo TXT se muestra ese TXT tal cual (crudo)
   const modoAgr = OEMODO === 'agrupado' && !OEFOCO && L0.length > 0, ejesOk = !!OEEJES, sigAgr = modoAgr && ejesOk ? oeAgrSig(L0) : '', rangoAgr = oeAgrRango(), agrNuevo = modoAgr && ejesOk ? (OEAGRM[sigAgr] || null) : null, agrViejo = modoAgr && ejesOk && !agrNuevo && OEAGRU[rangoAgr] ? (OEAGRM[OEAGRU[rangoAgr]] || null) : null, AGR = agrNuevo || agrViejo, AGRVIEJO = !agrNuevo && !!agrViejo; OEAGRACT = sigAgr; // con un resultado anterior del mismo rango se ve ese mientras se actualiza
@@ -4234,7 +4241,7 @@ async function pintarOeAvance(c) {
     const t0 = btn.innerHTML; dxfOcupado = true;
     try {
       if (AGR) { // agrupado: una superficie por actividad (todos sus códigos), la misma del mapa y del 3D
-        const gr = {}; V.filter(x => x.pts).forEach(x => { gr[x.act ? x.act + '_' + x.sec : x.capa] = { pts: x.pts, anillos: [], zonas: supZonas(x.pts, OE_OPT) }; });
+        const gr = {}; V.filter(x => x.pts).forEach(x => { gr[x.act ? x.act + '_' + x.sec : x.capa] = { pts: x.pts, anillos: [], zonas: x.tipo === 'pts' ? [] : supZonas(x.pts, OE_OPT) }; });
         if (!Object.keys(gr).length) { banner('No hay superficies para descargar.'); return; }
         const dx = dxfArmar(gr, null), fs = V.map(x => x.f0 || x.fecha).concat(V.map(x => x.f1 || x.fecha)).sort(), nom = 'SUPERFICIE_OE_AGRUPADA_' + fs[0] + (fs[fs.length - 1] !== fs[0] ? '_a_' + fs[fs.length - 1] : '') + '.dxf';
         const u = URL.createObjectURL(new Blob([dx.txt], { type: 'application/dxf' })), l = h('a', { href: u, download: nom }); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
@@ -4297,14 +4304,14 @@ async function pintarOeAvance(c) {
     if (AGR && secCp && secCp !== secAct) { secAct = secCp; const grp = capas.filter(k => { const q = A.find(x => x.capa === k); return q && q.sec === secCp; }), arS = L.filter(x => x.sec === secCp).reduce((t, x) => t + (x.area || 0), 0);
       const cS = h('span', { class: 'av-sgc' }), actS = () => { const on = grp.filter(k => !OEOCULTAS.has(k)).length; cS.textContent = on === grp.length ? '✓' : on ? '–' : ''; cS.style.background = on ? '#0a7a32' : '#fff'; }; chipsSec.push(actS); actS();
       lista.appendChild(h('div', { class: 'av-sg-h', title: 'Toca para mostrar u ocultar todo el sector', onclick: () => { if (grp.every(k => OEOCULTAS.has(k))) grp.forEach(k => OEOCULTAS.delete(k)); else grp.forEach(k => OEOCULTAS.add(k)); refrescar(false); } }, cS, h('b', {}, secCp), h('span', {}, oeFmt(Math.round(arS)) + ' m²'))); }
-    const n = L.filter(x => x.capa === cp).reduce((s2, x) => s2 + (x.fl ? x.fl.length : 1), 0), ar = L.filter(x => x.capa === cp).reduce((s2, x) => s2 + (x.area || 0), 0), tp = (L.find(x => x.capa === cp && x.tipoSup) || {}).tipoSup;
+    const nPt = L.filter(x => x.capa === cp && x.tipoSup === 'Puntos').reduce((s2, x) => s2 + (x.n || 0), 0), n = L.filter(x => x.capa === cp).reduce((s2, x) => s2 + (x.fl ? x.fl.length : 1), 0), ar = L.filter(x => x.capa === cp).reduce((s2, x) => s2 + (x.area || 0), 0), tp = (L.find(x => x.capa === cp && x.tipoSup) || {}).tipoSup;
     const caja = h('span', { class: 'av-chk' });
     modos[cp] = () => {};
     const cods = Array.from(new Set([].concat.apply([], A.filter(x => x.capa === cp).map(x => x.cods || [x.cod])))).sort(), otros = cods.filter(k => k !== nomAct);
     const nomEl = h('b', {}, nomAct, tp && tp !== 'Capa' ? h('span', { class: 'av-f-tp' }, tp) : null);
     const T = oeTramos(L.filter(x => x.capa === cp));
     const fila = h('div', { class: 'av-fila', title: otros.length ? 'Incluye los códigos: ' + cods.join(', ') : 'Toca para mostrar u ocultar', onclick: () => { if (OEOCULTAS.has(cp)) OEOCULTAS.delete(cp); else OEOCULTAS.add(cp); refrescar(false); } }, caja,
-      h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'av-f1' }, nomEl, h('span', { class: 'av-f-m' }, ar ? oeFmt(Math.round(ar)) + ' m²' : n + (n === 1 ? ' archivo' : ' archivos'))), T.length ? h('small', { class: 'av-ab' }, oeTramoTxt(T[0]) + (T.length > 1 ? ' · +' + (T.length - 1) + ' más' : '')) : null));
+      h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'av-f1' }, nomEl, h('span', { class: 'av-f-m' }, ar ? oeFmt(Math.round(ar)) + ' m²' : nPt ? nPt + (nPt === 1 ? ' punto' : ' puntos') : n + (n === 1 ? ' archivo' : ' archivos'))), T.length ? h('small', { class: 'av-ab' }, oeTramoTxt(T[0]) + (T.length > 1 ? ' · +' + (T.length - 1) + ' más' : '')) : null));
     chips[cp] = on => { caja.style.background = on ? col(cp) : '#fff'; caja.style.borderColor = col(cp); caja.textContent = on ? '✓' : ''; fila.style.opacity = on ? '1' : '.55'; };
     lista.appendChild(fila);
   });
@@ -4384,7 +4391,7 @@ async function pintarOeAvance(c) {
     if (!V.length) { msg.classList.remove('carga'); msg.textContent = 'No hay nada marcado. Marca algo en «Qué ver».'; return; }
     let r = null; if (!AGR) r = await oeSupGrupos(V, (i, n) => { if (yo === v3n) msg.textContent = 'Cargando superficies… ' + i + ' de ' + n; });
     if (yo !== v3n || OEVISTA !== '3d') return;
-    const capasD = AGR ? V.filter(x => x.pts).map(x => ({ nom: x.capa, color: col(x.capa), zonas: supZonas(x.pts, OE_OPT) })) // una superficie por actividad, la misma del mapa
+    const capasD = AGR ? V.filter(x => x.pts).map(x => ({ nom: x.capa, color: col(x.capa), zonas: x.tipo === 'pts' ? [{ Z: x.pts, T: [], B: [], a2: 0, a3: 0 }] : supZonas(x.pts, OE_OPT) })) // una superficie por actividad, la misma del mapa (las de puntos, solo puntos)
       : OEUNIR ? r.txts.map(t => ({ nom: t.archivo, color: '#475569', colorDe: col, zonas: supZonas(t.pts) })) // una superficie por TXT con todos sus códigos
       : Object.keys(r.grupos).sort().map(nm => ({ nom: nm, color: col(nm), zonas: [].concat.apply([], (r.grupos[nm].lotes || [r.grupos[nm].pts]).map(lt => supZonas(lt))) }));
     v3 = oe3d(box3, capasD); v3k = k;
@@ -4504,6 +4511,7 @@ async function pintarOeAvance(c) {
     new GpsC().addTo(m); gpsMontar(m, bGps);
     dibujar = () => {
     Object.keys(grupos).forEach(k => grupos[k].clearLayers());
+    L.filter(enFoco).forEach(x => { if (!x.fl && x.tipo === 'pts' && oePts(x.capa) && !x._pp) { x._pp = 1; oeTxtDe(x).then(t => { const porD = oePtsTxt(t), P = porD && porD[x.cod]; if (P && P.length) { x.poly = P.map(q => tmInv(q[0], q[1])); x.n = P.length; dibujar(); } }).catch(() => {}); } }); // un TXT solo: las actividades de puntos se dibujan con todos sus puntos, no con el contorno
     L.filter(enFoco).slice().sort((x, y) => x.fecha.localeCompare(y.fecha)).forEach(x => {
       const tipo = x.tipo || (x.area ? 'pol' : 'pts'), poly = x.poly || [];
       const ok = p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]);
