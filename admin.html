@@ -3378,38 +3378,78 @@ function planoSimplif(P, tol) { // Douglas-Peucker en metros sobre [[lat,lon]]
     if (mx > tol) { keep[mi] = 1; st.push([a, mi], [mi, b]); } }
   return P.filter((p, i) => keep[i]);
 }
-function planoLeer(nombre, texto) { // KML o DXF → { geo: [[[lat,lon],...]], n }
+function dxfArco(cx, cy, r, a0, a1) { if (a1 < a0) a1 += 360; const n = Math.max(4, Math.ceil((a1 - a0) / 5)), P = []; for (let k = 0; k <= n; k++) { const t = (a0 + (a1 - a0) * k / n) * Math.PI / 180; P.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } return P; }
+function dxfBulge(V, cerr) { const P = [], n = V.length, m = cerr ? n : n - 1; for (let i = 0; i < m; i++) { const A = V[i], B = V[(i + 1) % n], bu = A[2] || 0; P.push([A[0], A[1]]); if (Math.abs(bu) > 1e-9) { const th = 4 * Math.atan(bu), dx = B[0] - A[0], dy = B[1] - A[1], c = Math.hypot(dx, dy); if (c > 0) { const d = c / 2 / Math.tan(th / 2), cx = (A[0] + B[0]) / 2 - d * dy / c, cy = (A[1] + B[1]) / 2 + d * dx / c, r = Math.hypot(A[0] - cx, A[1] - cy), a0 = Math.atan2(A[1] - cy, A[0] - cx), seg = Math.max(2, Math.ceil(Math.abs(th) / (Math.PI / 36))); for (let k = 1; k < seg; k++) { const t = a0 + th * k / seg; P.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } } } } P.push(cerr ? [V[0][0], V[0][1]] : [V[n - 1][0], V[n - 1][1]]); return P; }
+function dxfLector() { // lee un DXF por pares (código, valor), sin armar listas gigantes. Dibuja lo de planta y también lo que está dentro de bloques (INSERT) con su posición, escala y giro, aunque estén anidados
+  const porCapa = {}, bloques = {}, I = [1, 0, 0, 1, 0, 0], put = (k, P) => { (porCapa[k] = porCapa[k] || []).push(P); }, TIPOS = { LINE: 1, LWPOLYLINE: 1, ARC: 1, CIRCLE: 1, INSERT: 1, MLINE: 1 };
+  let sec = null, espSec = false, cur = null, poly = null, bl = null;
+  const aplicar = (M, P) => P.map(p => [M[0] * p[0] + M[2] * p[1] + M[4], M[1] * p[0] + M[3] * p[1] + M[5]]);
+  const geo = r => { // trazos de una entidad en las coordenadas de su bloque
+    if (r.t === 'L') return [[[r.x, r.y], [r.x2, r.y2]]];
+    if (r.t === 'P') return r.v.length > 1 ? [dxfBulge(r.v, r.cerr)] : [];
+    if (r.t === 'A') return r.r ? [dxfArco(r.x, r.y, r.r, r.a0, r.a1)] : [];
+    if (r.t === 'C') return r.r ? [dxfArco(r.x, r.y, r.r, 0, 360)] : [];
+    if (r.t === 'M') { const V = r.vs.filter(q => isFinite(q.x) && isFinite(q.y)); if (V.length < 2) return []; const out = []; for (let j = 0; j < V[0].el.length; j++) { const P = V.map(q => { const e = q.el[j] || [0, 0]; return [q.x + q.m[0] * (e[0] || 0) + q.d[0] * (e[1] || 0), q.y + q.m[1] * (e[0] || 0) + q.d[1] * (e[1] || 0)]; }); if (r.fl & 2) P.push(P[0]); out.push(P); } return out; }
+    return []; };
+  const proc = (r, M, capaIns, raiz, prof) => { const capa = r.c === '0' && capaIns ? capaIns : r.c;
+    if (r.t === 'I') { const B = bloques[r.n]; if (!B || prof > 8) return; const th = r.rot * Math.PI / 180, co = Math.cos(th), si = Math.sin(th), a = r.sx * co, b = r.sx * si, c = -r.sy * si, d = r.sy * co, e = r.x - a * B.bx - c * B.by, f = r.y - b * B.bx - d * B.by;
+      const M2 = [M[0] * a + M[2] * b, M[1] * a + M[3] * b, M[0] * c + M[2] * d, M[1] * c + M[3] * d, M[0] * e + M[2] * f + M[4], M[1] * e + M[3] * f + M[5]], rz = raiz || (r.n.charAt(0) !== '*' ? r.n : null);
+      for (let k = 0; k < B.E.length; k++) proc(B.E[k], M2, capa, rz, prof + 1); return; }
+    const key = raiz ? capa + ' · ' + raiz : capa; geo(r).forEach(P => put(key, M === I ? P : aplicar(M, P))); };
+  const emit = r => { if (sec === 'ENTITIES') proc(r, I, null, null, 0); else if (sec === 'BLOCKS' && bl) bl.E.push(r); };
+  const fin = () => { if (!cur) return; const c = cur; cur = null; let r = null;
+    if (c.t === 'LINE') { if (c.x2 != null && isFinite(c.x) && isFinite(c.y)) r = { t: 'L', c: c.capa, x: c.x, y: c.y, x2: c.x2, y2: c.y2 }; }
+    else if (c.t === 'LWPOLYLINE') { const V = c.v.filter(q => isFinite(q[0]) && isFinite(q[1])); if (V.length > 1) r = { t: 'P', c: c.capa, v: V, cerr: c.cerr }; }
+    else if (c.t === 'ARC') { if (c.r) r = { t: 'A', c: c.capa, x: c.x, y: c.y, r: c.r, a0: c.a0, a1: c.a1 }; }
+    else if (c.t === 'CIRCLE') { if (c.r) r = { t: 'C', c: c.capa, x: c.x, y: c.y, r: c.r }; }
+    else if (c.t === 'INSERT') { if (c.n) r = { t: 'I', c: c.capa, n: c.n, x: c.x || 0, y: c.y || 0, sx: c.sx == null ? 1 : c.sx, sy: c.sy == null ? 1 : c.sy, rot: c.rot || 0 }; }
+    else if (c.t === 'MLINE') r = { t: 'M', c: c.capa, vs: c.vs, fl: c.fl || 0 };
+    if (r) emit(r); };
+  return {
+    par: (g, v) => {
+      if (g === '0') { if (cur && cur.t === 'VERTEX') cur = null; fin();
+        if (v === 'SECTION') { espSec = true; return; }
+        if (v === 'ENDSEC') { sec = null; return; }
+        if (sec !== 'ENTITIES' && sec !== 'BLOCKS') return;
+        if (v === 'BLOCK') { bl = { n: '', bx: 0, by: 0, E: [] }; cur = { t: 'BLOCK' }; return; }
+        if (v === 'ENDBLK') { if (bl && bl.n) bloques[bl.n] = bl; bl = null; return; }
+        if (v === 'POLYLINE') { poly = { v: [], cerr: false, capa: '0', fl: 0 }; cur = { t: 'PL' }; return; }
+        if (v === 'VERTEX' && poly) { cur = { t: 'VERTEX' }; poly.v.push([NaN, NaN, 0, 0]); return; }
+        if (v === 'SEQEND') { if (poly) { if (!(poly.fl & 80)) { const V = poly.v.filter(q => isFinite(q[0]) && isFinite(q[1]) && !(q[3] & 16)); if (V.length > 1) emit({ t: 'P', c: poly.capa, v: V, cerr: poly.cerr }); } poly = null; } return; }
+        cur = TIPOS[v] ? { t: v, v: [], vs: [], capa: '0' } : null; return; }
+      if (espSec && g === '2') { sec = v; espSec = false; return; }
+      if (!cur) return;
+      if (cur.t === 'BLOCK') { if (g === '2' && !bl.n) bl.n = v; else if (g === '10') bl.bx = +v; else if (g === '20') bl.by = +v; return; }
+      if (cur.t === 'PL') { if (g === '8') poly.capa = v; else if (g === '70') { poly.fl = +v; poly.cerr = (+v & 1) === 1; } return; }
+      if (cur.t === 'VERTEX') { const q = poly.v[poly.v.length - 1]; if (g === '10') q[0] = +v; else if (g === '20') q[1] = +v; else if (g === '42') q[2] = +v; else if (g === '70') q[3] = +v; return; }
+      if (g === '8') { cur.capa = v; return; }
+      const t = cur.t;
+      if (t === 'LINE') { if (g === '10') cur.x = +v; else if (g === '20') cur.y = +v; else if (g === '11') cur.x2 = +v; else if (g === '21') cur.y2 = +v; }
+      else if (t === 'LWPOLYLINE') { if (g === '10') cur.v.push([+v, NaN, 0]); else if (g === '20' && cur.v.length) cur.v[cur.v.length - 1][1] = +v; else if (g === '42' && cur.v.length) cur.v[cur.v.length - 1][2] = +v; else if (g === '70') cur.cerr = (+v & 1) === 1; }
+      else if (t === 'INSERT') { if (g === '2') cur.n = v; else if (g === '10') cur.x = +v; else if (g === '20') cur.y = +v; else if (g === '41') cur.sx = +v; else if (g === '42') cur.sy = +v; else if (g === '50') cur.rot = +v; }
+      else if (t === 'MLINE') { const q = cur.vs[cur.vs.length - 1];
+        if (g === '11') cur.vs.push({ x: +v, y: NaN, d: [0, 0], m: [0, 0], el: [] }); else if (g === '71') cur.fl = +v; else if (!q) return;
+        else if (g === '21') q.y = +v; else if (g === '12') q.d[0] = +v; else if (g === '22') q.d[1] = +v; else if (g === '13') q.m[0] = +v; else if (g === '23') q.m[1] = +v; else if (g === '74') q.el.push([]); else if (g === '41') { const e = q.el[q.el.length - 1]; if (e) e.push(+v); } }
+      else { if (g === '10') cur.x = +v; else if (g === '20') cur.y = +v; else if (g === '40') cur.r = +v; else if (g === '50') cur.a0 = +v; else if (g === '51') cur.a1 = +v; } },
+    fin: () => { fin(); return porCapa; } }; }
+async function planoLeerDxfArchivo(f, prog) { // DXF grande (hasta cientos de MB): se lee por trozos, sin cargar todo el texto de una vez
+  const lec = dxfLector(); let g = null, resto = '', hecho = 0;
+  const tratar = txt => { const ln = txt.split('\n'); resto = ln.pop(); for (let i = 0; i < ln.length; i++) { const t = ln[i].trim(); if (g === null) g = t; else { lec.par(g, t); g = null; } } };
+  if (f.stream) { const rd = f.stream().getReader(); let dec = null, ult = 0;
+    for (;;) { const r = await rd.read(); if (r.done) break; const u = r.value;
+      if (!dec) { const cab = new TextDecoder('latin1').decode(u.subarray(0, 6000)), m = cab.match(/AC10(\d\d)/); dec = new TextDecoder(m && +m[1] < 21 ? 'windows-1252' : 'utf-8'); } // los DXF desde AutoCAD 2007 vienen en UTF-8
+      tratar(resto + dec.decode(u, { stream: true })); hecho += u.length; if (prog && hecho - ult > 2e6) { ult = hecho; prog(hecho / (f.size || hecho)); } }
+    if (resto) tratar(resto + '\n'); }
+  else tratar(await f.text() + '\n');
+  return { capas: lec.fin() };
+}
+function planoLeer(nombre, texto) { // KML o DXF (texto chico) → { geo: [[[lat,lon],...]], n } o { capas }
   const L = [], r6 = v => Math.round(v * 1e6) / 1e6, add = P => { P = P.filter(p => isFinite(p[0]) && isFinite(p[1])); if (P.length >= 2) L.push(planoSimplif(P, 0.1).map(p => [r6(p[0]), r6(p[1])])); };
   if (/\.kml$/i.test(nombre)) {
     (texto.match(/<coordinates>([\s\S]*?)<\/coordinates>/g) || []).forEach(c => add(c.replace(/<\/?coordinates>/g, '').trim().split(/\s+/).map(t => { const v = t.split(',').map(Number); return [v[1], v[0]]; })));
   } else if (/\.dxf$/i.test(nombre)) {
-    const ln = texto.split(/\r?\n/), pr = [], porCapa = {}; let enEnt = false, cur = null, poly = null;
-    for (let i = 0; i + 1 < ln.length; i += 2) pr.push([ln[i].trim(), ln[i + 1].trim()]);
-    const arcoPts = (cx, cy, r, a0, a1) => { if (a1 < a0) a1 += 360; const n = Math.max(4, Math.ceil((a1 - a0) / 5)), P = []; for (let k = 0; k <= n; k++) { const t = (a0 + (a1 - a0) * k / n) * Math.PI / 180; P.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } return P; };
-    const conBulge = (V, cerr) => { const P = [], n = V.length, m = cerr ? n : n - 1; for (let i = 0; i < m; i++) { const A = V[i], B = V[(i + 1) % n], bu = A[2] || 0; P.push([A[0], A[1]]); if (Math.abs(bu) > 1e-9) { const th = 4 * Math.atan(bu), dx = B[0] - A[0], dy = B[1] - A[1], c = Math.hypot(dx, dy); if (c > 0) { const d = c / 2 / Math.tan(th / 2), cx = (A[0] + B[0]) / 2 - d * dy / c, cy = (A[1] + B[1]) / 2 + d * dx / c, r = Math.hypot(A[0] - cx, A[1] - cy), a0 = Math.atan2(A[1] - cy, A[0] - cx), seg = Math.max(2, Math.ceil(Math.abs(th) / (Math.PI / 36))); for (let k = 1; k < seg; k++) { const t = a0 + th * k / seg; P.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } } } } P.push(cerr ? [V[0][0], V[0][1]] : [V[n - 1][0], V[n - 1][1]]); return P; };
-    const put = (capa, P) => { (porCapa[capa] = porCapa[capa] || []).push(P); };
-    const fin = () => { if (!cur) return; const c = cur; cur = null;
-      if (c.t === 'LINE' && c.x2 != null) put(c.capa, [[c.x, c.y], [c.x2, c.y2]]);
-      else if (c.t === 'LWPOLYLINE' && c.v.length > 1) put(c.capa, conBulge(c.v, c.cerr));
-      else if (c.t === 'ARC' && c.r) put(c.capa, arcoPts(c.x, c.y, c.r, c.a0, c.a1));
-      else if (c.t === 'CIRCLE' && c.r) put(c.capa, arcoPts(c.x, c.y, c.r, 0, 360)); };
-    pr.forEach(([g, v]) => {
-      if (g === '2' && v === 'ENTITIES' && !enEnt) { enEnt = true; return; }
-      if (!enEnt) return;
-      if (g === '0') { if (cur && cur.t === 'VERTEX') cur = null; fin(); if (v === 'ENDSEC') { enEnt = false; return; }
-        if (v === 'POLYLINE') { poly = { v: [], cerr: false, capa: '0' }; cur = { t: 'PL' }; return; }
-        if (v === 'VERTEX' && poly) { cur = { t: 'VERTEX' }; poly.v.push([NaN, NaN, 0]); return; }
-        if (v === 'SEQEND' && poly) { if (poly.v.length > 1) put(poly.capa, conBulge(poly.v, poly.cerr)); poly = null; return; }
-        cur = ['LINE', 'LWPOLYLINE', 'ARC', 'CIRCLE'].indexOf(v) >= 0 ? { t: v, v: [], capa: '0' } : null; return; }
-      if (!cur) return;
-      if (cur.t === 'PL') { if (g === '8') poly.capa = v; else if (g === '70') poly.cerr = (+v & 1) === 1; return; }
-      if (cur.t === 'VERTEX') { const q = poly.v[poly.v.length - 1]; if (g === '10') q[0] = +v; else if (g === '20') q[1] = +v; else if (g === '42') q[2] = +v; return; }
-      if (g === '8') { cur.capa = v; return; }
-      if (cur.t === 'LINE') { if (g === '10') cur.x = +v; else if (g === '20') cur.y = +v; else if (g === '11') cur.x2 = +v; else if (g === '21') cur.y2 = +v; }
-      else if (cur.t === 'LWPOLYLINE') { if (g === '10') cur.v.push([+v, NaN, 0]); else if (g === '20' && cur.v.length) cur.v[cur.v.length - 1][1] = +v; else if (g === '42' && cur.v.length) cur.v[cur.v.length - 1][2] = +v; else if (g === '70') cur.cerr = (+v & 1) === 1; }
-      else { if (g === '10') cur.x = +v; else if (g === '20') cur.y = +v; else if (g === '40') cur.r = +v; else if (g === '50') cur.a0 = +v; else if (g === '51') cur.a1 = +v; }
-    }); fin();
-    return { capas: porCapa }; // el usuario elige las capas; luego planoDxfGeo convierte
+    const lec = dxfLector(), ln = texto.split(/\r?\n/); for (let i = 0; i + 1 < ln.length; i += 2) lec.par(ln[i].trim(), ln[i + 1].trim());
+    return { capas: lec.fin() }; // el usuario elige las capas; luego planoDxfGeo convierte
   } else return { error: 'Formato no soportado. Usa KML o DXF (en AutoCAD: Guardar como → DXF).' };
   const n = L.reduce((s, x) => s + x.length, 0);
   if (!L.length) return { error: 'El archivo no tiene líneas que se puedan dibujar.' };
@@ -3430,16 +3470,23 @@ function planoDxfGeo(porCapa, elegidas) {
 }
 function elegirCapasDxf(porCapa, nombre) { // ventana para escoger las capas del DXF (las de perfiles vienen desmarcadas)
   return new Promise(ok => {
-    const ks = Object.keys(porCapa).sort((a, b) => a.localeCompare(b)), malas = /PROF|GRID|TERRENO|GUITARRA|RASANTE|VIEW|TTLB|TICK|PERALT|PEREIZQ|PERDER|ATR0|TXT|COTA|DIM|DEFPOINTS|STAN|TEXTOS-EJE|^C-ROAD$/i, Z = planoZona(), dentro = {}; ks.forEach(k => { let n = 0, t = 0; porCapa[k].forEach(P => P.forEach(p => { t++; if (!Z || Z.en(planoXY(p[0], p[1]))) n++; })); dentro[k] = t ? n / t : 0; }); const sel = new Set(ks.filter(k => !malas.test(k) && dentro[k] >= 0.5));
+    const ord = k => { const q = k.split(' · '); return q.length > 1 ? '1' + q[1] + '|' + q[0] : '0' + k; }, ks = Object.keys(porCapa).sort((a, b) => ord(a).localeCompare(ord(b))), malas = /PROF|GRID|TERRENO|GUITARRA|RASANTE|VIEW|TTLB|TICK|PERALT|PEREIZQ|PERDER|ATR0|TXT|COTA|DIM|DEFPOINTS|STAN|TEXTOS-EJE|TOPO|^C-ROAD( · |$)/i, Z = planoZona(), dentro = {}; ks.forEach(k => { let n = 0, t = 0; porCapa[k].forEach(P => P.forEach(p => { t++; if (!Z || Z.en(planoXY(p[0], p[1]))) n++; })); dentro[k] = t ? n / t : 0; }); const sel = new Set(ks.filter(k => !malas.test(k) && dentro[k] >= 0.5 && porCapa[k].length <= 60000)); // las capas de bloques salen como «capa · bloque»
     const fondo = h('div', { style: 'position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px' });
     const nom = h('input', { value: nombre, style: 'width:100%;margin:4px 0 10px' });
     const lista = h('div', { style: 'max-height:50vh;overflow:auto;border:1px solid #e3e8ee;border-radius:10px;padding:4px' });
-    ks.forEach(k => { const cb = h('input', { type: 'checkbox', style: 'width:18px;height:18px;min-height:0' }); cb.checked = sel.has(k); cb.onchange = () => { if (cb.checked) sel.add(k); else sel.delete(k); };
-      lista.appendChild(h('label', { style: 'display:flex;gap:8px;align-items:center;padding:5px 6px;cursor:pointer;font-size:14px' }, cb, h('span', { style: 'flex:1' }, k), h('small', { style: 'color:' + (dentro[k] < 0.5 ? '#b3261e' : '#5b6b78') }, porCapa[k].length + ' líneas' + (dentro[k] < 0.5 ? ' · fuera del proyecto' : '')))); });
+    const gr = k => { const q = k.split(' · '); return q.length > 1 ? q.slice(1).join(' · ') : ''; }, hayB = ks.some(k => gr(k)), G = {}, CB = {}; // los bloques (alcantarillas, canales, estructuras…) salen agrupados; cada grupo se carga como una capa aparte
+    const sinc = () => Object.keys(G).forEach(g => { const t = G[g], n = t.ks.filter(k => sel.has(k)).length; t.cb.checked = n === t.ks.length; t.cb.indeterminate = n > 0 && n < t.ks.length; });
+    ks.forEach(k => { const g = gr(k);
+      if (hayB && !G[g]) { const cbG = h('input', { type: 'checkbox', style: 'width:18px;height:18px;min-height:0' }), t = G[g] = { ks: [], cb: cbG }; cbG.onchange = () => { const marcar = !t.ks.some(q => sel.has(q)); t.ks.forEach(q => { if (marcar) sel.add(q); else sel.delete(q); CB[q].checked = marcar; }); sinc(); }; // si ya hay algo marcado, un toque lo quita todo; si no hay nada, lo marca todo
+        lista.appendChild(h('label', { style: 'display:flex;gap:8px;align-items:center;padding:6px;margin-top:4px;background:#eef3f7;border-radius:8px;cursor:pointer;font-size:14px;font-weight:800' }, cbG, h('span', { style: 'flex:1' }, g ? 'Bloque ' + g : 'Planta (sin bloque)'))); }
+      if (hayB) G[g].ks.push(k);
+      const cb = CB[k] = h('input', { type: 'checkbox', style: 'width:18px;height:18px;min-height:0' }); cb.checked = sel.has(k); cb.onchange = () => { if (cb.checked) sel.add(k); else sel.delete(k); sinc(); };
+      lista.appendChild(h('label', { style: 'display:flex;gap:8px;align-items:center;padding:' + (hayB ? '5px 6px 5px 24px' : '5px 6px') + ';cursor:pointer;font-size:14px' }, cb, h('span', { style: 'flex:1' }, hayB ? k.split(' · ')[0] : k), h('small', { style: 'color:' + (dentro[k] < 0.5 ? '#b3261e' : '#5b6b78') }, porCapa[k].length.toLocaleString('es-CO') + ' líneas' + (dentro[k] < 0.5 ? ' · fuera del proyecto' : '')))); });
+    sinc();
     const cerrar = v => { fondo.remove(); ok(v); };
     fondo.appendChild(h('div', { style: 'background:#fff;border-radius:16px;padding:16px;width:min(520px,100%);box-shadow:0 10px 40px rgba(0,0,0,.3)' },
       h('div', { style: 'font-size:18px;font-weight:800;margin-bottom:6px' }, 'Capas del DXF'), h('div', { class: 'small' }, 'Nombre de la capa en el mapa. Ej: Diseño geométrico'), nom,
-      h('div', { class: 'small', style: 'margin-bottom:6px' }, 'Marca solo las capas de planta.'), lista,
+      h('div', { class: 'small', style: 'margin-bottom:6px' }, hayB ? 'Cada bloque se carga como una capa aparte. Ej: Diseño geométrico · ODT' : 'Marca solo las capas de planta.'), lista,
       h('div', { style: 'display:flex;gap:8px;margin-top:12px;justify-content:flex-end' }, h('button', { class: 'sec', style: 'width:auto', onclick: () => cerrar(null) }, 'Cancelar'), h('button', { style: 'width:auto', onclick: () => { if (!sel.size || !nom.value.trim()) return; cerrar({ nombre: nom.value.trim(), capas: Array.from(sel) }); } }, 'Cargar al mapa'))));
     (document.querySelector('.av-grid.av-full') || document.body).appendChild(fondo);
   });
@@ -4445,17 +4492,24 @@ async function pintarOeAvance(c) {
     oePlOff(); planoBox.textContent = '';
     const fin = h('input', { type: 'file', accept: '.kml,.dxf', hidden: true });
     fin.onchange = async () => { const f = fin.files && fin.files[0]; fin.value = ''; if (!f) return;
-      banner('Leyendo ' + f.name + '…', 'ok'); let res; try { res = planoLeer(f.name, await f.text()); } catch (e) { res = { error: 'No se pudo leer el archivo.' }; }
+      banner('Leyendo ' + f.name + '…', 'ok'); let res; try { res = /\.dxf$/i.test(f.name) ? await planoLeerDxfArchivo(f, q => banner('Leyendo ' + f.name + '… ' + Math.round(q * 100) + ' %', 'ok')) : planoLeer(f.name, await f.text()); } catch (e) { res = { error: 'No se pudo leer el archivo.' }; }
+      if (res.capas && !Object.keys(res.capas).length) res = { error: 'El archivo no tiene líneas que se puedan dibujar.' };
       if (res.error) { banner(res.error); return; }
-      let nom = f.name.replace(/\.[^.]+$/, '');
-      if (res.capas) { const el = await elegirCapasDxf(res.capas, nom); if (!el) return; nom = el.nombre; res = planoDxfGeo(res.capas, el.capas); if (res.error) { banner(res.error); return; } }
-      else { const v = await avDialogo({ titulo: 'Nombre de la capa', ayuda: 'Ej: Área de licencia', campo: true, valor: nom, ok: 'Cargar al mapa' }); nom = (v || '').trim(); if (!nom) return; }
-      const tam = JSON.stringify(res.geo).length; if (tam > 20e6) { banner('La capa es muy grande (' + Math.round(tam / 1e6) + ' MB). Desmarca capas que no necesites.'); return; }
+      let nom = f.name.replace(/\.[^.]+$/, ''), lotes = [];
+      if (res.capas) { const el = await elegirCapasDxf(res.capas, nom); if (!el) return; nom = el.nombre; // cada bloque (ODT, ODL, Estructuras…) se guarda como una capa aparte; lo de planta va con el nombre solo
+        const gr = {}; el.capas.forEach(k => { const q = k.split(' · '), g = q.length > 1 ? q.slice(1).join(' · ') : ''; (gr[g] = gr[g] || []).push(k); }); let ultErr = '';
+        Object.keys(gr).sort().forEach(g => { const r2 = planoDxfGeo(res.capas, gr[g]); if (r2.error) ultErr = r2.error; else lotes.push({ nombre: g ? nom + ' · ' + g : nom, geo: r2.geo }); });
+        if (!lotes.length) { banner(ultErr || 'Las capas elegidas no tienen líneas.'); return; } }
+      else { const v = await avDialogo({ titulo: 'Nombre de la capa', ayuda: 'Ej: Área de licencia', campo: true, valor: nom, ok: 'Cargar al mapa' }); nom = (v || '').trim(); if (!nom) return; lotes = [{ nombre: nom, geo: res.geo }]; }
+      const gr0 = lotes.find(l => JSON.stringify(l.geo).length > 20e6); if (gr0) { banner('La capa «' + gr0.nombre + '» es muy grande (' + Math.round(JSON.stringify(gr0.geo).length / 1e6) + ' MB). Desmarca capas que no necesites.'); return; }
       let visible = 'todos';
-      if (D && D.superadm) { visible = await avTres({ titulo: '¿Quién ve la capa «' + nom + '»?', ayuda: 'Solo yo: la ves únicamente tú.\nTodos: la ven todos los usuarios del Dashboard.\nDespués puedes cambiarlo en el menú Capas.', a: ['yo', 'Solo yo'], b: ['todos', 'Todos los usuarios'] }); if (!visible) return; }
-      banner('Guardando capa «' + nom + '»…', 'ok');
-      const color = OEPLANO_COL[(OEPLANOS || []).length % OEPLANO_COL.length];
-      try { const r = await api({ accion: 'admin_oe_plano_subir', llave: LLAVE, nombre: nom, color: color, geo: res.geo, visible: visible }); if (!r.ok) { banner(r.mensaje || 'No se pudo guardar la capa.'); return; } banner('Capa «' + nom + '» guardada.', 'ok'); recargarPlanos(); } catch (e) { banner('No se pudo guardar la capa (sin conexión o archivo muy grande).'); } };
+      if (D && D.superadm) { visible = await avTres({ titulo: '¿Quién ve ' + (lotes.length > 1 ? 'las ' + lotes.length + ' capas' : 'la capa «' + nom + '»') + '?', ayuda: 'Solo yo: la ves únicamente tú.\nTodos: la ven todos los usuarios del Dashboard.\nDespués puedes cambiarlo en el menú Capas.', a: ['yo', 'Solo yo'], b: ['todos', 'Todos los usuarios'] }); if (!visible) return; }
+      for (let i = 0; i < lotes.length; i++) { const l = lotes[i];
+        banner('Guardando capa «' + l.nombre + '»…' + (lotes.length > 1 ? ' (' + (i + 1) + ' de ' + lotes.length + ')' : ''), 'ok');
+        const color = OEPLANO_COL[((OEPLANOS || []).length + i) % OEPLANO_COL.length];
+        try { const r = await api({ accion: 'admin_oe_plano_subir', llave: LLAVE, nombre: l.nombre, color: color, geo: l.geo, visible: visible }); if (!r.ok) { banner(r.mensaje || 'No se pudo guardar la capa «' + l.nombre + '».'); if (i) recargarPlanos(); return; } }
+        catch (e) { banner('No se pudo guardar la capa «' + l.nombre + '» (sin conexión o archivo muy grande).'); if (i) recargarPlanos(); return; } }
+      banner(lotes.length > 1 ? lotes.length + ' capas guardadas.' : 'Capa «' + nom + '» guardada.', 'ok'); recargarPlanos(); };
     if (fondoSel) planoBox.appendChild(fondoSel);
     planoBox.appendChild(h('div', { class: 'av-ph', style: 'margin-top:10px' }, h('b', {}, 'Capas del plano')));
     planoBox.appendChild(fin);
