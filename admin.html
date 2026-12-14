@@ -3966,32 +3966,36 @@ async function oeAgrObtener(L0, avance, rango) { // L0: filas por TXT y código 
 function oeAgrFilas(res) { // superficies → filas con la misma forma que las de cada TXT, para que el mapa, la leyenda y los totales las usen igual
   return res.sups.map(s => ({ _agr: true, cod: s.cods[0], cods: s.cods, capa: s.nom, act: s.act, sec: s.sec, tipo: s.tipo, tipoSup: s.tipoSup, fecha: s.f1, f0: s.f0, f1: s.f1, llave: '', topografo: '', archivo: s.fl.length + (s.fl.length === 1 ? ' archivo TXT' : ' archivos TXT'), n: s.n, area: s.area, area3: s.area3, zmin: s.zmin, zmax: s.zmax, zprom: s.zprom, poly: s.poly, fl: s.fl, pts: s.pts }));
 }
-function oeAreaPorDia(Zn, fl, f1) { // zona de supZonas → { fecha: m² }. Cada triángulo cuenta el día en que ya estaban levantados sus tres vértices (el más reciente): los días suman exactamente el área de la zona
-  const fe = p => { const f = fl[p[4]]; return f ? f.fecha : f1; }, out = {}, P = Zn.Z;
-  if (Zn.T.length) Zn.T.forEach(t => { const A = P[t[0]], B = P[t[1]], C = P[t[2]], a = Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1])) / 2; let d = fe(A); const d2 = fe(B), d3 = fe(C); if (d2 > d) d = d2; if (d3 > d) d = d3; out[d] = (out[d] || 0) + a; });
-  else { // zona muy grande (solo envolvente): área acumulada de los puntos hasta cada día
-    let prev = 0; Array.from(new Set(P.map(fe))).sort().forEach(d => { const H = levCasco(P.filter(p => fe(p) <= d)); let ar = 0; for (let i = 0; i < H.length; i++) { const a = H[i], b = H[(i + 1) % H.length]; ar += a[0] * b[1] - b[0] * a[1]; } ar = Math.abs(ar) / 2; if (ar > prev) { out[d] = ar - prev; prev = ar; } }); }
+function oeAreaPorDia(Zn, fl, f1, AB) { // zona de supZonas → { fecha: [{ a: m², i, f, eje }] }. Cada triángulo cuenta el día en que ya estaban levantados sus tres vértices (el más reciente): los días suman exactamente el área de la zona.
+  // AB: abscisa de cada punto de la zona ({ v, eje } o null). El área de un día se parte en tramos: los triángulos a ≤10 m uno de otro sobre el eje van en el mismo tramo.
+  const fe = p => { const f = fl[p[4]]; return f ? f.fecha : f1; }, P = Zn.Z, out = {}, tri = {};
+  const iv = (ks, i) => { const q = ks.map(k => AB[k]).filter(Boolean); return q.length ? { i: Math.min.apply(null, q.map(a => a.v)), f: Math.max.apply(null, q.map(a => a.v)), eje: q[0].eje } : null; };
+  if (Zn.T.length) Zn.T.forEach(t => { const A = P[t[0]], B = P[t[1]], C = P[t[2]], a = Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1])) / 2; let d = fe(A); const d2 = fe(B), d3 = fe(C); if (d2 > d) d = d2; if (d3 > d) d = d3; (tri[d] = tri[d] || []).push({ a: a, t: iv(t) }); });
+  else { // zona muy grande (solo envolvente): área acumulada de los puntos hasta cada día, en el tramo de los puntos de ese día
+    let prev = 0; Array.from(new Set(P.map(fe))).sort().forEach(d => { const H = levCasco(P.filter(p => fe(p) <= d)); let ar = 0; for (let i = 0; i < H.length; i++) { const a = H[i], b = H[(i + 1) % H.length]; ar += a[0] * b[1] - b[0] * a[1]; } ar = Math.abs(ar) / 2; if (ar > prev) { tri[d] = [{ a: ar - prev, t: iv(P.map((p, k) => k).filter(k => fe(P[k]) === d)) || iv(P.map((p, k) => k)) }]; prev = ar; } }); }
+  Object.keys(tri).forEach(d => { const G = [], L = tri[d].slice().sort((u, v) => (u.t ? u.t.i : -1e18) - (v.t ? v.t.i : -1e18));
+    L.forEach(q => { const g = G[G.length - 1]; if (!q.t) { if (g && g.t0) g.a += q.a; else G.push({ a: q.a, i: null, f: null, eje: '', t0: true }); return; }
+      if (g && g.i !== null && g.eje === q.t.eje && q.t.i <= g.f + 10) { g.a += q.a; g.f = Math.max(g.f, q.t.f); } else G.push({ a: q.a, i: q.t.i, f: q.t.f, eje: q.t.eje }); });
+    out[d] = G; });
   return out;
 }
-function oeXlsAgr(V, filtros, rango) { // Excel simple del modo agrupado, en la hoja «Avance»: encabezado del Dashboard con el filtro usado, una fila por polígono (sin sumar dos veces lo traslapado) y el área levantada cada día; la hoja «Método» explica cómo se calcula
-  const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, rows = [], dia = [], fechas = new Set();
+function oeXlsAgr(V, filtros, rango) { // Excel simple del modo agrupado, 3 hojas: Método · Avance (una fila por polígono, sin sumar dos veces lo traslapado, con el encabezado del Dashboard y el filtro usado) · Avance área por día (el área levantada cada día, con su abscisa inicial y final)
+  const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, rows = [], dias = [];
   V.filter(x => x.pts).slice().sort((a, b) => (a.sec || '') < (b.sec || '') ? -1 : (a.sec || '') > (b.sec || '') ? 1 : (a.act || a.capa) < (b.act || b.capa) ? -1 : (a.act || a.capa) > (b.act || b.capa) ? 1 : 0).forEach(x => {
     const Zs = supZonas(x.pts, OE_OPT).filter(z => z.Z.length >= 3 && z.a2 > 0);
-    Zs.map(z => ({ z: z, t: oeTramoDe(z.Z.map(p => tmInv(p[0], p[1]))) })).sort((a, b) => (a.t ? a.t.i : 0) - (b.t ? b.t.i : 0)).forEach(o => { const z = o.z, t = o.t, zs = z.Z.map(p => p[2]), n = rows.length + 1;
-      rows.push([n, x.sec || '', x.act || x.capa, t ? oeK(t.i) : '', t ? oeK(t.f) : '', t ? r2(t.f - t.i) : '', r2(z.a2), r3(Math.min.apply(null, zs)), r3(Math.max.apply(null, zs))]);
-      const pd = oeAreaPorDia(z, x.fl || [], x.f1), ds = Object.keys(pd).sort(), por = {}; let ac = 0, acR = 0; // el día = diferencia de acumulados redondeados: la suma de los días da justo el área
-      ds.forEach(d => { ac += pd[d]; const nuevo = r2(ac), v = r2(nuevo - acR); acR = nuevo; if (v > 0) { por[d] = v; fechas.add(d); } });
-      dia.push({ fila: [n, x.sec || '', x.act || x.capa, t ? oeK(t.i) : '', t ? oeK(t.f) : ''], total: r2(z.a2), por: por }); }); });
-  const FS = Array.from(fechas).sort(), fs = V.map(x => x.f0).concat(V.map(x => x.f1)).filter(Boolean).sort(), nf = FS.length, nc = 9 + nf, AH = 8; // AH: fila (desde 0) de los títulos de columna
-  const cab9 = ['N.º', 'Sector', 'Actividad', 'Abscisa inicial', 'Abscisa final', 'Longitud (m)', 'Área en planta (m²)', 'Cota mínima (m)', 'Cota máxima (m)'];
-  const aoa = [[MARCA.t + ' — OBRA EJECUTADA · MAPA DE AVANCE'], [], ['RANGO DE DATOS DEL LIBRO', null, null, rango], ['Primer y último levantamiento', null, null, fs.length ? fmtF(fs[0]) + ' a ' + fmtF(fs[fs.length - 1]) : ''], ['Filtros aplicados', null, null, filtros || 'Ninguno (todo lo levantado en el periodo)'], ['Generado', null, null, new Date().toLocaleString('es-CO')], [],
-    new Array(9).fill(null).concat(nf ? ['ÁREA LEVANTADA CADA DÍA (m²)'] : []), cab9.concat(FS.map(fmtF))];
-  rows.forEach((r, i) => aoa.push(r.concat(FS.map(d => dia[i].por[d] || null))));
-  const ws = XLSX.utils.aoa_to_sheet(aoa), mg = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }];
-  for (let r = 2; r <= 5; r++) { mg.push({ s: { r: r, c: 0 }, e: { r: r, c: 2 } }); mg.push({ s: { r: r, c: 3 }, e: { r: r, c: nc - 1 } }); }
-  if (nf > 1) mg.push({ s: { r: AH - 1, c: 9 }, e: { r: AH - 1, c: nc - 1 } });
-  ws['!merges'] = mg; ws['!cols'] = [6, 17, 16, 14, 14, 13, 19, 16, 16].map(w => ({ wch: w })).concat(FS.map(() => ({ wch: 11 })));
-  ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: AH, c: 0 }, e: { r: aoa.length - 1, c: nc - 1 } }) };
+    Zs.map(z => { const AB = z.Z.map(p => { const g = tmInv(p[0], p[1]); return isFinite(g[0]) && isFinite(g[1]) ? oeAbsLL(g[0], g[1]) : null; }), q = AB.filter(Boolean), vs = q.map(a => a.v); return { z: z, AB: AB, t: q.length ? { i: Math.min.apply(null, vs), f: Math.max.apply(null, vs), eje: q[0].eje } : null }; }).sort((a, b) => (a.t ? a.t.i : 0) - (b.t ? b.t.i : 0)).forEach(o => { const z = o.z, t = o.t, zs = z.Z.map(p => p[2]), n = rows.length + 1, act = x.act || x.capa;
+      rows.push([n, x.sec || '', act, t ? oeK(t.i) : '', t ? oeK(t.f) : '', t ? r2(t.f - t.i) : '', r2(z.a2), r3(Math.min.apply(null, zs)), r3(Math.max.apply(null, zs))]);
+      const pd = oeAreaPorDia(z, x.fl || [], x.f1, o.AB); let ac = 0, acR = 0; // el día = diferencia de acumulados redondeados: la suma de los días da justo el área del polígono
+      Object.keys(pd).sort().forEach(d => { const G = pd[d], bruto = G.reduce((u, g) => u + g.a, 0); ac += bruto; const nuevo = r2(ac), v = r2(nuevo - acR); acR = nuevo; if (!(v > 0)) return;
+        const R = G.map(g => r2(g.a * v / bruto)), mx = R.indexOf(Math.max.apply(null, R)); R[mx] = r2(R[mx] + v - R.reduce((u, w) => u + w, 0)); // los tramos del día suman justo el día
+        G.forEach((g, k) => { if (R[k] > 0) dias.push([n, x.sec || '', act, oeSerie(d), g.i !== null ? oeK(g.i) : '', g.f !== null ? oeK(g.f) : '', g.i !== null ? r2(g.f - g.i) : '', R[k]]); }); }); }); });
+  const fs = V.map(x => x.f0).concat(V.map(x => x.f1)).filter(Boolean).sort();
+  const cabH = tit => [[MARCA.t + ' — OBRA EJECUTADA · ' + tit], [], ['RANGO DE DATOS DEL LIBRO', null, null, rango], ['Primer y último levantamiento', null, null, fs.length ? fmtF(fs[0]) + ' a ' + fmtF(fs[fs.length - 1]) : ''], ['Filtros aplicados', null, null, filtros || 'Ninguno (todo lo levantado en el periodo)'], ['Generado', null, null, new Date().toLocaleString('es-CO')], []];
+  const hoja = (tit, cab, filas, anchos, colFecha) => { const aoa = cabH(tit).concat([cab], filas), nc = cab.length, AH = 7, ws = XLSX.utils.aoa_to_sheet(aoa), mg = [{ s: { r: 0, c: 0 }, e: { r: 0, c: nc - 1 } }];
+    for (let r = 2; r <= 5; r++) { mg.push({ s: { r: r, c: 0 }, e: { r: r, c: 2 } }); mg.push({ s: { r: r, c: 3 }, e: { r: r, c: nc - 1 } }); }
+    ws['!merges'] = mg; ws['!cols'] = anchos.map(w => ({ wch: w })); ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: AH, c: 0 }, e: { r: aoa.length - 1, c: nc - 1 } }) };
+    if (colFecha !== undefined) for (let r = AH + 1; r < aoa.length; r++) { const c = ws[XLSX.utils.encode_cell({ r: r, c: colFecha })]; if (c) c.z = 'dd/mm/yyyy'; }
+    return ws; };
   const MET = [[MARCA.t + ' — MÉTODO: CÓMO SE SACA EL ÁREA Y EL ÁREA POR DÍA'], [],
     ['1. Datos de origen', 'El topógrafo de obra levanta el terreno con la estación y carga a la app los archivos TXT.'],
     ['', 'Cada línea del TXT es un punto: coordenadas X, Y, cota y un código (excavación, rajón, sello, etc.).'], [],
@@ -4004,16 +4008,20 @@ function oeXlsAgr(V, filtros, rango) { // Excel simple del modo agrupado, en la 
     ['4. Abscisas y cotas', 'Las abscisas se toman donde el polígono empieza y termina sobre el eje del plano.'],
     ['', 'Longitud = abscisa final − abscisa inicial. Cota mínima y máxima = la más baja y la más alta de sus puntos.'], [],
     ['5. Área por día', 'Cada triángulo cuenta el día en que ya estaban levantados sus tres puntos (la fecha más reciente de los tres).'],
-    ['', 'Se suman los triángulos de cada día: esa es el área que quedó levantada ese día.'],
-    ['', 'Por eso los días suman exacto el área total. Ejemplo: 1000 m² = día 1: 300 + día 2: 300 + día 3: 400.'], [],
+    ['', 'Se suman los triángulos de cada día: esa es el área que quedó levantada ese día (hoja Avance área por día).'],
+    ['', 'Si el área de un día quedó en tramos separados, cada tramo es una fila con su abscisa inicial y final.'],
+    ['', 'Los días suman exacto el área total del polígono. Ejemplo: 1000 m² = día 1: 300 + día 2: 300 + día 3: 400.'], [],
     ['6. Aclaraciones', 'Los TXT originales no se modifican: todo se calcula al leerlos.'],
     ['', 'El área es en planta (vista desde arriba). No hay volúmenes: requieren la superficie del terreno natural.'],
-    ['', 'Solo entra lo marcado en el mapa de Avance. El encabezado de la hoja Avance dice qué filtros se usaron.']];
+    ['', 'Solo entra lo marcado en el mapa de Avance. El encabezado de las hojas de datos dice qué filtros se usaron.']];
   const wm = XLSX.utils.aoa_to_sheet(MET); wm['!cols'] = [{ wch: 22 }, { wch: 122 }]; wm['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }];
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Avance'); XLSX.utils.book_append_sheet(wb, wm, 'Método');
+  const w2 = hoja('MAPA DE AVANCE', ['N.º', 'Sector', 'Actividad', 'Abscisa inicial', 'Abscisa final', 'Longitud (m)', 'Área en planta (m²)', 'Cota mínima (m)', 'Cota máxima (m)'], rows, [6, 17, 16, 14, 14, 13, 19, 16, 16]);
+  const w3 = hoja('AVANCE ÁREA POR DÍA', ['N.º', 'Sector', 'Actividad', 'Fecha', 'Abscisa inicial', 'Abscisa final', 'Longitud (m)', 'Área del día (m²)'], dias, [6, 17, 16, 13, 14, 14, 13, 18], 3);
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, wm, 'Método'); XLSX.utils.book_append_sheet(wb, w2, 'Avance'); XLSX.utils.book_append_sheet(wb, w3, 'Avance área por día');
   XLSX.writeFile(wb, 'Cantidades_OE_' + fs[0] + (fs[fs.length - 1] !== fs[0] ? '_a_' + fs[fs.length - 1] : '') + '.xlsx');
   return rows.length;
 }
+const oeSerie = f => { const q = String(f).split('-').map(Number); return Math.round(Date.UTC(q[0], q[1] - 1, q[2]) / 864e5) + 25569; }; // fecha AAAA-MM-DD → número de fecha de Excel
 
 /* ---------- Vista 3D de superficies (canvas, sin librerías): girar con un dedo, mover y acercar con dos, rueda del ratón para acercar.
    Toca la superficie para ver actividad, cota y abscisa del punto. ---------- */
