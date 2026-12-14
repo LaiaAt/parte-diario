@@ -375,7 +375,7 @@ header>span{gap:6px!important;min-width:0}
 .av-ph2{display:flex;align-items:center;gap:8px;margin:0 0 8px;flex:none}.av-ph2-t{flex:1;min-width:0;font-size:18px;color:#0f172a}
 .av-volver{width:auto;min-height:40px;padding:0 12px;margin:0;font-weight:800;font-size:14px;flex:none}
 .act-t td.c{width:1%}.act-t td.k,.act-t th.k{width:34px;padding-left:2px;padding-right:2px}.act-t td select{min-width:150px}.act-t td select.fm{min-width:84px}@media(max-width:760px){.act-t td,.act-t th{padding-left:4px;padding-right:4px}.act-t th{white-space:normal;line-height:1.15;vertical-align:bottom}.act-t th.n,.act-t td.n{width:26px;padding-left:1px;padding-right:2px;font-size:12.5px}.act-t td.c{font-size:13px}.act-t td.k,.act-t th.k{width:22px;padding-left:1px;padding-right:1px}.act-t td select{-webkit-appearance:none;appearance:none;min-width:106px;font-size:12.5px;font-weight:600;padding:0 14px 0 5px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='5'><path d='M0 0l4 5 4-5z' fill='%23475569'/></svg>");background-repeat:no-repeat;background-position:right 4px center}.act-t td select.fm{min-width:60px;font-size:12px;font-weight:700}}.act-t th.n,.act-t td.n{width:40px;padding-left:4px;padding-right:4px}
-.av-pie2{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid #e3e8ee}.av-pie2[hidden]{display:none}
+.av-pie2{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid #e3e8ee}.av-pie2[hidden]{display:none}.av-pie2 .av-pie-b{grid-column:1/-1}.av-vacio-p{padding:14px 6px;color:#4b5b67;font-size:14px;font-weight:700}
 .av-pie-b{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin:0;padding:0 8px;border:1px solid #d5dde5;background:#f8fafc;color:#0f172a;border-radius:11px;font-weight:800;font-size:14px;cursor:pointer;box-shadow:none;white-space:nowrap}.av-pie-b:hover{border-color:#0a7a32;background:#eef7f0}
 .av-pie2 .av-sw{margin:0;min-height:46px;padding:0 10px;gap:6px}.av-sw-s .av-sw-t b{font-size:14px}.av-sw-s .av-sw-k,.av-sw-w .av-sw-k{width:40px;height:24px}.av-sw-s .av-sw-k::after,.av-sw-w .av-sw-k::after{width:18px;height:18px}.av-sw-s.on .av-sw-k::after,.av-sw-w.on .av-sw-k::after{left:19px}.av-sw-w{grid-column:1/-1}
 .av-f1{display:flex;align-items:baseline;gap:8px}.av-f1 b{flex:1;min-width:0;font-size:15px}.av-f-m{flex:none;font-size:13px;color:#475569;font-weight:700}.av-f-tp{font-weight:800;color:#0a7a32;font-size:11.5px;margin-left:6px}
@@ -3264,7 +3264,7 @@ function vistaOeMapa(c, L) {
 let OEAGRACT = '', OEAGRPROG = [0, 0], OEAGRF = {}; // firma que se está viendo, avance del cálculo y firmas que fallaron
 let OEMARC = new Set(), OEBUSCA = ''; // códigos marcados para unir y texto de la búsqueda de TXT: sobreviven a los repintados de fondo
 let OEAJ = 'txt'; // pestaña elegida bajo el mapa (TXT cargados · Convenciones · Cambios)
-let OEAV = null, OEAVF = { top: '', sec: '' }, OEPREV = [], OEOCULTAS = new Set(), OEDIBC = {}, OEDIB = (() => { try { return localStorage.getItem('oe_dib') === 'pts' ? 'pts' : 'pol'; } catch (e) { return 'pol'; } })();
+let OEAV = null, OEAVF = { top: '', sec: '' }, OEPREV = [], OEOCULTAS = new Set(), OEDIBC = {}, OEDIB = 'pol'; // puntos o zona lo define cada actividad en Convenciones (columna «Se dibuja»)
 /* ---------- Levantamientos TXT (estación total) ---------- */
 function tmInv(E, N) { // plano de Bogotá D.C. (MAGNA GRS80) → [lat, lon]
   const a = 6378137, f = 1 / 298.257222101, e2 = 2 * f - f * f, ep2 = e2 / (1 - e2), R = Math.PI / 180;
@@ -4362,16 +4362,14 @@ async function pintarOeAvance(c) {
   const mkCentrar = () => h('button', { type: 'button', class: 'sec av-vertodo', title: 'Encuadra todo lo marcado', onclick: () => { if (OEVISTA === '3d') { if (v3) v3.reset(); } else refrescar(true); } }, '🎯 Centrar');
   const btnX = () => h('button', { type: 'button', class: 'av-cerrar-act', title: 'Cerrar', onclick: () => { grid.classList.remove('ver-act'); } }, '✕');
   const irPanel = v => { OEPANEL = v; try { sessionStorage.setItem('oe_panel', v); } catch (e) {} pintaPanel(); };
-  const swPts = h('button', { type: 'button', class: 'av-sw av-sw-s', title: 'Muestra los puntos del levantamiento en vez de las zonas' }, h('span', { class: 'av-sw-t' }, h('b', {}, 'Ver puntos')), h('span', { class: 'av-sw-k' }));
-  swPts.onclick = () => { OEDIB = OEDIB === 'pts' ? 'pol' : 'pts'; OEDIBC = {}; try { localStorage.setItem('oe_dib', OEDIB); localStorage.setItem('oe_dibc', '{}'); } catch (e2) {} swPts.classList.toggle('on', OEDIB === 'pts'); dibujar(); refrescar(false); };
   const pintaPie = () => { pie2.textContent = ''; pie2.hidden = OEPANEL === 'txt'; if (OEPANEL === 'txt') return;
-    swPts.classList.toggle('on', OEDIB === 'pts'); if (OEVISTA !== '3d') pie2.appendChild(swPts);
     pie2.appendChild(h('button', { type: 'button', class: 'av-pie-b', onclick: () => irPanel('txt') }, OEFOCO ? '📄 Otro TXT ›' : '📄 Un solo TXT ›'));
-    if (!modoAgr) pie2.appendChild(h('button', { type: 'button', class: 'av-sw av-sw-w' + (OEUNIR ? ' on' : ''), title: 'Junta corona, talud y fondo en una sola superficie', onclick: () => { OEUNIR = !OEUNIR; pintaPie(); if (OEVISTA === '3d') montar3d(); } }, h('span', { class: 'av-sw-t' }, h('b', {}, 'Unir códigos del TXT')), h('span', { class: 'av-sw-k' }))); };
+    if (OEFOCO) pie2.appendChild(h('button', { type: 'button', class: 'av-sw av-sw-w' + (OEUNIR ? ' on' : ''), title: 'Junta corona, talud y fondo en una sola superficie', onclick: () => { OEUNIR = !OEUNIR; pintaPie(); if (OEVISTA === '3d') montar3d(); } }, h('span', { class: 'av-sw-t' }, h('b', {}, 'Unir códigos del TXT')), h('span', { class: 'av-sw-k' }))); };
   const pintaPanel = () => { panelCont.textContent = ''; ph2.textContent = '';
     if (OEPANEL === 'txt') { ph2.appendChild(h('button', { type: 'button', class: 'sec av-volver', onclick: () => irPanel('act') }, '‹ Volver')); ph2.appendChild(h('b', { class: 'av-ph2-t' }, 'Elige un TXT')); ph2.appendChild(btnX()); panelCont.appendChild(listaTxt); pintaPie(); return; }
     ph2.appendChild(h('b', { class: 'av-ph2-t' }, 'Qué ver')); ph2.appendChild(btnX());
     panelCont.appendChild(h('div', { class: 'av-acc' }, h('div', { class: 'av-acc-b' }, h('button', { type: 'button', class: 'sec av-acc-todas', onclick: () => todas(true) }, '✓ Todo'), h('button', { type: 'button', class: 'sec av-acc-ning', onclick: () => todas(false) }, '✕ Nada'), mkCentrar())));
+    if (!capas.length) lista.appendChild(h('div', { class: 'av-vacio-p' }, 'No hay TXT en estas fechas.'));
     panelCont.appendChild(lista); pintaPie(); };
   const panel = h('div', { class: 'av-panel' }, ph2, panelCont, pie2);
   const box = h('div', { class: 'av-mapa' }, h('div', { class: 'av3-vacio carga' }, 'Cargando mapa…')), box3 = h('div', { class: 'av-mapa av-3d' });
