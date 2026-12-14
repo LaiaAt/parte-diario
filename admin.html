@@ -3988,7 +3988,7 @@ function oeXlsAgr(V, filtros, rango) { // Excel simple del modo agrupado, 3 hoja
       const pd = oeAreaPorDia(z, x.fl || [], x.f1, o.AB); let ac = 0, acR = 0; // el día = diferencia de acumulados redondeados: la suma de los días da justo el área del polígono
       Object.keys(pd).sort().forEach(d => { const G = pd[d], bruto = G.reduce((u, g) => u + g.a, 0); ac += bruto; const nuevo = r2(ac), v = r2(nuevo - acR); acR = nuevo; if (!(v > 0)) return;
         const R = G.map(g => r2(g.a * v / bruto)), mx = R.indexOf(Math.max.apply(null, R)); R[mx] = r2(R[mx] + v - R.reduce((u, w) => u + w, 0)); // los tramos del día suman justo el día
-        G.forEach((g, k) => { if (R[k] > 0) dias.push([n, x.sec || '', act, oeSerie(d), g.i !== null ? oeK(g.i) : '', g.f !== null ? oeK(g.f) : '', g.i !== null ? r2(g.f - g.i) : '', R[k]]); }); }); }); });
+        G.forEach((g, k) => { if (R[k] > 0) dias.push([n, x.sec || '', act, r2(z.a2), oeSerie(d), g.i !== null ? oeK(g.i) : '', g.f !== null ? oeK(g.f) : '', g.i !== null ? r2(g.f - g.i) : '', R[k]]); }); }); }); });
   const fs = V.map(x => x.f0).concat(V.map(x => x.f1)).filter(Boolean).sort();
   const cabH = tit => [[MARCA.t + ' — OBRA EJECUTADA · ' + tit], [], ['RANGO DE DATOS DEL LIBRO', null, null, rango], ['Primer y último levantamiento', null, null, fs.length ? fmtF(fs[0]) + ' a ' + fmtF(fs[fs.length - 1]) : ''], ['Filtros aplicados', null, null, filtros || 'Ninguno (todo lo levantado en el periodo)'], ['Generado', null, null, new Date().toLocaleString('es-CO')], []];
   const hoja = (tit, cab, filas, anchos, colFecha) => { const aoa = cabH(tit).concat([cab], filas), nc = cab.length, AH = 7, ws = XLSX.utils.aoa_to_sheet(aoa), mg = [{ s: { r: 0, c: 0 }, e: { r: 0, c: nc - 1 } }];
@@ -4003,21 +4003,22 @@ function oeXlsAgr(V, filtros, rango) { // Excel simple del modo agrupado, 3 hoja
     ['', 'A cada punto le asigna su actividad (pestaña Convenciones) y su sector (el elegido al cargar o el del eje del plano).'],
     ['', 'Junta los puntos de la misma actividad y sector, aunque vengan de varios TXT y de varios días.'], [],
     ['3. Polígono y área', 'Une los puntos cercanos en triángulos y descarta los que cruzan huecos (puntos muy separados).'],
-    ['', 'Cada zona que queda es un polígono (una fila de la hoja Avance). Su área en planta es la suma de sus triángulos.'],
+    ['', 'Cada zona que queda es un polígono (una fila de la hoja 2, con su número). Su área en planta es la suma de sus triángulos.'],
     ['', 'Si dos levantamientos se traslapan, manda el más reciente: el área no se cuenta dos veces.'], [],
     ['4. Abscisas y cotas', 'Las abscisas se toman donde el polígono empieza y termina sobre el eje del plano.'],
     ['', 'Longitud = abscisa final − abscisa inicial. Cota mínima y máxima = la más baja y la más alta de sus puntos.'], [],
     ['5. Área por día', 'Cada triángulo cuenta el día en que ya estaban levantados sus tres puntos (la fecha más reciente de los tres).'],
-    ['', 'Se suman los triángulos de cada día: esa es el área que quedó levantada ese día (hoja Avance área por día).'],
+    ['', 'Se suman los triángulos de cada día: esa es el área que quedó levantada ese día (hoja 3).'],
     ['', 'Si el área de un día quedó en tramos separados, cada tramo es una fila con su abscisa inicial y final.'],
-    ['', 'Los días suman exacto el área total del polígono. Ejemplo: 1000 m² = día 1: 300 + día 2: 300 + día 3: 400.'], [],
+    ['', 'Los días suman exacto el área total del polígono. Ejemplo: 1000 m² = día 1: 300 + día 2: 300 + día 3: 400.'],
+    ['', 'Relación: el Polígono N.º de la hoja 3 es el de la hoja 2. Al filtrar ese número se ven los días que forman su área.'], [],
     ['6. Aclaraciones', 'Los TXT originales no se modifican: todo se calcula al leerlos.'],
     ['', 'El área es en planta (vista desde arriba). No hay volúmenes: requieren la superficie del terreno natural.'],
-    ['', 'Solo entra lo marcado en el mapa de Avance. El encabezado de las hojas de datos dice qué filtros se usaron.']];
+    ['', 'Solo entra lo marcado en el mapa de Avance. El encabezado de las hojas 2 y 3 dice qué filtros se usaron.']];
   const wm = XLSX.utils.aoa_to_sheet(MET); wm['!cols'] = [{ wch: 22 }, { wch: 122 }]; wm['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }];
-  const w2 = hoja('MAPA DE AVANCE', ['N.º', 'Sector', 'Actividad', 'Abscisa inicial', 'Abscisa final', 'Longitud (m)', 'Área en planta (m²)', 'Cota mínima (m)', 'Cota máxima (m)'], rows, [6, 17, 16, 14, 14, 13, 19, 16, 16]);
-  const w3 = hoja('AVANCE ÁREA POR DÍA', ['N.º', 'Sector', 'Actividad', 'Fecha', 'Abscisa inicial', 'Abscisa final', 'Longitud (m)', 'Área del día (m²)'], dias, [6, 17, 16, 13, 14, 14, 13, 18], 3);
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, wm, 'Método'); XLSX.utils.book_append_sheet(wb, w2, 'Avance'); XLSX.utils.book_append_sheet(wb, w3, 'Avance área por día');
+  const w2 = hoja('MAPA DE AVANCE', ['Polígono N.º', 'Sector', 'Actividad', 'Abscisa inicial', 'Abscisa final', 'Longitud (m)', 'Área en planta (m²)', 'Cota mínima (m)', 'Cota máxima (m)'], rows, [13, 17, 16, 14, 14, 13, 19, 16, 16]);
+  const w3 = hoja('AVANCE ÁREA POR DÍA', ['Polígono N.º (hoja 2)', 'Sector', 'Actividad', 'Área del polígono (m²)', 'Fecha', 'Abscisa inicial', 'Abscisa final', 'Longitud (m)', 'Área del día (m²)'], dias, [22, 17, 16, 21, 13, 14, 14, 13, 18], 4);
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, wm, '1. Método'); XLSX.utils.book_append_sheet(wb, w2, '2. Avance'); XLSX.utils.book_append_sheet(wb, w3, '3. Avance área por día');
   XLSX.writeFile(wb, 'Cantidades_OE_' + fs[0] + (fs[fs.length - 1] !== fs[0] ? '_a_' + fs[fs.length - 1] : '') + '.xlsx');
   return rows.length;
 }
