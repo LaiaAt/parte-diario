@@ -3966,28 +3966,28 @@ async function oeAgrObtener(L0, avance, rango) { // L0: filas por TXT y código 
 function oeAgrFilas(res) { // superficies → filas con la misma forma que las de cada TXT, para que el mapa, la leyenda y los totales las usen igual
   return res.sups.map(s => ({ _agr: true, cod: s.cods[0], cods: s.cods, capa: s.nom, act: s.act, sec: s.sec, tipo: s.tipo, tipoSup: s.tipoSup, fecha: s.f1, f0: s.f0, f1: s.f1, llave: '', topografo: '', archivo: s.fl.length + (s.fl.length === 1 ? ' archivo TXT' : ' archivos TXT'), n: s.n, area: s.area, area3: s.area3, zmin: s.zmin, zmax: s.zmax, zprom: s.zprom, poly: s.poly, fl: s.fl, pts: s.pts }));
 }
-function oeXlsAgr(V, avisos, rango, AG) { // Excel del modo agrupado: una fila por tramo de cada superficie, sin sumar dos veces lo traslapado
-  const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, rows = [], res = [], det = [];
-  V.filter(x => x.pts).slice().sort((a, b) => (a.sec || '') < (b.sec || '') ? -1 : (a.sec || '') > (b.sec || '') ? 1 : a.capa < b.capa ? -1 : a.capa > b.capa ? 1 : 0).forEach(x => {
-    const Zs = supZonas(x.pts, OE_OPT).filter(z => z.Z.length >= 3 && z.a2 > 0), T = [];
-    Zs.map(z => ({ z: z, t: oeTramoDe(z.Z.map(p => tmInv(p[0], p[1]))) })).sort((a, b) => (a.t ? a.t.i : 0) - (b.t ? b.t.i : 0)).forEach(o => { const z = o.z, t = o.t, zs = z.Z.map(p => p[2]); if (t) T.push(t);
-      rows.push([x.act || x.capa, x.sec || '', x.tipoSup, t ? oeK(t.i) : '', t ? oeK(t.f) : '', t ? r2(t.f - t.i) : '', r2(z.a2), z.Z.length, r3(Math.min.apply(null, zs)), r3(Math.max.apply(null, zs)), r3(zs.reduce((u, v) => u + v, 0) / zs.length), x.f0, x.f1, x.fl.length]); });
-    const TU = oeUnir(T);
-    res.push([x.act || x.capa, x.sec || '', x.tipoSup, x.fl.length, TU.map(t => oeK(t.i) + ' a ' + oeK(t.f) + (t.eje ? ' (' + t.eje + ')' : '')).join(' · '), r2(TU.reduce((u, t) => u + t.f - t.i, 0)), r2(Zs.reduce((u, z) => u + z.a2, 0)), x.n]);
-    x.fl.forEach(f => det.push([x.act || x.capa, x.sec || '', f.man ? 'Elegido al cargar' : (f.lado === null || f.lado === undefined ? '' : 'Regla del eje'), f.lado === null || f.lado === undefined ? '' : (f.lado > 0 ? 'Izquierda ' : 'Derecha ') + Math.abs(f.lado) + ' m', f.kmed ? oeK(f.kmed) : '', f.fecha, f.archivo, nomTop(f.topografo, f.llave), f.n, f.usados, f.reemp]));
-  });
-  const hres = ['Actividad', 'Sector', 'Tipo', 'Archivos TXT', 'Tramos', 'Longitud de tramos (m)', 'Área en planta (m²)', 'Puntos'];
-  const pre = { nombre: 'Resumen', aoa: [[MARCA.t + ' — OBRA EJECUTADA · CUADRO DE CANTIDADES (AGRUPADO)'], [], ['Rango', rango], ['Superficies', res.length], ['Generado', new Date().toLocaleString('es-CO')],
-    ['Nota', 'Una superficie por actividad y sector, con todos sus códigos juntos. Donde dos levantamientos se traslapan manda el más reciente: el área no se cuenta dos veces. Actividad: la que fija la sección Actividades para cada código del TXT. Sector: el elegido al cargar el TXT; en los TXT anteriores a esa norma, el que resulta del eje del plano (antes de K' + Math.floor(oeSecCfg().k / 1000) + '+' + String(oeSecCfg().k % 1000).padStart(3, '0') + ' = ' + oeSecCfg().ini + '; desde ahí, a más de ' + oeSecCfg().lim + ' m a la derecha de las marcas K = ' + oeSecCfg().der + '; el resto = ' + oeSecCfg().izq + '). Sin volúmenes: requieren la superficie de terreno natural.'], [], hres].concat(res),
-    cols: hres.map((t, j) => ({ wch: j === 4 ? 60 : j <= 1 ? 24 : 18 })), merges: [{ s: { r: 0, c: 0 }, e: { r: 0, c: hres.length - 1 } }] };
-  const extras = [{ nombre: 'Detalle por TXT', cols: ['Actividad', 'Sector', 'Sector asignado por', 'Lado del eje', 'Abscisa media', 'Fecha', 'Archivo TXT', 'Cargado por', 'Puntos del TXT', 'Puntos usados', 'Reemplazados por uno más reciente'], rows: det }];
-  if (AG && AG.conv) { extras.push({ nombre: 'Conversiones', cols: ['Código del TXT', 'Actividad', 'Regla', 'Archivos TXT', 'Puntos'], rows: AG.conv.map(q => [q.cod, q.act, q.regla, q.archivos, q.puntos]).concat([['', '', '', '', ''], ['Sin código de actividad, por el nombre del archivo:', OE_NOM_JAR.source + ' → JARILLON · ' + OE_NOM_EXC.source + ' → EXC', '', '', ''], ['Códigos de borde (siguen a la actividad del TXT):', Array.from(OE_BORDES).join(', '), '', '', '']]) });
-    extras.push({ nombre: 'Códigos por TXT', cols: ['Fecha', 'Archivo TXT', 'Sector', 'Código del TXT', 'Puntos', 'Actividad', 'Regla'], rows: AG.convF }); }
-  if (avisos && avisos.length) extras.push({ nombre: 'Avisos', cols: ['Aviso'], rows: avisos.map(a => [a]) });
-  const fs = V.map(x => x.f0).concat(V.map(x => x.f1)).filter(Boolean).sort();
-  excelHoja('Superficies', ['Actividad', 'Sector', 'Tipo', 'Abscisa inicial', 'Abscisa final', 'Longitud (m)', 'Área en planta (m²)', 'Puntos', 'Cota mínima (m)', 'Cota máxima (m)', 'Cota promedio (m)', 'Primer levantamiento', 'Último levantamiento', 'Archivos TXT'], rows,
-    'Cantidades_OE_AGRUPADO_' + fs[0] + (fs[fs.length - 1] !== fs[0] ? '_a_' + fs[fs.length - 1] : '') + '.xlsx', extras, { numerar: true, pre: pre });
-  return res.length;
+function oeAreaPorDia(Zn, fl, f1) { // zona de supZonas → { fecha: m² }. Cada triángulo cuenta el día en que ya estaban levantados sus tres vértices (el más reciente): los días suman exactamente el área de la zona
+  const fe = p => { const f = fl[p[4]]; return f ? f.fecha : f1; }, out = {}, P = Zn.Z;
+  if (Zn.T.length) Zn.T.forEach(t => { const A = P[t[0]], B = P[t[1]], C = P[t[2]], a = Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1])) / 2; let d = fe(A); const d2 = fe(B), d3 = fe(C); if (d2 > d) d = d2; if (d3 > d) d = d3; out[d] = (out[d] || 0) + a; });
+  else { // zona muy grande (solo envolvente): área acumulada de los puntos hasta cada día
+    let prev = 0; Array.from(new Set(P.map(fe))).sort().forEach(d => { const H = levCasco(P.filter(p => fe(p) <= d)); let ar = 0; for (let i = 0; i < H.length; i++) { const a = H[i], b = H[(i + 1) % H.length]; ar += a[0] * b[1] - b[0] * a[1]; } ar = Math.abs(ar) / 2; if (ar > prev) { out[d] = ar - prev; prev = ar; } }); }
+  return out;
+}
+function oeXlsAgr(V, avisos, rango, AG) { // Excel simple del modo agrupado: una fila por polígono (sin sumar dos veces lo traslapado) y, en otra hoja, el área que se levantó cada día
+  const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, rows = [], dia = [], fechas = new Set();
+  V.filter(x => x.pts).slice().sort((a, b) => (a.sec || '') < (b.sec || '') ? -1 : (a.sec || '') > (b.sec || '') ? 1 : (a.act || a.capa) < (b.act || b.capa) ? -1 : (a.act || a.capa) > (b.act || b.capa) ? 1 : 0).forEach(x => {
+    const Zs = supZonas(x.pts, OE_OPT).filter(z => z.Z.length >= 3 && z.a2 > 0);
+    Zs.map(z => ({ z: z, t: oeTramoDe(z.Z.map(p => tmInv(p[0], p[1]))) })).sort((a, b) => (a.t ? a.t.i : 0) - (b.t ? b.t.i : 0)).forEach(o => { const z = o.z, t = o.t, zs = z.Z.map(p => p[2]), n = rows.length + 1;
+      rows.push([n, x.sec || '', x.act || x.capa, t ? oeK(t.i) : '', t ? oeK(t.f) : '', t ? r2(t.f - t.i) : '', r2(z.a2), r3(Math.min.apply(null, zs)), r3(Math.max.apply(null, zs))]);
+      const pd = oeAreaPorDia(z, x.fl || [], x.f1), ds = Object.keys(pd).sort(), por = {}; let ac = 0, acR = 0; // el día = diferencia de acumulados redondeados: la suma de los días da justo el área
+      ds.forEach(d => { ac += pd[d]; const nuevo = r2(ac), v = r2(nuevo - acR); acR = nuevo; if (v > 0) { por[d] = v; fechas.add(d); } });
+      dia.push({ fila: [n, x.sec || '', x.act || x.capa, t ? oeK(t.i) : '', t ? oeK(t.f) : ''], total: r2(z.a2), por: por }); }); });
+  const FS = Array.from(fechas).sort(), fs = V.map(x => x.f0).concat(V.map(x => x.f1)).filter(Boolean).sort();
+  const colsDia = ['N.º', 'Sector', 'Actividad', 'Abscisa inicial', 'Abscisa final', 'Área total (m²)'].concat(FS.map(fmtF));
+  const rowsDia = dia.map(q => q.fila.concat([q.total], FS.map(d => q.por[d] || null)));
+  excelHoja('Polígonos', ['N.º', 'Sector', 'Actividad', 'Abscisa inicial', 'Abscisa final', 'Longitud (m)', 'Área en planta (m²)', 'Cota mínima (m)', 'Cota máxima (m)'], rows,
+    'Cantidades_OE_' + fs[0] + (fs[fs.length - 1] !== fs[0] ? '_a_' + fs[fs.length - 1] : '') + '.xlsx', [{ nombre: 'Área por día', cols: colsDia, rows: rowsDia }]);
+  return rows.length;
 }
 
 /* ---------- Vista 3D de superficies (canvas, sin librerías): girar con un dedo, mover y acercar con dos, rueda del ratón para acercar.
