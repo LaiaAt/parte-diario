@@ -2507,8 +2507,8 @@ function navegacion() {
 }
 /* ---------- OE: obra ejecutada (topógrafos). Todo depende de las fechas del Dashboard ---------- */
 const OE_TABS = [['res', '📊 Resumen'], ['reg', '📋 Registros']]; // Mapa de registros oculto por ahora: ['mapa', '🗺️ Mapa']
-const oeEd = () => !!(D && (D.edita ? D.edita.OE : (D.oeed || D.superadm))); // edita O. Ejecutada
-const oeTabsSuper = () => { OE_TABS.length = 0; OE_TABS.push(['res', '📊 Resumen']); if (oeEd()) OE_TABS.push(['reg', '📋 Registros']); OE_TABS.push(['avance', '🏗️ Avance']); if (fmAcceso()) OE_TABS.push(['form', '📑 Formatos']); const ok = OE_TABS.filter(x => vVer('OE', x[0])); if (ok.length) OE_TABS.splice(0, OE_TABS.length, ...ok); if (D && !OE_TABS.some(x => x[0] === OETAB)) OETAB = OE_TABS[0][0]; }; // Registros: super y administradores con módulo OE // Avance (levantamientos TXT): solo super administrador mientras se prueba
+const oeEd = () => !!(D && (D.edita ? D.edita.OE : (D.oeed || D.superadm))) && puedeEd('OE'); // edita la vista abierta de O. Ejecutada (permisos por vista)
+const oeTabsSuper = () => { OE_TABS.length = 0; OE_TABS.push(['res', '📊 Resumen']); if (D && D.verV ? true : oeEd()) OE_TABS.push(['reg', '📋 Registros']); OE_TABS.push(['avance', '🏗️ Avance']); if (fmAcceso()) OE_TABS.push(['form', '📑 Formatos']); const ok = OE_TABS.filter(x => vVer('OE', x[0])); if (ok.length) OE_TABS.splice(0, OE_TABS.length, ...ok); if (D && !OE_TABS.some(x => x[0] === OETAB)) OETAB = OE_TABS[0][0]; }; // Registros: super y administradores con módulo OE // Avance (levantamientos TXT): solo super administrador mientras se prueba
 const OE_REV = { '': ['🟡', 'Por revisar', '#9a6b00'], APROBADO: ['🟢', 'Aprobado', '#0a7a32'], CORREGIDO: ['🔵', 'Corregido', '#1565c0'], RECHAZADO: ['🔴', 'Anulado', '#b3261e'] };
 const oeRev = r => OE_REV[r.rev || ''] || OE_REV[''];
 const oeCuenta = r => r.rev !== 'RECHAZADO'; // los anulados (RECHAZADO en la hoja) no suman en cálculos ni controles
@@ -2958,7 +2958,7 @@ const fmIso = v => { const t = String(v == null ? '' : v); if (/^\d{4}-\d{2}-\d{
 const fmCorto = v => { const p = fmIso(v).split('-'); return p.length === 3 ? (+p[2]) + ' ' + FM_MES[+p[1] - 1] : String(v || ''); };
 const fmRango = (a, b) => fmCorto(a) + ' – ' + fmCorto(b);
 const fmDiaHora = ts => { const t = String(ts || ''), m = /^\d{4}-(\d{2})-(\d{2})/.exec(t); return m ? m[2] + '/' + m[1] : ''; };
-const fmAcceso = () => !!(D && D.oeform); // solo super administrador y los dos firmantes: lo decide el servidor
+const fmAcceso = () => !!(D && D.oeform); // lo decide el servidor: super administrador o permiso de ver la vista Formatos
 let FMABIERTAS = {}, FMEDITA = false, FMQ = '', FMRES = null, FMSEQ = 0, FMT = 0;
 function fmFirmadoSubir(g, ev) {
   const inp = h('input', { type: 'file', accept: 'application/pdf,image/jpeg,image/png', hidden: true });
