@@ -643,7 +643,7 @@ function avance(txt) {
 }
 // Permisos del Dashboard: el servidor manda D.edita (módulos que el usuario puede editar). Sin permiso = solo ver.
 const ACC_EDITA = { admin_oe_cuad_guardar: 'OE', admin_oe_firmas_guardar: 'OE', admin_liberar: 'PARTE', admin_abrir_fecha: 'PARTE', admin_autorizar_parte: 'PARTE', admin_sembrar_parte: 'PARTE', admin_tr_vol: 'TRANSPORTES', admin_tr_dist: 'TRANSPORTES', admin_tr_geo: 'TRANSPORTES', admin_tr_bloq: 'TRANSPORTES', admin_tr_foto_add: 'TRANSPORTES', admin_tr_revisar: 'TRANSPORTES', admin_tr_anular: 'TRANSPORTES', admin_tr_editar: 'TRANSPORTES',
-  admin_mq_maq: 'MAQUINARIA', admin_mq_asig: 'MAQUINARIA', admin_mq_foto_alb: 'MAQUINARIA', admin_oe_rev: 'OE', admin_oe_cc: 'OE', admin_oe_ccnuevo: 'OE', admin_oe_lev_txts: 'OE', admin_oe_lev_anular: 'OE', admin_oe_lev_subir: 'OE', admin_oe_alias: 'OE', admin_oe_forma: 'OE', admin_oe_plano_subir: 'OE', admin_oe_plano_borrar: 'OE' };
+  admin_mq_maq: 'MAQUINARIA', admin_mq_asig: 'MAQUINARIA', admin_mq_foto_alb: 'MAQUINARIA', admin_oe_rev: 'OE', admin_oe_cc: 'OE', admin_oe_ccnuevo: 'OE', admin_oe_lev_txts: 'OE', admin_oe_lev_anular: 'OE', admin_oe_lev_subir: 'OE', admin_oe_alias: 'OE', admin_oe_forma: 'OE', admin_oe_plano_subir: 'OE', admin_oe_plano_borrar: 'OE', admin_oe_plano_vis: 'OE' };
 const MOD_NOM = { PARTE: 'Parte diario', TRANSPORTES: 'Transportes', MAQUINARIA: 'Maquinaria', ACERO: 'Acero', OE: 'O. Ejecutada' };
 const modDe = m => ({ transportes: 'TRANSPORTES', acero: 'ACERO', maquinaria: 'MAQUINARIA', oe: 'OE' })[m] || 'PARTE';
 const puedeEd = mod => !(typeof D !== 'undefined' && D && D.edita) || !!D.edita[mod];
@@ -3654,6 +3654,99 @@ async function cargarPlanos() {
   try { const r = await api({ accion: 'admin_oe_planos', llave: LLAVE }); if (r.ok) (r.capas || []).forEach(c => L.push(c)); } catch (e) {}
   OEPLANOS = L; return L;
 }
+
+/* ---------- Capa proyectada de inclusiones rígidas (IR) y mechas drenantes (MD) ----------
+   Los datos (posición, UF, zona, altura de terraplén, espaciamiento y longitud de cada una) salen de los planos de diseño. Están en oe/y.dat, cifrados
+   como los demás datos del proyecto: los ve todo el que entra al Dashboard. Una proyectada cuenta como ejecutada si hay un punto levantado (actividad de MD o de IR) a menos de OE_TOL_PROY. */
+let OEPROY = null, OEPROY_P = null;
+const OE_TOL_PROY = 0.5; // m
+const PROY_COL = { IR: '#6a1b9a', MD: '#00838f' }, PROY_NOM = { IR: 'Inclusiones rígidas (IR)', MD: 'Mechas drenantes (MD)' }, PROY_NOM1 = { IR: 'Inclusión rígida (IR)', MD: 'Mecha drenante (MD)' }, PROY_OK = '#2e7d32';
+const proyClase = a => { a = String(a || '').toUpperCase(); return /MECHA|DRENANTE|^MDR?$/.test(a) ? 'MD' : /INCLUSI|RIGID|^IRS?$/.test(a) ? 'IR' : null; };
+const proyUserKey = () => 'oe_proy_on|' + ((typeof D !== 'undefined' && D && D.nombre) || '');
+const proyOn = () => { try { return new Set(JSON.parse(localStorage.getItem(proyUserKey()) || '[]')); } catch (e) { return new Set(); } };
+const proyGuardar = S => { try { localStorage.setItem(proyUserKey(), JSON.stringify(Array.from(S))); } catch (e) {} };
+function proyArmar(o) {
+  const T = o.tipos, n = T.reduce((q, t) => q + t.n, 0), X = new Float64Array(n), Y = new Float64Array(n), LA = new Float64Array(n), LO = new Float64Array(n), TI = new Uint16Array(n), CL = new Uint8Array(n), grid = new Map(); let i = 0;
+  T.forEach((t, ti) => { t.ini = i; t.ml = t.n * t.l;
+    for (let j = 0; j < t.n; j++, i++) { const x = o.ox + t.x[j] / 100, y = o.oy + t.y[j] / 100, g = tmInv(x, y); X[i] = x; Y[i] = y; LA[i] = g[0]; LO[i] = g[1]; TI[i] = ti; CL[i] = t.k === 'MD' ? 1 : 0;
+      const k = Math.floor(x / 20) * 10000 + Math.floor(y / 20); let c = grid.get(k); if (!c) grid.set(k, c = []); c.push(i); }
+    t.x = null; t.y = null; });
+  return { n: n, X: X, Y: Y, LA: LA, LO: LO, TI: TI, CL: CL, T: T, grid: grid, est: new Uint8Array(n), dist: new Float32Array(n), fch: new Int32Array(n), ab: null, creado: o.creado, ex: null };
+}
+function proyCargar() { // trae y arma los datos una sola vez; si falla, se puede intentar de nuevo
+  if (OEPROY) return Promise.resolve(OEPROY); if (OEPROY_P) return OEPROY_P;
+  OEPROY_P = MARCA.datos('oe/y.dat', 40000).then(o => (OEPROY = proyArmar(o))).catch(e => { OEPROY_P = null; throw e; }); return OEPROY_P;
+}
+function proyCerca(P, x, y, cl, tol) { // índice de la proyectada de esa clase más cercana a (x, y) dentro de tol (m), o -1
+  const cx = Math.floor(x / 20), cy = Math.floor(y / 20); let mej = -1, md = tol;
+  for (let a = cx - 1; a <= cx + 1; a++) for (let b = cy - 1; b <= cy + 1; b++) { const c = P.grid.get(a * 10000 + b); if (!c) continue;
+    for (let k = 0; k < c.length; k++) { const i = c[k]; if (P.CL[i] !== cl) continue; const d = Math.hypot(P.X[i] - x, P.Y[i] - y); if (d <= md) { md = d; mej = i; } } }
+  return mej;
+}
+function proyMarcar(S) { // S: levantamientos (con sus puntos) → marca las proyectadas ejecutadas y cuenta los puntos levantados que no cayeron en ninguna
+  const P = OEPROY; if (!P) return null; P.est.fill(0); P.dist.fill(0); P.fch.fill(0);
+  const R = { IR: { lev: 0, sin: 0, e: 0, ml: 0 }, MD: { lev: 0, sin: 0, e: 0, ml: 0 } };
+  (S || []).forEach(x => { const c = proyClase(x.act || x.capa); if (!c || !x.pts) return; const cl = c === 'MD' ? 1 : 0;
+    x.pts.forEach(q => { R[c].lev++; const j = proyCerca(P, q[0], q[1], cl, OE_TOL_PROY); if (j < 0) { R[c].sin++; return; }
+      const d = Math.hypot(P.X[j] - q[0], P.Y[j] - q[1]), f = (x.fl || [])[q[4]], ser = f && f.fecha ? oeSerie(f.fecha) : 0;
+      if (!P.est[j] || d < P.dist[j]) P.dist[j] = d; P.est[j] = 1; if (ser && (!P.fch[j] || ser < P.fch[j])) P.fch[j] = ser; }); });
+  const nT = {}; for (let i = 0; i < P.n; i++) if (P.est[i]) { const t = P.T[P.TI[i]]; R[t.k].e++; R[t.k].ml += t.l; }
+  P.ex = R; return R;
+}
+function proyAbscisas(P) { // abscisa de cada proyectada (una vez): para el cuadro por tramo y el aviso al tocar
+  if (P.ab) return P.ab; const ab = new Float32Array(P.n).fill(NaN), ej = new Uint8Array(P.n), nom = []; if (!OEEJES || !OEEJES.length) return (P.ab = ab);
+  for (let i = 0; i < P.n; i++) { const a = oeAbsLL(P.LA[i], P.LO[i]); if (!a) continue; ab[i] = a.v; let k = nom.indexOf(a.eje || ''); if (k < 0) { k = nom.length; nom.push(a.eje || ''); } ej[i] = k; }
+  P.ab = ab; P.ej = ej; P.ejN = nom; return ab;
+}
+function proyHojas(V) { // cuadros del Excel (solo de las clases IR/MD que tengan actividad en lo marcado): por tipo, por tramo de 100 m y por día
+  const P = OEPROY; if (!P) return null; const cls = Array.from(new Set(V.map(x => proyClase(x.act || x.capa)).filter(Boolean))).sort(); if (!cls.length) return null;
+  const R = proyMarcar(V), r1 = v => Math.round(v * 10) / 10, ab = proyAbscisas(P), tipos = [], tot = {}, tr = {}, dia = {};
+  cls.forEach(c => { tot[c] = { n: 0, ml: 0, e: 0, eml: 0 }; });
+  const eT = P.T.map(() => 0); for (let i = 0; i < P.n; i++) if (P.est[i]) eT[P.TI[i]]++;
+  P.T.forEach((t, ti) => { if (cls.indexOf(t.k) < 0) return; const e = eT[ti], T = tot[t.k]; T.n += t.n; T.ml += t.n * t.l; T.e += e; T.eml += e * t.l;
+    tipos.push([t.k, 'UF' + t.uf, t.z ? 'Zona ' + t.z : '', t.el, t.h || '', t.s, t.l, t.fc || '', t.n, t.n * t.l, e, e * t.l, t.n ? r1(e * 100 / t.n) : 0, t.n - e, (t.n - e) * t.l]); });
+  const tot2 = cls.map(c => { const T = tot[c]; return ['TOTAL ' + c, '', '', '', '', '', '', '', T.n, T.ml, T.e, T.eml, T.n ? r1(T.e * 100 / T.n) : 0, T.n - T.e, T.ml - T.eml]; });
+  for (let i = 0; i < P.n; i++) { const t = P.T[P.TI[i]]; if (cls.indexOf(t.k) < 0) continue;
+    if (isFinite(ab[i])) { const k = t.k + '|' + P.ej[i] + '|' + Math.floor(ab[i] / 100), g = tr[k] || (tr[k] = { c: t.k, e: P.ejN[P.ej[i]], b: Math.floor(ab[i] / 100), n: 0, ml: 0, en: 0, eml: 0 }); g.n++; g.ml += t.l; if (P.est[i]) { g.en++; g.eml += t.l; } }
+    if (P.est[i] && P.fch[i]) { const k = t.k + '|' + P.fch[i], g = dia[k] || (dia[k] = { c: t.k, f: P.fch[i], n: 0, ml: 0 }); g.n++; g.ml += t.l; } }
+  const tramos = Object.keys(tr).map(k => tr[k]).sort((a, b) => a.c < b.c ? -1 : a.c > b.c ? 1 : a.e < b.e ? -1 : a.e > b.e ? 1 : a.b - b.b).map(g => [g.c, g.e, oeK(g.b * 100) + ' a ' + oeK(g.b * 100 + 100), g.n, g.ml, g.en, g.eml, g.n ? r1(g.en * 100 / g.n) : 0]);
+  const acu = {}, dias = Object.keys(dia).map(k => dia[k]).sort((a, b) => a.c < b.c ? -1 : a.c > b.c ? 1 : a.f - b.f).map(g => { acu[g.c] = (acu[g.c] || 0) + g.ml; return [g.c, g.f, g.n, g.ml, acu[g.c]]; });
+  return { cls: cls, tipos: tipos, tot: tot2, tramos: tramos, dias: dias, sin: cls.map(c => [c, R[c].lev, R[c].sin]), tol: OE_TOL_PROY, creado: P.creado };
+}
+let PROY_CAPA = null;
+function proyCapaClase() { // capa de Leaflet que dibuja miles de puntos en un solo lienzo (solo los que se ven en pantalla)
+  if (PROY_CAPA) return PROY_CAPA; const LF = window.L;
+  PROY_CAPA = LF.Layer.extend({
+    initialize: function (P, ver) { this._P = P; this._ver = ver; },
+    poner: function (P, ver) { this._P = P; this._ver = ver; if (this._m) this._dib(); },
+    onAdd: function (m) { this._m = m; const cv = this._cv = LF.DomUtil.create('canvas', 'oe-proy leaflet-zoom-hide'); cv.style.pointerEvents = 'none'; m.getPane('plano').appendChild(cv);
+      const pe = m.getPane('proyej') || m.createPane('proyej'); pe.style.zIndex = 620; pe.style.pointerEvents = 'none'; const cv2 = this._cv2 = LF.DomUtil.create('canvas', 'oe-proy leaflet-zoom-hide'); cv2.style.pointerEvents = 'none'; pe.appendChild(cv2); // las ejecutadas (verde) van por encima de los puntos levantados
+      this._f = () => this._dib(); m.on('moveend zoomend resize', this._f); this._cl = ev => this._clic(ev); m.on('click', this._cl); this._dib(); },
+    onRemove: function (m) { m.off('moveend zoomend resize', this._f); m.off('click', this._cl); if (this._cv.parentNode) this._cv.parentNode.removeChild(this._cv); if (this._cv2.parentNode) this._cv2.parentNode.removeChild(this._cv2); m.closePopup(); this._m = null; },
+    _dib: function () {
+      const m = this._m, P = this._P; if (!m || !P) return; const sz = m.getSize(), dpr = window.devicePixelRatio || 1, z = m.getZoom(), sc = 256 * Math.pow(2, z), tl = m.getPixelBounds().min, b = m.getBounds().pad(0.05);
+      const mpp = 40075016.686 * Math.cos(m.getCenter().lat * Math.PI / 180) / sc, S = 1 / (4 * Math.PI), s0 = b.getSouth(), n0 = b.getNorth(), w0 = b.getWest(), e0 = b.getEast();
+      const lienzo = (cv, pas) => { LF.DomUtil.setPosition(cv, m.containerPointToLayerPoint([0, 0])); cv.width = Math.round(sz.x * dpr); cv.height = Math.round(sz.y * dpr); cv.style.width = sz.x + 'px'; cv.style.height = sz.y + 'px';
+        const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, sz.x, sz.y);
+        [['IR', 0.15, 0], ['MD', 0.075, 1]].forEach(q => { if (!this._ver.has(q[0])) return; const col = PROY_COL[q[0]], r = Math.max(q[0] === 'IR' ? 2.6 : 2.2, q[1] / mpp) + (pas ? 2.4 : 0), cl = q[2];
+          g.beginPath(); for (let i = 0; i < P.n; i++) { if (P.CL[i] !== cl || (P.est[i] ? 1 : 0) !== pas) continue; const la = P.LA[i], lo = P.LO[i]; if (la < s0 || la > n0 || lo < w0 || lo > e0) continue;
+            const x = (lo + 180) / 360 * sc - tl.x, sn = Math.sin(la * Math.PI / 180), y = (0.5 - Math.log((1 + sn) / (1 - sn)) * S) * sc - tl.y; g.moveTo(x + r, y); g.arc(x, y, r, 0, 6.2832); }
+          if (pas) { g.fillStyle = PROY_OK; g.fill(); g.lineWidth = 1.4; g.strokeStyle = '#fff'; g.stroke(); } else { g.fillStyle = col + '40'; g.fill(); g.lineWidth = 1; g.strokeStyle = col; g.stroke(); } }); };
+      lienzo(this._cv, 0); lienzo(this._cv2, 1);
+    },
+    _clic: function (ev) { // al tocar cerca de una proyectada: qué es y si ya está ejecutada
+      const m = this._m, P = this._P; if (!m || !P || m.getZoom() < 17) return; const lat = ev.latlng.lat, lon = ev.latlng.lng, mpp = 40075016.686 * Math.cos(lat * Math.PI / 180) / (256 * Math.pow(2, m.getZoom())), g = tmDir(lat, lon), rad = Math.max(0.4, 12 * mpp);
+      const cx = Math.floor(g[0] / 20), cy = Math.floor(g[1] / 20); let mej = -1, md = rad;
+      for (let a = cx - 1; a <= cx + 1; a++) for (let c = cy - 1; c <= cy + 1; c++) { const L2 = P.grid.get(a * 10000 + c); if (!L2) continue;
+        L2.forEach(i => { if (!this._ver.has(P.T[P.TI[i]].k)) return; const d = Math.hypot(P.X[i] - g[0], P.Y[i] - g[1]); if (d < md) { md = d; mej = i; } }); }
+      if (mej < 0) return; const t = P.T[P.TI[mej]], a = oeAbsLL(P.LA[mej], P.LO[mej]), f = P.est[mej] ? oeFecha(P.fch[mej]) : '';
+      const html = '<b>' + PROY_NOM1[t.k] + '</b><br>UF' + t.uf + (t.z ? ' · Zona ' + t.z : '') + ' · ' + t.el + (t.h ? '<br>Terraplén H ' + t.h + ' m' : '') + '<br>L ' + t.l + ' m · S ' + t.s + ' m' + (t.fc ? " · f'c " + t.fc + ' MPa' : '') + (a ? '<br>Abscisa ' + oeK(a.v) : '')
+        + '<br><b style="color:' + (P.est[mej] ? PROY_OK : '#6b7a86') + '">' + (P.est[mej] ? '✔ Ejecutada' + (f ? ' el ' + f : '') : 'Pendiente') + '</b>';
+      LF.popup({ maxWidth: 240 }).setLatLng([P.LA[mej], P.LO[mej]]).setContent(html).openOn(m); }
+  });
+  return PROY_CAPA;
+}
+const oeFecha = ser => { if (!ser) return ''; const d = new Date((ser - 25569) * 864e5); return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + d.getUTCFullYear(); };
 // Una línea del TXT de estación total: punto, este, norte, cota, descripción. Separador: comas, punto y coma, tabulador o espacios.
 function levCampos(l) {
   const t = String(l).trim(), sep = t.indexOf(',') >= 0 ? ',' : t.indexOf(';') >= 0 ? ';' : t.indexOf('\t') >= 0 ? '\t' : ' ';
@@ -4003,6 +4096,7 @@ function oeXlsAgr(V, filtros, rango) { // Excel simple del modo agrupado, 3 hoja
     x.pts.map(q => { const g = tmInv(q[0], q[1]); return { q: q, a: isFinite(g[0]) && isFinite(g[1]) ? oeAbsLL(g[0], g[1]) : null }; }).sort((u, v) => (u.a ? u.a.v : 1e18) - (v.a ? v.a.v : 1e18)).forEach(o => { const f = (x.fl || [])[o.q[4]]; n++;
       puntos.push([x.act || x.capa, x.sec || '', n, o.q[3] == null ? '' : String(o.q[3]), r3(o.q[0]), r3(o.q[1]), r3(o.q[2]), o.a ? oeK(o.a.v) : '', f && f.fecha ? oeSerie(f.fecha) : '']); }); });
   const haZ = rows.length > 0 || !puntos.length, haP = puntos.length > 0, nHojaP = haZ ? 4 : 2;
+  const PY = proyHojas(V), nHojaY = 1 + (haZ ? 2 : 0) + (haP ? 1 : 0) + 1; // IR/MD proyectadas contra lo ejecutado: 3 hojas más, solo si hay actividades de MD o IR marcadas
   const fs = V.map(x => x.f0).concat(V.map(x => x.f1)).filter(Boolean).sort();
   const cabH = tit => [[MARCA.t + ' — OBRA EJECUTADA · ' + tit], [], ['RANGO DE DATOS DEL LIBRO', null, null, rango], ['Primer y último levantamiento', null, null, fs.length ? fmtF(fs[0]) + ' a ' + fmtF(fs[fs.length - 1]) : ''], ['Filtros aplicados', null, null, filtros || 'Ninguno (todo lo levantado en el periodo)'], ['Generado', null, null, new Date().toLocaleString('es-CO')], []];
   const hoja = (tit, cab, filas, anchos, colFecha) => { const aoa = cabH(tit).concat([cab], filas), nc = cab.length, AH = 7, ws = XLSX.utils.aoa_to_sheet(aoa), mg = [{ s: { r: 0, c: 0 }, e: { r: 0, c: nc - 1 } }];
@@ -4016,6 +4110,7 @@ function oeXlsAgr(V, filtros, rango) { // Excel simple del modo agrupado, 3 hoja
     ['Abscisas y cotas', ['Las abscisas se toman donde el polígono empieza y termina sobre el eje del plano.', 'Longitud = abscisa final − abscisa inicial. Cota mínima y máxima = la más baja y la más alta de sus puntos.']],
     ['Área por día', ['Cada triángulo cuenta el día en que ya estaban levantados sus tres puntos (la fecha más reciente de los tres).', 'Se suman los triángulos de cada día: esa es el área que quedó levantada ese día (hoja 3).', 'Si el área de un día quedó en tramos separados, cada tramo es una fila con su abscisa inicial y final.', 'Los días suman exacto el área total del polígono. Ejemplo: 1000 m² = día 1: 300 + día 2: 300 + día 3: 400.', 'Relación: el Polígono N.º de la hoja 3 es el de la hoja 2. Al filtrar ese número se ven los días que forman su área.']]);
   if (haP) SEC.push(['Actividades de puntos', ['Las actividades que se dibujan como puntos (Convenciones, columna «Se dibuja») no tienen área ni polígono.', 'La hoja ' + nHojaP + ' lista cada punto: X (este), Y (norte), cota, abscisa y fecha del levantamiento.', 'Si dos levantamientos repiten un punto en el mismo sitio (a menos de 10 cm), queda el más reciente.']]);
+  if (PY) SEC.push(['Proyectado (IR y MD)', ['Las inclusiones rígidas (IR) y mechas drenantes (MD) proyectadas salen de los planos de diseño. Cada una trae su UF, zona, elemento, altura de terraplén H, espaciamiento S y longitud L.', 'Una proyectada cuenta como ejecutada si hay un punto levantado de esa actividad a menos de ' + Math.round(PY.tol * 100) + ' cm. Se cuenta una sola vez aunque haya varios puntos cerca.', 'Metros lineales (ml) = cantidad × longitud L de cada una.', 'La hoja ' + nHojaY + ' resume por tipo; la ' + (nHojaY + 1) + ', por tramo de abscisa cada 100 m; la ' + (nHojaY + 2) + ', los ml ejecutados por día (fecha del levantamiento más antiguo de cada una).', 'Los puntos levantados que no tienen una proyectada cerca no suman: quedan contados al pie de la hoja ' + nHojaY + '.']]);
   SEC.push(['Aclaraciones', ['Los TXT originales no se modifican: todo se calcula al leerlos.'].concat(haZ ? ['El área es en planta (vista desde arriba). No hay volúmenes: requieren la superficie del terreno natural.'] : [], ['Solo entra lo marcado en el mapa de Avance. El encabezado de las hojas dice qué filtros se usaron.'])]);
   const MET = [[MARCA.t + ' — MÉTODO' + (haZ ? ': CÓMO SE SACA EL ÁREA Y EL ÁREA POR DÍA' : ': PUNTOS LEVANTADOS')], []];
   SEC.forEach((q, i) => { q[1].forEach((t, j) => MET.push([j ? '' : (i + 1) + '. ' + q[0], t])); MET.push([]); }); MET.pop();
@@ -4025,6 +4120,14 @@ function oeXlsAgr(V, filtros, rango) { // Excel simple del modo agrupado, 3 hoja
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, wm, '1. Método');
   if (haZ) { XLSX.utils.book_append_sheet(wb, w2, '2. Avance'); XLSX.utils.book_append_sheet(wb, w3, '3. Avance área por día'); }
   if (haP) XLSX.utils.book_append_sheet(wb, hoja('PUNTOS POR ACTIVIDAD', ['Actividad', 'Sector', 'Punto N.º', 'N.º en el TXT', 'X Este (m)', 'Y Norte (m)', 'Cota (m)', 'Abscisa', 'Fecha del levantamiento'], puntos, [18, 17, 11, 13, 15, 15, 12, 12, 22], 8), nHojaP + '. Puntos');
+  if (PY) {
+    const nA = PY.tipos.length, filasY = PY.tipos.concat([[]], PY.tot, [[]], PY.sin.map(q => ['SIN PROYECTADA ' + q[0], '', '', 'Puntos levantados que no caen a menos de ' + Math.round(PY.tol * 100) + ' cm de ninguna proyectada: ' + q[2] + ' de ' + q[1]]));
+    const wy = hoja('PROYECTADO VS EJECUTADO (IR Y MD)', ['Clase', 'UF', 'Zona', 'Elemento', 'Altura terraplén H (m)', 'Espaciamiento S (m)', 'Longitud L (m)', "f'c (MPa)", 'Proyectadas (un)', 'Proyectado (ml)', 'Ejecutadas (un)', 'Ejecutado (ml)', 'Avance (%)', 'Pendientes (un)', 'Pendiente (ml)'], filasY, [9, 8, 10, 26, 15, 15, 12, 10, 14, 14, 14, 14, 11, 14, 14]);
+    wy['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 7, c: 0 }, e: { r: 7 + nA, c: 14 } }) }; // el filtro cubre solo los tipos, no los totales
+    XLSX.utils.book_append_sheet(wb, wy, nHojaY + '. Proyectado vs ejecutado');
+    XLSX.utils.book_append_sheet(wb, hoja('EJECUTADO POR TRAMO (CADA 100 M)', ['Clase', 'Eje', 'Tramo de abscisa', 'Proyectadas (un)', 'Proyectado (ml)', 'Ejecutadas (un)', 'Ejecutado (ml)', 'Avance (%)'], PY.tramos, [9, 20, 24, 15, 15, 15, 15, 11]), (nHojaY + 1) + '. Ejecutado por tramo');
+    XLSX.utils.book_append_sheet(wb, hoja('EJECUTADO POR DÍA (IR Y MD)', ['Clase', 'Fecha', 'Ejecutadas ese día (un)', 'Ejecutado ese día (ml)', 'Ejecutado acumulado (ml)'], PY.dias, [9, 13, 24, 24, 26], 1), (nHojaY + 2) + '. Ejecutado por día');
+  }
   XLSX.writeFile(wb, 'Cantidades_OE_' + fs[0] + (fs[fs.length - 1] !== fs[0] ? '_a_' + fs[fs.length - 1] : '') + '.xlsx');
   return rows.length;
 }
@@ -4216,6 +4319,11 @@ async function pintarOeAvance(c) {
   const L = AGR ? A.filter(x => !OEAVF.sec || x.sec === OEAVF.sec) : L0;
   const e = x => String(x == null ? '' : x).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   let mapa = null, dibujar = () => {}; const modos = {}; const grupos = {}, chips = {}, chipsSec = [];
+  const proyVer = proyOn(); let proyCapa = null, proyRepintar = () => {}; // capa proyectada de IR y MD: cuáles están prendidas (por usuario)
+  const verProy = () => { if (!mapa) return; const on = new Set(['IR', 'MD'].filter(c => proyVer.has(c)));
+    if (OEPROY) proyMarcar(L); // ejecutadas: puntos levantados de las actividades de MD e IR dentro de las fechas del Avance
+    if (on.size && OEPROY) { if (!proyCapa) proyCapa = new (proyCapaClase())(OEPROY, on); else proyCapa.poner(OEPROY, on); if (!mapa.hasLayer(proyCapa)) proyCapa.addTo(mapa); }
+    else if (proyCapa && mapa.hasLayer(proyCapa)) mapa.removeLayer(proyCapa); };
   const enFoco = x => !OEFOCO || (x.fecha + '|' + x.llave + '|' + x.archivo) === OEFOCO;
   const vis = x => !OEOCULTAS.has(x.capa) && enFoco(x);
   const mk = t => { const b = h('b', {}, ''); return { el: h('span', { class: 'av-k' }, b, ' ' + t), set: v => { b.textContent = v; } }; };
@@ -4237,6 +4345,7 @@ async function pintarOeAvance(c) {
       else if (ajustar && b.length) mapa.fitBounds(b, { padding: [30, 30], maxZoom: 19 });
       else if (!mapa._loaded) mapa.setView([4.7952, -74.0395], 15); // sin levantamientos: vista general de la obra (K0 a K5+770)
     }
+    if (OEPROY && proyVer.size) { verProy(); proyRepintar(); }
   };
   let dxfOcupado = false;
   const bajarDxf = async btn => {
@@ -4263,6 +4372,7 @@ async function pintarOeAvance(c) {
     const t0 = btn.innerHTML; dxfOcupado = true;
     try {
       if (AGR) { // encabezado igual al de los Excel del Dashboard: rango de fechas y filtros usados
+        if (V.some(x => proyClase(x.act || x.capa))) { btn.textContent = '⏳ Proyectado…'; try { await proyCargar(); } catch (e0) { banner('No se pudo cargar lo proyectado (IR y MD): el Excel sale sin esas hojas.'); } }
         const filt = [OEAVF.top ? 'Cargado por: ' + (nomTop((A0.find(x => x.llave === OEAVF.top && x.topografo) || {}).topografo, OEAVF.top) || OEAVF.top) : '', V.length < L.length ? 'Actividades marcadas: ' + V.map(x => x.capa).sort().join(', ') : ''].filter(Boolean).join(' · ');
         oeXlsAgr(V, filt, 'Del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)); banner('✔ Excel descargado.', 'ok'); return; }
       const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, A = {}, rows = []; let i = 0;
@@ -4334,22 +4444,34 @@ async function pintarOeAvance(c) {
       if (res.capas) { const el = await elegirCapasDxf(res.capas, nom); if (!el) return; nom = el.nombre; res = planoDxfGeo(res.capas, el.capas); if (res.error) { banner(res.error); return; } }
       else { const v = await avDialogo({ titulo: 'Nombre de la capa', ayuda: 'Ej: Área de licencia', campo: true, valor: nom, ok: 'Cargar al mapa' }); nom = (v || '').trim(); if (!nom) return; }
       const tam = JSON.stringify(res.geo).length; if (tam > 20e6) { banner('La capa es muy grande (' + Math.round(tam / 1e6) + ' MB). Desmarca capas que no necesites.'); return; }
+      let visible = 'todos';
+      if (D && D.superadm) { visible = await avTres({ titulo: '¿Quién ve la capa «' + nom + '»?', ayuda: 'Solo yo: la ves únicamente tú.\nTodos: la ven todos los usuarios del Dashboard.\nDespués puedes cambiarlo en el menú Capas.', a: ['yo', 'Solo yo'], b: ['todos', 'Todos los usuarios'] }); if (!visible) return; }
       banner('Guardando capa «' + nom + '»…', 'ok');
       const color = OEPLANO_COL[(OEPLANOS || []).length % OEPLANO_COL.length];
-      try { const r = await api({ accion: 'admin_oe_plano_subir', llave: LLAVE, nombre: nom, color: color, geo: res.geo }); if (!r.ok) { banner(r.mensaje || 'No se pudo guardar la capa.'); return; } banner('Capa «' + nom + '» guardada.', 'ok'); recargarPlanos(); } catch (e) { banner('No se pudo guardar la capa (sin conexión o archivo muy grande).'); } };
+      try { const r = await api({ accion: 'admin_oe_plano_subir', llave: LLAVE, nombre: nom, color: color, geo: res.geo, visible: visible }); if (!r.ok) { banner(r.mensaje || 'No se pudo guardar la capa.'); return; } banner('Capa «' + nom + '» guardada.', 'ok'); recargarPlanos(); } catch (e) { banner('No se pudo guardar la capa (sin conexión o archivo muy grande).'); } };
     if (fondoSel) planoBox.appendChild(fondoSel);
     planoBox.appendChild(h('div', { class: 'av-ph', style: 'margin-top:10px' }, h('b', {}, 'Capas del plano')));
     planoBox.appendChild(fin);
     if (!OEPLANOS) { planoBox.appendChild(h('div', { class: 'small' }, 'Cargando capas…')); return; }
-    if (!OEPLANOS.length) planoBox.appendChild(h('div', { class: 'small' }, 'Sin capas. Carga un KML o DXF.'));
-    const ayudaPl = h('div', { class: 'small', style: 'margin-top:6px;line-height:1.35' }, 'Prender o apagar es solo para ti.');
+    const ayudaPl = h('div', { class: 'small', style: 'margin-top:6px;line-height:1.35' }, h('b', {}, 'Formatos: KML o DXF.'), ' Ej: licencia.kml', h('br'), 'Prender o apagar es solo para ti.');
     OEPLANOS.forEach(p => { const on = !OEPLOFF.has(p.nombre);
       const caja = h('span', { class: 'av-chk', style: 'border-color:' + p.color + ';background:' + (on ? p.color : '#fff') }, on ? '✓' : '');
       planoBox.appendChild(h('div', { class: 'av-fila', onclick: () => { if (OEPLOFF.has(p.nombre)) OEPLOFF.delete(p.nombre); else OEPLOFF.add(p.nombre); try { localStorage.setItem(oePlKey(), JSON.stringify(Array.from(OEPLOFF))); } catch (e) {} pintarPlanos(); verPlanos(); } }, caja,
-        h('div', { style: 'flex:1;min-width:0' }, h('b', {}, p.nombre), h('small', {}, p.fijo ? 'Capa base del proyecto' : 'Cargada por ' + (p.quien || '—') + ' · ' + String(p.creado || '').slice(0, 10))),
+        h('div', { style: 'flex:1;min-width:0' }, h('b', {}, p.nombre), h('small', {}, p.fijo ? 'Capa base del proyecto' : 'Cargada por ' + (p.quien || '—') + ' · ' + String(p.creado || '').slice(0, 10) + (p.vis === 'yo' ? ' · Solo tú' : D && D.superadm ? ' · Todos' : ''))),
+        D && D.superadm && !p.fijo && p.dueno && h('button', { type: 'button', class: 'sec', title: p.vis === 'yo' ? 'Ahora solo tú la ves. Toca para que la vean todos.' : 'Ahora la ven todos. Toca para que solo la veas tú.', style: 'width:auto;min-height:28px;padding:2px 8px;font-size:12px;margin-right:4px', onclick: async ev => { ev.stopPropagation(); const nv = p.vis === 'yo' ? 'todos' : 'yo'; try { const r = await api({ accion: 'admin_oe_plano_vis', llave: LLAVE, id: p.id, vis: nv }); if (!r.ok) { banner(r.mensaje || 'No se pudo cambiar.'); return; } p.vis = nv; banner(nv === 'yo' ? 'Ahora solo tú ves «' + p.nombre + '».' : 'Ahora todos ven «' + p.nombre + '».', 'ok'); pintarPlanos(); } catch (e) { banner('No se pudo cambiar.'); } } }, p.vis === 'yo' ? '👤' : '👥'),
         oeEd() && h('button', { type: 'button', class: 'sec', title: 'Descargar esta capa en DXF', style: 'width:auto;min-height:28px;padding:2px 8px;font-size:12px;margin-right:4px', onclick: ev => { ev.stopPropagation(); planoBajar(p); } }, '⬇'),
         p.fijo || !p.mia ? null : h('button', { type: 'button', class: 'sec', title: 'Quitar esta capa', style: 'width:auto;min-height:28px;padding:2px 8px;font-size:12px', onclick: async ev => { ev.stopPropagation(); if (!(await avDialogo({ titulo: '¿Quitar la capa «' + p.nombre + '»?', ayuda: 'Deja de verse para todos los usuarios.', ok: 'Quitar', peligro: true }))) return; try { const r = await api({ accion: 'admin_oe_plano_borrar', llave: LLAVE, id: p.id }); if (!r.ok) { banner(r.mensaje || 'No se pudo quitar.'); return; } recargarPlanos(); } catch (e) { banner('No se pudo quitar.'); } } }, '✕')));
     });
+    ['MD', 'IR'].forEach(c => { const on = proyVer.has(c), P = OEPROY, e = P && P.ex && P.ex[c], T = P ? P.T.filter(t => t.k === c) : [], n = T.reduce((q, t) => q + t.n, 0), ml = T.reduce((q, t) => q + t.n * t.l, 0);
+      const caja = h('span', { class: 'av-chk', style: 'border-color:' + PROY_COL[c] + ';background:' + (on ? PROY_COL[c] : '#fff') }, on ? '✓' : '');
+      planoBox.appendChild(h('div', { class: 'av-fila', title: 'Cada ' + (c === 'MD' ? 'mecha drenante' : 'inclusión rígida') + ' proyectada, con su longitud. Toca un punto del mapa para ver sus datos.', onclick: async () => {
+        if (proyVer.has(c)) proyVer.delete(c); else proyVer.add(c); proyGuardar(proyVer);
+        if (proyVer.has(c) && !OEPROY) { pintarPlanos(); try { await proyCargar(); } catch (e2) { proyVer.delete(c); proyGuardar(proyVer); banner('No se pudo cargar la capa proyectada. Revisa la conexión.'); } }
+        verProy(); pintarPlanos(); } }, caja,
+        h('div', { style: 'flex:1;min-width:0' }, h('b', {}, PROY_NOM[c]),
+          h('small', {}, P ? oeFmt(n) + ' proyectadas · ' + oeFmt(ml) + ' ml' : OEPROY_P ? 'Cargando…' : 'Toca para verlas en el mapa'),
+          e ? h('small', { style: 'color:' + PROY_OK + ';font-weight:700' }, 'Ejecutadas: ' + oeFmt(e.e) + ' · ' + oeFmt(e.ml) + ' ml' + (ml ? ' (' + (Math.round(e.ml * 1000 / ml) / 10).toLocaleString('es-CO') + ' %)' : '')) : null))); });
+    if (proyVer.size) planoBox.appendChild(h('div', { class: 'small', style: 'margin-top:4px;line-height:1.35' }, 'Verde: ejecutada (punto levantado a menos de ' + Math.round(OE_TOL_PROY * 100) + ' cm).'));
     if (oeEd()) { planoBox.appendChild(h('button', { type: 'button', class: 'sec', style: 'width:100%;margin-top:8px;min-height:36px', onclick: () => fin.click() }, '＋ Cargar plano')); planoBox.appendChild(ayudaPl); }
   };
   const recargarPlanos = async () => { if (mapa) Object.keys(grPlano).forEach(k => { if (mapa.hasLayer(grPlano[k])) mapa.removeLayer(grPlano[k]); delete grPlano[k]; }); OEPLANOS = null; pintarPlanos(); await cargarPlanos(); if (planoBox.isConnected) { pintarPlanos(); verPlanos(); } };
@@ -4516,7 +4638,8 @@ async function pintarOeAvance(c) {
     const bs = oeBase(m, true); m.createPane('plano').style.zIndex = 350; m.createPane('orto').style.zIndex = 250;
     fondoSel = h('div', {}, h('div', { class: 'av-ph' }, h('b', {}, 'Fondo')), Object.keys(bs.B).map(nm => h('label', { class: 'av-radio' }, (() => { const r = h('input', { type: 'radio', name: 'oefondo' }); r.checked = nm === bs.k; r.onchange = () => { Object.keys(bs.B).forEach(x => { if (m.hasLayer(bs.B[x])) m.removeLayer(bs.B[x]); }); bs.B[nm].addTo(m); bs.k = nm; try { localStorage.setItem('oe_base', nm); } catch (x) {} }; return r; })(), nm)));
     const Ctl = window.L.Control.extend({ options: { position: 'topright' }, onAdd: () => { const d = h('div', { class: 'av-ctl leaflet-bar' }); const bt = h('button', { type: 'button', class: 'av-ctl-b' }, '🗺️ Capas ▾'); let ab = false; bt.onclick = () => { ab = !ab; planoBox.style.display = ab ? 'block' : 'none'; bt.textContent = ab ? '🗺️ Capas ▴' : '🗺️ Capas ▾'; }; planoBox.style.display = 'none'; d.appendChild(bt); d.appendChild(planoBox); window.L.DomEvent.disableClickPropagation(d); window.L.DomEvent.disableScrollPropagation(d); return d; } });
-    new Ctl().addTo(m); pintarPlanos();
+    new Ctl().addTo(m); pintarPlanos(); proyRepintar = () => { if (planoBox.isConnected) pintarPlanos(); };
+    if (proyVer.size) { if (OEPROY) verProy(); else proyCargar().then(() => { verProy(); proyRepintar(); }).catch(() => {}); }
     const GpsC = window.L.Control.extend({ options: { position: 'bottomright' }, onAdd: () => { const d = h('div', { class: 'av-gpsc' }, bGps); window.L.DomEvent.disableClickPropagation(d); return d; } });
     new GpsC().addTo(m); gpsMontar(m, bGps);
     dibujar = () => {
