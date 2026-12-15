@@ -144,9 +144,10 @@ button.chipm{cursor:pointer;font:inherit}
 .trPendN{font-size:13px;color:#5c4400;margin-top:6px}
 .trOkL{font-size:13px;color:var(--ok);font-weight:600;margin:0 0 8px}
 .trRes{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}.trRes.sola{grid-template-columns:minmax(0,1fr)}
-.og .ogG{border:1px solid var(--bd,#dde1e6);border-radius:10px;background:#fff;margin:0 0 10px}.og .ogG>.ogS{padding:11px 14px;font-size:16px}.og .ogG>.ogB{margin:0 0 10px 18px;padding:0 12px 0 12px;border-left:3px solid #cfd8e0}
+.og .ogG{border:0;border-bottom:1px solid #dde1e6;background:transparent;margin:0}.og .ogG>.ogS{padding:13px 4px;font-size:16px}.og .ogG>.ogB{margin:0 0 14px 10px;padding:0 0 0 14px;border-left:2px solid #dfe5ea}
+.og .ogTop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 6px}
 .og .ogS{cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;list-style:none}.og .ogS::-webkit-details-marker{display:none}.og .ogS::before{content:'▸';color:#5b6672;width:12px}.og details[open]>.ogS::before{content:'▾'}
-.og .ogT{font-size:16px;color:var(--ink)}.og .ogI{border:1px solid #e6e9ed;border-radius:8px;background:#fafbfc;margin:6px 0}.og .ogI>.ogS{padding:8px 10px;font-size:15px}.og .ogI>.ogB{padding:4px 12px 12px 26px}
+.og .ogT{font-size:16px;color:var(--ink)}.og .ogI{border:0;border-bottom:1px solid #eef0f3;background:transparent;margin:0}.og .ogI:last-child{border-bottom:0}.og .ogI>.ogS{padding:8px 4px;font-size:15px}.og .ogI>.ogB{padding:4px 8px 14px 24px}
 .og .ogNew>.ogS{color:#2e7d32}.og .ogC{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#eef1f4;color:#4a5560}.og .ogC.mal{background:#fdecea;color:#b3261e}.og .ogC.av{background:#fff4e0;color:#8a5a00}
 .og .ogGrid{display:flex;flex-wrap:wrap;gap:10px 14px}.og .ogF{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--mut)}.og .ogA{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
 .og .ogOk{padding:10px 14px;margin:0 0 10px;border:1px solid #cfe6d1;background:#f1f8f1;border-radius:10px;color:#2e7d32;font-weight:700;font-size:14px}
@@ -991,7 +992,7 @@ let MOD = selGet('mod', 'resumen', v => v === 'acero' || v === 'maquinaria' || v
 const TR_TABS = [['resumen', '📊 Resumen'], ['viajes', '📋 Viajes'], ['albaran', '🔎 Búsquedas'], ['sosp', '⚠️ Alertas'], ['volquetas', '🚛 Volquetas'], ['geo', '📍 Origen/Destino'], ['planillas', '📑 Cierre y planillas']];
 function navTr() {
   const tb = $('nav3'); tb.textContent = ''; $('trTabs').hidden = true;
-  { const bq = TRTAB === 'albaran'; $('cPer').hidden = bq; $('trTop').hidden = TRTAB !== 'resumen'; const t = document.querySelector('#cTr > h2'); if (t) t.hidden = bq; }
+  { const bq = TRTAB === 'albaran' || TRTAB === 'geo'; $('cPer').hidden = bq; $('trTop').hidden = TRTAB !== 'resumen'; const t = document.querySelector('#cTr > h2'); if (t) t.hidden = bq; }
   const nDup = TR && TR.viajes ? sospechosos().filter(x => (x.tipo === 'Albarán repetido' || x.tipo === 'Sin foto de albarán' || x.tipo === 'Sin m³ de albarán') && !x.rev).length : 0;
   TR_TABS.forEach(([k, t]) => tb.appendChild(h('button', { class: TRTAB === k ? 'on' : '', onclick: () => { if (k !== TRTAB && !puedeSalir()) return; TRTAB = k; selSet('tr', k); if (k === 'albaran') { navTr(); const c = $('trBody'); c.textContent = ''; vistaAlb(c); } else if (TR) pintarTr(); else navTr(); } }, t, k === 'sosp' && nDup ? h('span', { class: 'tabBadge' }, '🚨 ' + nDup) : null)));
   pintarArbol();
@@ -2081,41 +2082,44 @@ function vistaGeo(c0) {
   };
   const D = {}; G.dist.forEach(x => { D[x.uf + '|' + nrm(x.d)] = x; });
   const nDist = s => G.ufs.filter(u => D['UF' + ufId(u.uf) + '|' + nrm(s.n)]).length;
-  const dxls = h('button', { class: 'sec sm', style: 'margin:0 0 6px' }, '⬇ Descargar Excel');
+  const dxls = h('button', { class: 'sec sm', style: 'margin:0' }, '⬇ Descargar Excel');
   dxls.onclick = () => {
     if (!window.XLSX) { alert('No cargó el módulo de Excel. Revisa tu conexión e intenta de nuevo.'); return; }
     const wb = XLSX.utils.book_new(), ad = (n, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), n);
-    ad('Sitios', [['Sitio', 'Latitud', 'Longitud', 'Radio (m)', 'Recibe', 'Notas']].concat(G.sitios.map(x => [x.n, x.lat, x.lon, x.radio, x.recibe, x.notas])));
+    ad('Sitios', [['Sitio', 'Latitud', 'Longitud', 'Recibe', 'Notas']].concat(G.sitios.map(x => [x.n, x.lat, x.lon, x.recibe, x.notas])));
     ad('UF', [['UF', 'Lat inicio', 'Lon inicio', 'Lat fin', 'Lon fin', 'Lat centro', 'Lon centro', 'Notas']].concat(G.ufs.map(u => [u.uf, u.lat_ini, u.lon_ini, u.lat_fin, u.lon_fin, u.lat_cg, u.lon_cg, u.notas || ''])));
     ad('Distancias', [['UF', 'Destino / sitio', 'Km', 'Fuente', 'Por validar']].concat(G.dist.map(x => [x.uf, x.d, x.km, x.fuente, x.pv ? 'SI' : ''])));
     ad('Matriz km', [['UF \\ Destino'].concat(G.sitios.map(x => x.n))].concat(G.ufs.map(u => ['UF ' + u.uf].concat(G.sitios.map(sx => { const k = D['UF' + ufId(u.uf) + '|' + nrm(sx.n)]; return k === undefined ? '' : k.km; })))));
     XLSX.writeFile(wb, 'Origen_Destino_' + new Date().toLocaleDateString('sv-SE') + '.xlsx');
   };
-  c.appendChild(dxls);
-  c.appendChild(h('div', { class: 'small ayu', style: 'margin:0 0 8px' }, 'Incluye todos los viajes, sin filtro de fechas.'));
+  c.appendChild(h('div', { class: 'ogTop' }, h('span', { class: 'small ayu' }, 'Todos los viajes, sin filtro de fechas.'), dxls));
 
+  // Ubicación en un solo campo: se pega tal cual desde Google Maps (ej. 4.8123, -74.0345)
+  const parseC = t => { const m = String(t || '').trim().match(/^(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)$/); return m ? [m[1], m[2]] : null; };
+  const txtC = (la, lo) => (la === '' || lo === '' || la === undefined || lo === undefined) ? '' : la + ', ' + lo;
+  const inpC = (la, lo, ph) => { const i = h('input', { type: 'text', value: txtC(la, lo), placeholder: ph || 'Ej: 4.8123, -74.0345', style: 'width:210px;font-size:15px;padding:6px' }); const v = () => { const t = i.value.trim(); i.style.borderColor = (t && !parseC(t)) ? '#b3261e' : ''; }; i.addEventListener('input', v); i.val = () => { const t = i.value.trim(), q = parseC(t); return q ? { lat: q[0], lon: q[1], ok: true } : { lat: t ? 'x' : '', lon: t ? 'x' : '', ok: !t }; }; return i; };
   // ---------- ficha de un sitio externo (origen o destino) ----------
   const fichaSitio = (x, modo) => { // modo: 'fijo' (nombre ya conocido, nuevo), 'libre' (nombre a escribir), 'ex' (existente)
     const n = modo === 'libre' ? h('input', { type: 'text', placeholder: 'Nombre. Ej: MINERSA', style: 'width:230px;font-size:15px;padding:6px' }) : null;
-    const la = inp(x.lat), lo = inp(x.lon), ra = inp(x.radio, 70), no = h('input', { type: 'text', value: x.notas || '', placeholder: 'Detalle. Ej: portería sur', style: 'width:230px;font-size:15px;padding:6px' });
+    const ub = inpC(x.lat, x.lon), no = h('input', { type: 'text', value: x.notas || '', placeholder: 'Detalle. Ej: portería sur', style: 'width:230px;font-size:15px;padding:6px' });
     const OPC = [['', '— no definido —'], ['EXC', 'Solo descapote (EXC)'], ['RCD', 'Todo menos descapote (RCD)'], ['RCD,EXC', 'Ambos']], re = h('select', { style: 'font-size:15px;padding:6px' }, OPC.map(o => { const op = h('option', { value: o[0] }); op.textContent = o[1]; return op; }));
     re.value = (String(x.recibe || '').toUpperCase().split(/[,;\s]+/).filter(Boolean).sort().join(',') === 'EXC,RCD') ? 'RCD,EXC' : String(x.recibe || '').toUpperCase();
     const body = h('div', { class: 'ogGrid' });
     const nom = () => modo === 'libre' ? n.value.trim() : x.n;
-    const req = () => ({ tabla: 'sitio', nombre: nom(), lat: la.value.trim(), lon: lo.value.trim(), radio: ra.value.trim(), recibe: re.value, notas: no.value });
-    body.append(...[n ? campo('Nombre', n) : null, campo('Latitud', la), campo('Longitud', lo), campo('Radio (m)', ra), campo('Qué recibe', re), campo('Notas', no)].filter(Boolean));
+    const req = () => { const q = ub.val(); return { tabla: 'sitio', nombre: nom(), lat: q.lat, lon: q.lon, radio: x.radio === undefined ? '' : x.radio, recibe: re.value, notas: no.value }; };
+    body.append(...[n ? campo('Nombre', n) : null, campo('Ubicación', ub), campo('Qué recibe', re), campo('Notas', no)].filter(Boolean));
     const acc = h('div', { class: 'ogA' });
     if (modo === 'ex') {
-      const marca = () => stage('s|' + x.n, 'Sitio ' + x.n + ': cambios en coordenadas, radio o notas', req, body);
-      [la, lo, ra, no].forEach(i => i.addEventListener('input', marca)); re.addEventListener('change', marca);
+      const marca = () => stage('s|' + x.n, 'Sitio ' + x.n + ': cambios en ubicación, qué recibe o notas', req, body);
+      [ub, no].forEach(i => i.addEventListener('input', marca)); re.addEventListener('change', marca);
       acc.append(...[mapa(x.lat, x.lon), h('button', { class: 'sec', style: 'padding:6px 10px;font-size:14px', onclick: () => { stage('s|' + x.n, 'ELIMINAR sitio ' + x.n, () => ({ tabla: 'sitio', nombre: x.n, op: 'eliminar' }), body); body.style.opacity = '.5'; } }, '🗑 Eliminar')].filter(Boolean));
     } else {
-      acc.appendChild(h('button', { style: 'padding:8px 14px;font-size:15px', onclick: () => { const nombre = nom(); if (!nombre) { n.focus(); return; } const r0 = req(); stage('sn|' + nombre, 'Agregar sitio ' + nombre, () => r0, body); body.style.background = '#fff8e1'; if (modo === 'libre') { [n, la, lo, ra, no].forEach(i => { i.value = ''; }); re.value = ''; } } }, '➕ Agregar'));
+      acc.appendChild(h('button', { style: 'padding:8px 14px;font-size:15px', onclick: () => { const nombre = nom(); if (!nombre) { n.focus(); return; } if (!ub.val().ok) { ub.focus(); return; } const r0 = req(); stage('sn|' + nombre, 'Agregar sitio ' + nombre, () => r0, body); body.style.background = '#fff8e1'; if (modo === 'libre') { [n, ub, no].forEach(i => { i.value = ''; }); re.value = ''; } } }, '➕ Agregar'));
     }
     return h('div', {}, body, acc);
   };
   const resumenSitio = x => {
-    const falta = []; if (x.lat === '' || x.lon === '') falta.push('coordenadas'); if (x.radio === '') falta.push('radio');
+    const falta = []; if (x.lat === '' || x.lon === '') falta.push('ubicación');
     const nd = nDist(x), tot = G.ufs.length, fd = tot - nd;
     return { falta, nd, tot, ok: !falta.length && !fd };
   };
@@ -2138,31 +2142,30 @@ function vistaGeo(c0) {
   // ---------- 2) Orígenes en la obra (UF) ----------
   function fichaUF(x, modo) {
     const n = modo === 'libre' ? h('input', { type: 'text', placeholder: 'N°', style: 'width:70px;font-size:15px;padding:6px' }) : null;
-    const f = ['lat_ini', 'lon_ini', 'lat_fin', 'lon_fin', 'lat_cg', 'lon_cg'].map(k => inp(x[k], 100)), no = h('input', { type: 'text', value: x.notas || '', placeholder: 'Detalle. Ej: tramo K4+500 a K6+000', style: 'width:230px;font-size:15px;padding:6px' });
+    const pi = inpC(x.lat_ini, x.lon_ini), pf = inpC(x.lat_fin, x.lon_fin), pc = inpC(x.lat_cg, x.lon_cg, 'Vacío = punto medio'), no = h('input', { type: 'text', value: x.notas || '', placeholder: 'Detalle. Ej: tramo K4+500 a K6+000', style: 'width:230px;font-size:15px;padding:6px' });
     const uf = () => modo === 'libre' ? n.value.trim() : x.uf;
-    const req = () => { const d = { tabla: 'uf', uf: uf(), notas: no.value }; ['lat_ini', 'lon_ini', 'lat_fin', 'lon_fin', 'lat_cg', 'lon_cg'].forEach((k, i) => { d[k] = f[i].value.trim(); }); return d; };
+    const req = () => { const a = pi.val(), b = pf.val(), c2 = pc.val(); return { tabla: 'uf', uf: uf(), notas: no.value, lat_ini: a.lat, lon_ini: a.lon, lat_fin: b.lat, lon_fin: b.lon, lat_cg: c2.lat, lon_cg: c2.lon }; };
     const body = h('div', { class: 'ogGrid' });
-    body.append(...[n ? campo('N° de UF', n) : null, campo('Inicio · latitud', f[0]), campo('Inicio · longitud', f[1]), campo('Fin · latitud', f[2]), campo('Fin · longitud', f[3]), campo('Centro · latitud', f[4]), campo('Centro · longitud', f[5]), campo('Notas', no)].filter(Boolean));
+    body.append(...[n ? campo('N° de UF', n) : null, campo('Inicio', pi), campo('Fin', pf), campo('Centro (opcional)', pc), campo('Notas', no)].filter(Boolean));
     const acc = h('div', { class: 'ogA' });
-    if (modo === 'ex') [no].concat(f).forEach(i => i.addEventListener('input', () => stage('u|' + x.uf, 'UF ' + x.uf + ': cambios en coordenadas o notas', req, body)));
-    else acc.appendChild(h('button', { style: 'padding:8px 14px;font-size:15px', onclick: () => { const u = uf(); if (!u) { n.focus(); return; } const r0 = req(); stage('un|' + u, 'Agregar UF ' + u, () => r0, body); body.style.background = '#fff8e1'; if (modo === 'libre') { [n, no].concat(f).forEach(i => { i.value = ''; }); } } }, '➕ Agregar'));
-    if (modo === 'ex') acc.appendChild(h('span', { class: 'small' }, 'Centro vacío = punto medio entre inicio y fin.'));
+    if (modo === 'ex') [no, pi, pf, pc].forEach(i => i.addEventListener('input', () => stage('u|' + x.uf, 'UF ' + x.uf + ': cambios en ubicación o notas', req, body)));
+    else acc.appendChild(h('button', { style: 'padding:8px 14px;font-size:15px', onclick: () => { const u = uf(); if (!u) { n.focus(); return; } if (![pi, pf, pc].every(i => i.val().ok)) return; const r0 = req(); stage('un|' + u, 'Agregar UF ' + u, () => r0, body); body.style.background = '#fff8e1'; if (modo === 'libre') { [n, no, pi, pf, pc].forEach(i => { i.value = ''; }); } } }, '➕ Agregar'));
     return h('div', {}, body, acc);
   }
   const ufsOrd = G.ufs.slice().sort((a, b) => Number(ufId(a.uf)) - Number(ufId(b.uf)));
   const kidsU = ufsOrd.map(u => {
     const ok = u.lat_ini !== '' && u.lon_ini !== '' && u.lat_fin !== '' && u.lon_fin !== '', nd = G.sitios.filter(s => D['UF' + ufId(u.uf) + '|' + nrm(s.n)]).length, ft = G.sitios.length - nd;
-    const fa = []; if (!ok) fa.push('coordenadas'); if (ft) fa.push('distancias ' + nd + '/' + G.sitios.length);
+    const fa = []; if (!ok) fa.push('inicio y fin'); if (ft) fa.push('distancias ' + nd + '/' + G.sitios.length);
     return det('u|' + u.uf, 'ogI', [h('b', {}, 'UF ' + u.uf), fa.length ? chip('Falta: ' + fa.join(' · '), true) : chip('✔ Completa')], fichaUF(u, 'ex'), false);
   });
-  kidsU.unshift(det('u|nueva', 'ogI ogNew', h('b', {}, '➕ Agregar una UF'), fichaUF({}, 'libre'), false));
+  kidsU.push(det('u|nueva', 'ogI ogNew', h('b', {}, '➕ Agregar UF'), fichaUF({}, 'libre'), false));
   const malU = ufsOrd.filter(u => u.lat_ini === '' || u.lon_ini === '' || u.lat_fin === '' || u.lon_fin === '').length;
-  c.appendChild(det('g|uf', 'ogG', [h('b', { class: 'ogT' }, 'Orígenes en la obra (UF)'), chip(String(G.ufs.length)), malU ? chip(malU + ' sin coordenadas', true) : null], kidsU, false));
+  c.appendChild(det('g|uf', 'ogG', [h('b', { class: 'ogT' }, 'Orígenes en la obra (UF)'), chip(String(G.ufs.length)), malU ? chip(malU + ' sin ubicación', true) : null], kidsU, false));
 
   // ---------- 3) Sitios externos: destinos y orígenes fuera de la obra ----------
   const sitOrd = G.sitios.map(x => ({ x: x, r: resumenSitio(x) })).sort((a, b) => ((b.r.falta.length ? 1 : 0) - (a.r.falta.length ? 1 : 0)) || ((b.r.tot - b.r.nd) - (a.r.tot - a.r.nd)) || a.x.n.localeCompare(b.x.n, 'es'));
   const kidsS = sitOrd.map(o => { const fa = o.r.falta.slice(); if (o.r.tot - o.r.nd) fa.push('distancias ' + o.r.nd + '/' + o.r.tot); return det('s|' + o.x.n, 'ogI', [h('b', {}, o.x.n), fa.length ? chip('Falta: ' + fa.join(' · '), true) : chip('✔ Completo')], fichaSitio(o.x, 'ex'), false); });
-  kidsS.unshift(det('s|nuevo', 'ogI ogNew', h('b', {}, '➕ Agregar un sitio'), fichaSitio({}, 'libre'), false));
+  kidsS.push(det('s|nuevo', 'ogI ogNew', h('b', {}, '➕ Agregar sitio'), fichaSitio({}, 'libre'), false));
   const malS = sitOrd.filter(o => o.r.falta.length).length;
   c.appendChild(det('g|sitios', 'ogG', [h('b', { class: 'ogT' }, 'Destinos y orígenes externos'), chip(String(G.sitios.length)), malS ? chip(malS + ' sin ubicación', true) : null], kidsS, false));
 
