@@ -147,7 +147,7 @@ button.chipm{cursor:pointer;font:inherit}
 .og .ogG{border:1px solid var(--bd,#dde1e6);border-radius:10px;background:#fff;margin:0 0 10px}.og .ogG>.ogS{padding:11px 14px;font-size:16px}.og .ogG>.ogB{margin:0 0 10px 18px;padding:0 12px 0 12px;border-left:3px solid #cfd8e0}
 .og .ogS{cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;list-style:none}.og .ogS::-webkit-details-marker{display:none}.og .ogS::before{content:'▸';color:#5b6672;width:12px}.og details[open]>.ogS::before{content:'▾'}
 .og .ogT{font-size:16px;color:var(--ink)}.og .ogI{border:1px solid #e6e9ed;border-radius:8px;background:#fafbfc;margin:6px 0}.og .ogI>.ogS{padding:8px 10px;font-size:15px}.og .ogI>.ogB{padding:4px 12px 12px 26px}
-.og .ogNew>.ogS{color:#2e7d32}.og .ogC{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#eef1f4;color:#4a5560}.og .ogC.mal{background:#fdecea;color:#b3261e}
+.og .ogNew>.ogS{color:#2e7d32}.og .ogC{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#eef1f4;color:#4a5560}.og .ogC.mal{background:#fdecea;color:#b3261e}.og .ogC.av{background:#fff4e0;color:#8a5a00}
 .og .ogGrid{display:flex;flex-wrap:wrap;gap:10px 14px}.og .ogF{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--mut)}.og .ogA{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
 .og .ogOk{padding:10px 14px;margin:0 0 10px;border:1px solid #cfe6d1;background:#f1f8f1;border-radius:10px;color:#2e7d32;font-weight:700;font-size:14px}
 .trRes>*{min-width:0}
@@ -2044,9 +2044,10 @@ function puedeSalir() {
   descartarPend(); return true;
 }
 window.addEventListener('beforeunload', e => { if (nPend()) { e.preventDefault(); e.returnValue = ''; } });
-let GEO_OPEN = {};
+let GEO_OPEN = {}, GEO_PREV = '';
 function vistaGeo(c0) {
   if (GEO_DOM && Object.keys(GP).length) { c0.appendChild(GEO_DOM); return; }
+  if (GEO_PREV !== 'geo') GEO_OPEN = {}; GEO_PREV = 'geo';
   const c = h('div', { class: 'og' }); GEO_DOM = c; c0.appendChild(c);
   const barra = h('div', { style: 'position:sticky;top:var(--hh,0px);z-index:6;background:#fff;border:2px solid #0d3b66;border-radius:10px;padding:8px;margin:6px 0' });
   const pintaBarra = () => {
@@ -2067,7 +2068,7 @@ function vistaGeo(c0) {
     GEO_DOM = null; pintarTr();
   }
   c.appendChild(barra); pintaBarra();
-  const G = TR.geo || { sitios: [], ufs: [], dist: [] }, NB = TR.nombres || [], UU = TR.ufsUsadas || [];
+  const G = TR.geo || { sitios: [], ufs: [], dist: [] }, NB = (TR.nombres || []).filter(x => !/^K\d{1,3}\s*\+\s*\d{1,3}/.test(String(x.n).toUpperCase().replace(/\s+/g, ''))), UU = TR.ufsUsadas || [];
   const ufId = u => String(u).toUpperCase().replace(/^UF\s*/, '');
   const inp = (v, w, extra) => h('input', Object.assign({ type: 'text', inputmode: 'decimal', value: v === undefined || v === null ? '' : v, style: 'width:' + (w || 100) + 'px;font-size:15px;padding:6px' }, extra || {}));
   const th = t => h('th', { style: 'text-align:left;padding:6px;white-space:nowrap;background:#eee' }, t), td = (...x) => h('td', { style: 'padding:4px 6px;border-top:1px solid #ddd;vertical-align:middle' }, ...x);
@@ -2091,7 +2092,7 @@ function vistaGeo(c0) {
     XLSX.writeFile(wb, 'Origen_Destino_' + new Date().toLocaleDateString('sv-SE') + '.xlsx');
   };
   c.appendChild(dxls);
-  c.appendChild(h('div', { class: 'small ayu', style: 'margin:0 0 8px' }, 'Reúne todos los orígenes y destinos de todos los viajes (no depende de las fechas). Haz los cambios y toca «Guardar todos los cambios».'));
+  c.appendChild(h('div', { class: 'small ayu', style: 'margin:0 0 8px' }, 'Incluye todos los viajes, sin filtro de fechas.'));
 
   // ---------- ficha de un sitio externo (origen o destino) ----------
   const fichaSitio = (x, modo) => { // modo: 'fijo' (nombre ya conocido, nuevo), 'libre' (nombre a escribir), 'ex' (existente)
@@ -2119,14 +2120,20 @@ function vistaGeo(c0) {
     return { falta, nd, tot, ok: !falta.length && !fd };
   };
 
-  // ---------- 1) Por completar: nombres que aparecen en los viajes y aún no tienen datos ----------
+  // ---------- 1) Por completar: nombres que aparecen en los viajes y aún no están registrados ----------
+  const STOP = new Set(['DE', 'DEL', 'LA', 'EL', 'LOS', 'CANTERA', 'BOTADERO', 'PLANTA', 'ACOPIO']);
+  const toks = n => nrm(n).split(/[^A-Z0-9]+/).map(t => t.replace(/S$/, '')).filter(t => t.length >= 4 && !STOP.has(t));
   const nuevosS = NB.filter(x => !G.sitios.some(s => nrm(s.n) === nrm(x.n))), nuevasU = UU.filter(x => !G.ufs.some(u => ufId(u.uf) === x.uf));
   const nPor = nuevosS.length + nuevasU.length;
+  const parecido = x => { const t = toks(x.n); if (!t.length) return ''; const c = G.sitios.map(s => s.n).concat(nuevosS.filter(y => y !== x && (y.o + y.d > x.o + x.d || (y.o + y.d === x.o + x.d && y.n < x.n))).map(y => y.n)); return c.find(m => toks(m).some(u => t.indexOf(u) >= 0)) || ''; };
+  const rol = x => x.o && x.d ? 'Origen y destino' : (x.o ? 'Origen' : 'Destino');
+  const nv = n => n + (n === 1 ? ' viaje' : ' viajes');
   if (nPor) {
-    const kids = nuevosS.map(x => det('pn|' + x.n, 'ogI', [h('b', {}, x.n), chip('nuevo', true), h('span', { class: 'small' }, ((x.o ? x.o + ' como origen' : '') + (x.o && x.d ? ' · ' : '') + (x.d ? x.d + ' como destino' : '')) + (x.ult ? ' · último ' + fmtF(x.ult).slice(0, 5) : ''))], fichaSitio({ n: x.n, lat: '', lon: '', radio: '', recibe: '', notas: '' }, 'fijo'), false))
-      .concat(nuevasU.map(x => det('pu|' + x.uf, 'ogI', [h('b', {}, 'UF ' + x.uf), chip('nueva', true), h('span', { class: 'small' }, x.n + (x.n === 1 ? ' viaje' : ' viajes'))], fichaUF({ uf: x.uf }, 'fijo'), false)));
-    c.appendChild(det('g|nuevos', 'ogG', [h('b', { class: 'ogT' }, 'Por completar'), chip(nPor + (nPor === 1 ? ' nuevo' : ' nuevos'), true), h('span', { class: 'small' }, 'aparecen en viajes y aún no tienen datos')], kids, true));
-  } else c.appendChild(h('div', { class: 'ogOk' }, '✔ Todos los orígenes y destinos de los viajes ya tienen datos'));
+    const kids = [h('div', { class: 'small ayu' }, 'Nombres que aparecen en los viajes y aún no están registrados. Origen: de ahí sale el material. Destino: ahí llega.' + (TR.abscisas ? ' Las abscisas (ej. K04+320) no se listan: son puntos dentro de la UF.' : ''))]
+      .concat(nuevosS.map(x => { const pa = parecido(x); return det('pn|' + x.n, 'ogI', [h('b', {}, x.n), chip(rol(x)), h('span', { class: 'small' }, nv(x.o + x.d) + (x.ult ? ' · último ' + fmtF(x.ult).slice(0, 5) : '')), pa ? h('span', { class: 'ogC av' }, 'parecido a ' + pa) : null], fichaSitio({ n: x.n, lat: '', lon: '', radio: '', recibe: '', notas: '' }, 'fijo'), false); }))
+      .concat(nuevasU.map(x => det('pu|' + x.uf, 'ogI', [h('b', {}, 'UF ' + x.uf), chip('UF nueva'), h('span', { class: 'small' }, nv(x.n))], fichaUF({ uf: x.uf }, 'fijo'), false)));
+    c.appendChild(det('g|nuevos', 'ogG', [h('b', { class: 'ogT' }, 'Por completar'), chip(nPor + ' sin datos', true)], kids, false));
+  } else c.appendChild(h('div', { class: 'ogOk' }, '✔ Todos los orígenes y destinos de los viajes ya están registrados'));
 
   // ---------- 2) Orígenes en la obra (UF) ----------
   function fichaUF(x, modo) {
@@ -2145,7 +2152,8 @@ function vistaGeo(c0) {
   const ufsOrd = G.ufs.slice().sort((a, b) => Number(ufId(a.uf)) - Number(ufId(b.uf)));
   const kidsU = ufsOrd.map(u => {
     const ok = u.lat_ini !== '' && u.lon_ini !== '' && u.lat_fin !== '' && u.lon_fin !== '', nd = G.sitios.filter(s => D['UF' + ufId(u.uf) + '|' + nrm(s.n)]).length, ft = G.sitios.length - nd;
-    return det('u|' + u.uf, 'ogI', [h('b', {}, 'UF ' + u.uf), chip(ok ? '✔ inicio y fin' : 'faltan coordenadas de inicio y fin', !ok), chip(ft ? 'distancias ' + nd + ' de ' + G.sitios.length : '✔ distancias', !!ft)], fichaUF(u, 'ex'), false);
+    const fa = []; if (!ok) fa.push('coordenadas'); if (ft) fa.push('distancias ' + nd + '/' + G.sitios.length);
+    return det('u|' + u.uf, 'ogI', [h('b', {}, 'UF ' + u.uf), fa.length ? chip('Falta: ' + fa.join(' · '), true) : chip('✔ Completa')], fichaUF(u, 'ex'), false);
   });
   kidsU.unshift(det('u|nueva', 'ogI ogNew', h('b', {}, '➕ Agregar una UF'), fichaUF({}, 'libre'), false));
   const malU = ufsOrd.filter(u => u.lat_ini === '' || u.lon_ini === '' || u.lat_fin === '' || u.lon_fin === '').length;
@@ -2153,10 +2161,10 @@ function vistaGeo(c0) {
 
   // ---------- 3) Sitios externos: destinos y orígenes fuera de la obra ----------
   const sitOrd = G.sitios.map(x => ({ x: x, r: resumenSitio(x) })).sort((a, b) => ((b.r.falta.length ? 1 : 0) - (a.r.falta.length ? 1 : 0)) || ((b.r.tot - b.r.nd) - (a.r.tot - a.r.nd)) || a.x.n.localeCompare(b.x.n, 'es'));
-  const kidsS = sitOrd.map(o => det('s|' + o.x.n, 'ogI', [h('b', {}, o.x.n), chip(o.r.falta.length ? 'falta ' + o.r.falta.join(' y ') : '✔ ubicación', !!o.r.falta.length), chip(o.r.tot - o.r.nd ? 'distancias ' + o.r.nd + ' de ' + o.r.tot : '✔ distancias', !!(o.r.tot - o.r.nd))], fichaSitio(o.x, 'ex'), false));
+  const kidsS = sitOrd.map(o => { const fa = o.r.falta.slice(); if (o.r.tot - o.r.nd) fa.push('distancias ' + o.r.nd + '/' + o.r.tot); return det('s|' + o.x.n, 'ogI', [h('b', {}, o.x.n), fa.length ? chip('Falta: ' + fa.join(' · '), true) : chip('✔ Completo')], fichaSitio(o.x, 'ex'), false); });
   kidsS.unshift(det('s|nuevo', 'ogI ogNew', h('b', {}, '➕ Agregar un sitio'), fichaSitio({}, 'libre'), false));
   const malS = sitOrd.filter(o => o.r.falta.length).length;
-  c.appendChild(det('g|sitios', 'ogG', [h('b', { class: 'ogT' }, 'Destinos y orígenes externos'), chip(String(G.sitios.length)), malS ? chip(malS + ' sin ubicación completa', true) : null], kidsS, false));
+  c.appendChild(det('g|sitios', 'ogG', [h('b', { class: 'ogT' }, 'Destinos y orígenes externos'), chip(String(G.sitios.length)), malS ? chip(malS + ' sin ubicación', true) : null], kidsS, false));
 
   // ---------- 4) Distancias UF → sitio (km) ----------
   const tm = h('table', { style: 'border-collapse:collapse;font-size:14px' }, h('tr', {}, th('UF ↓ / destino →'), G.sitios.map(x => th(x.n))));
@@ -2230,6 +2238,7 @@ function pintarTr() {
   } else top.appendChild(h('div', { class: 'trOkL' }, '✔ Todo en orden'));
   navTr();
   const c = $('trBody'); c.textContent = '';
+  if (TRTAB !== 'geo') GEO_PREV = TRTAB;
   ({ dups: vistaDups, viajes: vistaViajes, albaran: vistaAlb, sosp: vistaSosp, resumen: vistaRes, mapa: vistaMapa, volquetas: vistaVol, geo: vistaGeo, planillas: vistaPlan })[TRTAB](c);
 }
 function chips(opts, val, fn) {
