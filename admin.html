@@ -131,6 +131,27 @@ button.chipm{cursor:pointer;font:inherit}
 .alertaDup{background:#b3261e;color:#fff;border:3px solid #7f1d17;border-radius:12px;padding:14px;margin:10px 0;font-size:16px;animation:pulsoDup 1.6s infinite}
 .alertaDupT{font-size:22px;font-weight:800;margin-bottom:6px}
 .alertaDupB{margin-top:10px;background:#fff;color:#b3261e;border:0;font-weight:800;font-size:17px;padding:12px 18px;border-radius:10px}
+/* Transportes · Resumen: pendientes en una sola tarjeta tranquila, indicadores en una fila y gráfico contenido */
+#cTr .kpis.kpisC{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.kpisC .kpi{padding:7px 12px;display:flex;align-items:baseline;gap:8px;background:#fff;font-size:13px;color:var(--mut)}
+.kpisC .kpi b{display:inline;font-size:20px;color:var(--ink,#16202b)}
+.trPend{border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px 12px;margin:0 0 10px}
+.trPendF{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.trPendT{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-right:4px}
+.trChip{display:inline-flex;align-items:center;gap:6px;width:auto;min-height:30px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:#f6f8fa;color:#2b3640;font-size:13.5px;font-weight:600;cursor:pointer}
+.trChip:hover{background:#eef2f5}
+.trChip i{width:8px;height:8px;border-radius:50%;background:#e0a526;flex:none}.trChip.g i{background:#c62828}.trChip b{font-weight:800}
+.trPendN{font-size:13px;color:#5c4400;margin-top:6px}
+.trOkL{font-size:13px;color:var(--ok);font-weight:600;margin:0 0 8px}
+.trRes{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
+.trRes>*{min-width:0}
+.trCols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start}
+.trCols>*{min-width:0}
+.trSank{max-width:860px}
+#cTr .kpis2 .kpi{padding:8px 12px}#cTr .kpis2 .kpi b{font-size:22px}
+#cTr .tcard{border-width:1px}#cTr .tcard .big{font-size:16px}
+@media (max-width:1100px){.trRes,.trCols{grid-template-columns:1fr}}
+@media (max-width:760px){#cTr .kpis.kpisC{grid-template-columns:repeat(3,minmax(0,1fr))!important}.kpisC .kpi{display:block}.kpisC .kpi b{display:block}}
 .tabBadge{background:#b3261e;color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;font-size:13px;font-weight:800}
 /* Celular: todo cabe en el ancho de la pantalla, sin zoom ni desplazamiento lateral de la página */
 html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;-webkit-text-size-adjust:100%;touch-action:pan-x pan-y}
@@ -1432,12 +1453,11 @@ function tablaBarras(titulo, L, col, conPct, max) {
 }
 function vistaRes(c) {
   const V = TR.viajes; if (!V.length) { c.appendChild(h('div', { class: 'trok' }, 'No hay viajes en estas fechas')); return; }
-  vistaMapa(c);
+  const fila = h('div', { class: 'trRes' }), izq = h('div'), der = h('div'); fila.append(izq, der); c.appendChild(fila); vistaMapa(izq, der);
   const q = V.reduce((a, v) => a + (Number(v.cant) || 0), 0), qa = V.reduce((a, v) => a + (Number(v.vol_albaran) || 0), 0), ps = V.map(pctV).filter(x => x !== null), ks = V.filter(v => Number(v.km) > 0);
   const qkm = ks.reduce((a, v) => a + (Number(v.cant) || 0) * Number(v.km), 0), qkma = ks.reduce((a, v) => a + (Number(v.vol_albaran) || 0) * Number(v.km), 0), baja = ps.filter(x => x < 70).length;
   const K = (t, v, cls) => h('div', { class: 'kpi' + (cls ? ' ' + cls : '') }, h('b', {}, v), t);
-  c.appendChild(h('div', { class: 'kpis kpis2' }, K('Viajes', V.length), K('📥 Llegaron a la obra', V.filter(v => v.mov === 'RECIBE').length), K('📤 Salieron de la obra', V.filter(v => v.mov !== 'RECIBE').length), K('m³ según albarán', nf1(qa)), K('Volquetas', new Set(V.map(v => v.placa)).size),
-    K('Carga promedio', ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) + ' %' : '—', ps.length && ps.reduce((a, b) => a + b, 0) / ps.length < 70 ? 'mal' : 'bien'),
+  der.prepend(h('div', { class: 'kpis kpis2' }, K('Carga promedio', ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) + ' %' : '—', ps.length && ps.reduce((a, b) => a + b, 0) / ps.length < 70 ? 'mal' : 'bien'),
     K('Km promedio', ks.length ? nf1(ks.reduce((a, v) => a + Number(v.km), 0) / ks.length) : '—'), K('m³ × km (albarán)', nf1(qkma)),
     K('Viajes con carga baja (<70 %)', baja, baja ? 'mal' : ''), K('Sin albarán (días pasados)', V.filter(v => !v.tiene_recibo && v.fecha < TR.hoy).length, V.some(v => !v.tiene_recibo && v.fecha < TR.hoy) ? 'mal' : 'bien')));
   // m3 por dia
@@ -1450,18 +1470,19 @@ function vistaRes(c) {
   const tb = h('table', { style: 'border-collapse:collapse;min-width:100%' }, h('tr', {}, h('th', { style: 'text-align:left;padding:6px' }, 'm³ según albarán  (UF ↓ / destino →)'), des.map(d => h('th', { style: 'padding:6px;font-size:13px' }, d)), h('th', { style: 'padding:6px' }, 'Total')));
   ufs.forEach(u => { let ta = 0, tc = 0; const r = h('tr', {}, h('td', { style: 'padding:6px;font-weight:700;white-space:nowrap' }, u)); des.forEach(d => { const o = M[u + '|' + d], x = mv(o); if (o) { ta += o.a; tc += o.c; } r.appendChild(h('td', { style: 'padding:6px;text-align:right;white-space:nowrap;background:rgba(10,127,46,' + (x ? (0.12 + 0.55 * x / mx).toFixed(2) : 0) + ')' }, o ? nf1(o.a) : '')); }); r.appendChild(h('td', { style: 'padding:6px;text-align:right;font-weight:700;white-space:nowrap' }, nf1(ta))); tb.appendChild(r); });
   c.appendChild(h('div', { class: 'tcard' }, h('div', { class: 'big' }, '🧭 Cuánto va de cada UF a cada destino'), h('div', { class: 'tw' }, tb)));
-  c.appendChild(tablaBarras('📍 Por destino', agrupa(V, v => sitioDe(v) || '—'), '#0277bd', true));
-  c.appendChild(tablaBarras('🛣 Por UF de origen', agrupa(V, ufTxt), '#2e7d32', true));
-  c.appendChild(tablaBarras('🚛 Ranking de volquetas', agrupa(V, v => v.placa), '#6a1b9a', true, 15));
-  c.appendChild(tablaBarras('🏢 Por empresa', agrupa(V, v => v.empresa || '—'), '#00838f', true));
-  c.appendChild(tablaBarras('🪨 Por material', agrupa(V, v => v.material || '—'), '#ef6c00', false));
+  const col2 = h('div', { class: 'trCols' }); c.appendChild(col2);
+  col2.appendChild(tablaBarras('📍 Por destino', agrupa(V, v => sitioDe(v) || '—'), '#0277bd', true));
+  col2.appendChild(tablaBarras('🛣 Por UF de origen', agrupa(V, ufTxt), '#2e7d32', true));
+  col2.appendChild(tablaBarras('🚛 Ranking de volquetas', agrupa(V, v => v.placa), '#6a1b9a', true, 15));
+  col2.appendChild(tablaBarras('🏢 Por empresa', agrupa(V, v => v.empresa || '—'), '#00838f', true));
+  col2.appendChild(tablaBarras('🪨 Por material', agrupa(V, v => v.material || '—'), '#ef6c00', false));
   const lb = agrupa(V, v => v.placa).filter(x => pctProm(x) !== null && pctProm(x) < 70 && x.n >= 2).sort((a, b) => pctProm(a) - pctProm(b));
-  c.appendChild(h('div', { class: 'tcard' + (lb.length ? ' warn' : '') }, h('div', { class: 'big' }, '📉 Carga baja (promedio menor a 70 %)'),
+  col2.appendChild(h('div', { class: 'tcard' + (lb.length ? ' warn' : '') }, h('div', { class: 'big' }, '📉 Carga baja (promedio menor a 70 %)'),
     lb.length ? lb.map(x => h('div', {}, h('b', {}, x.k), ' · ' + Math.round(pctProm(x)) + ' % en ' + x.n + ' viajes · ' + nf1(x.qa) + ' m³ albarán')) : h('div', { class: 'trok' }, '✅ Ninguna volqueta con carga baja')));
 }
 
 /* ----- flujo: de dónde sale el material y adónde llega (gráfico propio, sin internet extra) ----- */
-function vistaMapa(c) {
+function vistaMapa(c, der) {
   const dias = Array.from(new Set(TR.viajes.map(v => v.fecha))).sort().reverse();
   if (TRDIA !== '*' && (!TRDIA || dias.indexOf(TRDIA) < 0)) TRDIA = dias[0] || '';
   c.appendChild(chips(dias.slice(0, 8).map(d => [d, fmtF(d).slice(0, 5)]).concat([['*', 'Todo el periodo']]), TRDIA, k => { TRDIA = k; pintarTr(); }));
@@ -1479,39 +1500,38 @@ function vistaMapa(c) {
   const wt = x => x.v > 0 ? x.v : 0.5 * x.t; // viajes sin volumen pesan poco pero se ven
   const ls = Object.keys(L).map(k => L[k]).sort((x, y) => (x.uf === y.uf ? 0 : x.uf ? -1 : 1) || String(x.n).localeCompare(String(y.n), 'es', { numeric: true }));
   const rs = Object.keys(R).map(k => R[k]).sort((x, y) => (x.uf === y.uf ? 0 : x.uf ? -1 : 1) || String(x.n).localeCompare(String(y.n), 'es', { numeric: true }));
-  const tot = ls.reduce((s, x) => s + wt(x), 0), W = 780, GAP = 12, NW = 190, MINH = 76;
+  const tot = ls.reduce((s, x) => s + wt(x), 0), W = 780, GAP = 12, NW = 190, MINH = 50;
   const alto = arr => arr.reduce((s, x) => s + Math.max(MINH, 0) , 0) + GAP * (arr.length - 1);
-  const H = Math.max(300, alto(ls), alto(rs)) + 50, esc = Math.max(0, H - 50 - GAP * Math.max(ls.length, rs.length) - 0);
+  const H = Math.max(210, alto(ls), alto(rs)) + 50, esc = Math.max(0, H - 50 - GAP * Math.max(ls.length, rs.length) - 0);
   const lay = (arr, x) => { const sum = arr.reduce((s, q) => s + wt(q), 0) || 1, libre = Math.max(0, H - 50 - GAP * (arr.length - 1) - MINH * arr.length); let y = 36; arr.forEach(q => { q.h = MINH + libre * wt(q) / sum; q.x = x; q.y = y; q.cur = y; y += q.h + GAP; }); };
   lay(ls, 8); lay(rs, W - NW - 8);
-  const pal = ['#ef6c00', '#8e24aa', '#00838f', '#c62828', '#5d4037', '#1565c0', '#6a8f00', '#ad1457'];
+  const pal = ['#6f87a8', '#a58b5b', '#8b7aa6', '#5f9ea0', '#a67a7a', '#8a9a5b', '#7a8fa6', '#a67a95'];
   const col = {}; let ci = 0; const color = q => q.uf ? '#2e7d32' : (col[q.n] = col[q.n] || pal[ci++ % pal.length]);
-  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('style', 'width:100%;background:#fff;border-radius:10px;border:1px solid var(--line)');
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('style', 'width:100%;max-width:880px;display:block;background:#fff;border-radius:10px;border:1px solid var(--line)');
   const el = (n, a, t, p) => { const e = document.createElementNS(NS, n); for (const q in a) e.setAttribute(q, a[q]); if (t) e.textContent = t; (p || svg).appendChild(e); return e; };
-  el('text', { x: 8 + NW / 2, y: 20, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: '#16202b' }, 'SALE DE');
-  el('text', { x: W - NW / 2 - 8, y: 20, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: '#16202b' }, 'LLEGA A');
+  el('text', { x: 8 + NW / 2, y: 20, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 800, 'letter-spacing': '1', fill: '#5b6672' }, 'SALE DE');
+  el('text', { x: W - NW / 2 - 8, y: 20, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 800, 'letter-spacing': '1', fill: '#5b6672' }, 'LLEGA A');
   const ord = Object.keys(E).map(k => E[k]).sort((p, q) => q.v - p.v);
   const x0 = 8 + NW, x1 = W - NW - 8, xm = (x0 + x1) / 2;
   const ribbons = [];
   ls.forEach(a => { rs.forEach(b => { const e = E[a.n + '\u0001' + b.n]; if (e) ribbons.push({ e: e, a: a, b: b }); }); });
   ribbons.forEach(r => { const e = r.e, ta = r.a.h * wt(e) / wt(r.a), tb = r.b.h * wt(e) / wt(r.b); e.ya = r.a.cur; r.a.cur += ta; e.yb = r.b.cur; r.b.cur += tb; e.ta = ta; e.tb = tb;
-    const g = el('path', { d: 'M' + x0 + ',' + e.ya + 'C' + xm + ',' + e.ya + ' ' + xm + ',' + e.yb + ' ' + x1 + ',' + e.yb + 'L' + x1 + ',' + (e.yb + tb) + 'C' + xm + ',' + (e.yb + tb) + ' ' + xm + ',' + (e.ya + ta) + ' ' + x0 + ',' + (e.ya + ta) + 'Z', fill: color(r.a.uf ? r.b : r.a), 'fill-opacity': '.45', stroke: '#fff', 'stroke-width': .5 });
+    const g = el('path', { d: 'M' + x0 + ',' + e.ya + 'C' + xm + ',' + e.ya + ' ' + xm + ',' + e.yb + ' ' + x1 + ',' + e.yb + 'L' + x1 + ',' + (e.yb + tb) + 'C' + xm + ',' + (e.yb + tb) + ' ' + xm + ',' + (e.ya + ta) + ' ' + x0 + ',' + (e.ya + ta) + 'Z', fill: color(r.a.uf ? r.b : r.a), 'fill-opacity': '.36', stroke: '#fff', 'stroke-width': .5 });
     el('title', {}, r.a.n + ' → ' + r.b.n + ': ' + e.t + ' viaje(s) · ' + nf1(e.va) + ' m³ albarán', g); });
   const caja = (q, lado) => {
-    const col0 = color(q), g = el('g', {}); el('rect', { x: q.x, y: q.y, width: NW, height: q.h, rx: 8, fill: col0 }, '', g);
+    const col0 = color(q), g = el('g', {}); el('rect', { x: q.x, y: q.y, width: NW, height: q.h, rx: 8, fill: '#f4f6f8', stroke: '#dde1e6' }, '', g); el('rect', { x: q.x, y: q.y + 4, width: 6, height: Math.max(4, q.h - 8), rx: 3, fill: col0 }, '', g);
     const cy = q.y + q.h / 2, nombre = q.n.length > 22 ? q.n.slice(0, 21) + '…' : q.n;
-    el('text', { x: q.x + 10, y: cy - 18, 'font-size': 14, 'font-weight': 800, style: 'fill:#fff' }, nombre, g);
-    el('text', { x: q.x + 10, y: cy - 2, 'font-size': 11.5, style: 'fill:#fff' }, 'Albarán: ' + nf1(q.va) + ' m³', g);
-    el('text', { x: q.x + 10, y: cy + 13, 'font-size': 11.5, style: 'fill:#fff' }, 'Viajes: ' + q.t, g);
+    el('text', { x: q.x + 16, y: cy - 4, 'font-size': 14, 'font-weight': 800, style: 'fill:#16202b' }, nombre, g);
+    el('text', { x: q.x + 16, y: cy + 13, 'font-size': 12, style: 'fill:#5b6672' }, nf1(q.va) + ' m³ · ' + q.t + (q.t === 1 ? ' viaje' : ' viajes'), g);
     el('title', {}, q.n + ': ' + q.t + ' viaje(s) · ' + nf1(q.va) + ' m³ albarán', g);
   };
   ls.forEach(q => caja(q)); rs.forEach(q => caja(q));
   c.appendChild(svg);
   c.appendChild(h('div', { class: 'small', style: 'margin-top:6px' }, V.length + ' viajes · ' + nf1(V.reduce((a, v) => a + (Number(v.vol_albaran) || 0), 0)) + ' m³ albarán'));
   const top = ord.slice(0, 5);
-  c.appendChild(h('div', { class: 'tcard' }, h('div', { class: 'big' }, '🏁 Recorridos con más material'), h('div', {}, top.map(e => h('div', { class: 'small', style: 'margin:3px 0' }, '• ' + e.a + ' → ' + e.b + ': ' + nf1(e.va) + ' m³ albarán (' + e.t + ' viaje' + (e.t === 1 ? '' : 's') + ')')))));
+  (der || c).appendChild(h('div', { class: 'tcard' }, h('div', { class: 'big' }, '🏁 Recorridos con más material'), h('div', {}, top.map(e => h('div', { class: 'small', style: 'margin:3px 0' }, '• ' + e.a + ' → ' + e.b + ': ' + nf1(e.va) + ' m³ albarán (' + e.t + ' viaje' + (e.t === 1 ? '' : 's') + ')')))));
   const sit = (TR.sitios || []).filter(x => x.lat !== '' && x.lat !== undefined && x.lon !== '');
-  if (sit.length) c.appendChild(h('details', { style: 'margin-top:8px' }, h('summary', { class: 'small' }, '📍 Ver destinos en Google Maps'), sit.map(x => h('a', { class: 'btnl', href: 'https://www.google.com/maps/search/?api=1&query=' + x.lat + ',' + x.lon, target: '_blank', rel: 'noopener' }, '📍 ' + x.n))));
+  if (sit.length) (der || c).appendChild(h('details', { style: 'margin-top:8px' }, h('summary', { class: 'small' }, '📍 Ver destinos en Google Maps'), sit.map(x => h('a', { class: 'btnl', href: 'https://www.google.com/maps/search/?api=1&query=' + x.lat + ',' + x.lon, target: '_blank', rel: 'noopener' }, '📍 ' + x.n))));
 }
 
 /* ----- volquetas (crear, editar, activar / inactivar) ----- */
@@ -2096,34 +2116,24 @@ function pintarTr() {
   const conAl = V.filter(v => alV(v)), sinRec = V.filter(v => !v.tiene_recibo && v.fecha < hoy), pend = TR.volquetas.filter(esPend), sinMat = (TR.todos || V).filter(v => !String(v.material || '').trim() && v.estado !== 'ANULADO');
   const top = $('trTop'); top.textContent = '';
   const K = (t, v) => h('div', { class: 'kpi' }, h('b', {}, v), t);
-  top.appendChild(h('div', { class: 'kpis' + (TRTAB === 'resumen' ? ' dupMovil' : '') }, K('Viajes', V.length), K('📥 Llegaron', V.filter(v => v.mov === 'RECIBE').length), K('📤 Salieron', V.filter(v => v.mov !== 'RECIBE').length), K('m³ albarán', nf(V.reduce((a, v) => a + (Number(v.vol_albaran) || 0), 0))), K('Volquetas', new Set(V.map(v => v.placa)).size)));
-  const aviso = (n, txt, fn) => n ? h('button', { class: 'trav', onclick: fn }, '⚠️ ' + n + ' ' + txt) : null;
-  top.append(...[
-    aviso(pend.length, pend.length === 1 ? 'volqueta nueva por confirmar' : 'volquetas nuevas por confirmar', () => { TRVOL = 'pend'; TRTAB = 'volquetas'; pintarTr(); }),
-    aviso(conAl.length, conAl.length === 1 ? 'viaje con alerta' : 'viajes con alertas', () => { TRFIL = 'alerta'; TRTAB = 'viajes'; pintarTr(); }),
-    aviso(sinMat.length, sinMat.length === 1 ? 'viaje sin material transportado' : 'viajes sin material transportado', () => { TRSOSP = 'Sin material'; TRTAB = 'sosp'; selSet('tr', 'sosp'); pintarTr(); }),
-    aviso(sinRec.length, 'sin albarán', () => { TRFIL = 'sinrec'; TRTAB = 'viajes'; pintarTr(); })].filter(Boolean));
-  const claveBq = x => 'Intento bloqueado|' + x.ts + '|' + x.placa + '|' + x.cod, dupA = sospechosos().filter(x => x.tipo === 'Albarán repetido' && !x.rev), guardados = new Set((TR.todos || TR.viajes || []).concat(TR.reportes_extra || []).map(v => v.cod)), blq = dupsPend(); // si el viaje ya se guardó después (reenviado o corregido), el intento bloqueado quedó resuelto y no se muestra
-  if (blq.length) top.appendChild(h('button', { class: 'alertaDup', style: 'display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;cursor:pointer;border:0', onclick: () => { TRTAB = 'dups'; pintarTr(); window.scrollTo(0, 0); } },
-    h('span', { class: 'alertaDupT', style: 'margin:0' }, '🚫 Hay ' + blq.length + (blq.length === 1 ? ' viaje duplicado' : ' viajes duplicados') + ' por resolver'), h('span', { style: 'background:#fff;color:#b3261e;border-radius:10px;padding:8px 12px;font-weight:800;white-space:nowrap' }, 'Ver todos ›')));
-  if (dupA.length) {
-    const cj = h('div', { class: 'alertaDup' }, h('div', { class: 'alertaDupT' }, '🚨 HAY ' + dupA.length + (dupA.length === 1 ? ' ALBARÁN REPETIDO' : ' ALBARANES REPETIDOS')));
-    if (dupA.length) {
-      if ((TR.en_revision || []).length) cj.appendChild(h('div', { style: 'font-weight:800;margin-bottom:4px' }, '🟠 ' + TR.en_revision.length + (TR.en_revision.length === 1 ? ' viaje de este periodo está' : ' viajes de este periodo están') + ' en revisión: NO suman en viajes ni m³ hasta que decidas.'));
-      cj.appendChild(h('div', {}, 'Revisados todos tus registros (no solo este rango): ' + dupA.slice(0, 6).map(x => 'N° ' + x.vs[0].n_valera + ' (' + x.vs.length + ' viajes)').join(' · ') + (dupA.length > 6 ? ' …' : '')));
-      cj.appendChild(h('button', { class: 'alertaDupB', onclick: () => { TRSOSP = 'Albarán repetido'; TRTAB = 'sosp'; selSet('tr', 'sosp'); pintarTr(); } }, 'Revisar ahora'));
-    }
-    top.appendChild(cj);
-  }
-  // (sin alerta de máquinas nuevas: se revisan en Distancias y sitios)
-  const dp = (TR.dist || []).filter(x => x.pv);
-  if (dp.length) {
-    const cj = h('div', { class: 'trav', style: 'display:block;text-align:left;cursor:default' }, h('b', {}, '📏 ' + dp.length + (dp.length === 1 ? ' distancia por validar' : ' distancias por validar') + ' (destino o UF nuevos)'));
-    dp.forEach(x => cj.appendChild(h('div', { style: 'margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('span', {}, x.uf + ' → ' + x.d + ': ' + x.km + ' km'),
-      h('button', { onclick: () => validarDist(x) }, 'Validar / corregir'))));
-    top.appendChild(cj);
-  }
-  if (!pend.length && !conAl.length && !sinRec.length && !dp.length && !mp.length && !dupA.length && !blq.length) top.appendChild(h('div', { class: 'trok' }, '✅ Todo en orden'));
+  top.appendChild(h('div', { class: 'kpis kpisC' }, K('Viajes', V.length), K('📥 Llegaron', V.filter(v => v.mov === 'RECIBE').length), K('📤 Salieron', V.filter(v => v.mov !== 'RECIBE').length), K('m³ albarán', nf(V.reduce((a, v) => a + (Number(v.vol_albaran) || 0), 0))), K('Volquetas', new Set(V.map(v => v.placa)).size)));
+  // Pendientes: UNA sola tarjeta tranquila con fichas pequeñas (punto rojo = grave, ámbar = por revisar). Antes eran bloques grandes rojos y amarillos.
+  const dupA = sospechosos().filter(x => x.tipo === 'Albarán repetido' && !x.rev), blq = dupsPend(), dp = (TR.dist || []).filter(x => x.pv);
+  const ficha = (n, uno, varios, fn, grave, tip) => n ? h('button', { type: 'button', class: 'trChip' + (grave ? ' g' : ''), title: tip || '', onclick: fn }, h('i', {}), h('b', {}, String(n)), ' ' + (n === 1 ? uno : varios)) : null;
+  const rev = (TR.en_revision || []).length;
+  const fichas = [
+    ficha(blq.length, 'viaje duplicado por resolver', 'viajes duplicados por resolver', () => { TRTAB = 'dups'; pintarTr(); window.scrollTo(0, 0); }, true),
+    ficha(dupA.length, 'albarán repetido', 'albaranes repetidos', () => { TRSOSP = 'Albarán repetido'; TRTAB = 'sosp'; selSet('tr', 'sosp'); pintarTr(); }, true, dupA.slice(0, 6).map(x => 'N° ' + x.vs[0].n_valera + ' (' + x.vs.length + ' viajes)').join(' · ') + ' — revisados todos tus registros, no solo este rango'),
+    ficha(pend.length, 'volqueta por confirmar', 'volquetas por confirmar', () => { TRVOL = 'pend'; TRTAB = 'volquetas'; pintarTr(); }),
+    ficha(conAl.length, 'viaje con alerta', 'viajes con alerta', () => { TRFIL = 'alerta'; TRTAB = 'viajes'; pintarTr(); }),
+    ficha(sinMat.length, 'viaje sin material', 'viajes sin material', () => { TRSOSP = 'Sin material'; TRTAB = 'sosp'; selSet('tr', 'sosp'); pintarTr(); }),
+    ficha(sinRec.length, 'viaje sin albarán', 'viajes sin albarán', () => { TRFIL = 'sinrec'; TRTAB = 'viajes'; pintarTr(); })].filter(Boolean);
+  if (fichas.length || dp.length) {
+    const tj = h('div', { class: 'trPend' }, h('div', { class: 'trPendF' }, h('span', { class: 'trPendT' }, 'Por revisar'), fichas));
+    if (dupA.length && rev) tj.appendChild(h('div', { class: 'trPendN' }, rev + (rev === 1 ? ' viaje en revisión no suma' : ' viajes en revisión no suman') + ' en viajes ni m³ hasta que decidas.'));
+    dp.forEach(x => tj.appendChild(h('div', { class: 'trPendN' }, '📏 ' + x.uf + ' → ' + x.d + ': ' + x.km + ' km por validar ', h('button', { type: 'button', class: 'sec', style: 'width:auto;min-height:26px;padding:0 10px;margin-left:6px', onclick: () => validarDist(x) }, 'Validar'))));
+    top.appendChild(tj);
+  } else top.appendChild(h('div', { class: 'trOkL' }, '✔ Todo en orden'));
   navTr();
   const c = $('trBody'); c.textContent = '';
   ({ dups: vistaDups, viajes: vistaViajes, albaran: vistaAlb, sosp: vistaSosp, resumen: vistaRes, mapa: vistaMapa, volquetas: vistaVol, geo: vistaGeo, planillas: vistaPlan })[TRTAB](c);
@@ -2777,9 +2787,19 @@ function verFotoOe(r) {
     ov.appendChild(h('div', { style: 'color:#fff' }, 'Toca para cerrar'));
   }).catch(() => { ov.textContent = 'Sin señal'; });
 }
+// Aviso discreto: usuarios que reportan pero no están en ninguna cuadrilla (sin cuadrilla no hay formato para firmar). Una sola línea; desaparece al asignarlos.
+function oeAvisoSinCuad(c, L) {
+  if (!L || !L.length) return;
+  const nom = L.slice(0, 3).map(x => x.nombre + ' (' + x.n + ')').join(', ') + (L.length > 3 ? ' y ' + (L.length - 3) + ' más' : '');
+  const ir = () => { OETAB = 'res'; OERESV = 'cuad'; selSet('oe', 'res'); selSet('oeresv', 'cuad'); navOe(); if (OE) pintarOe(); else cargarOe(); setTimeout(() => { const e = $('oeCuadH'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); };
+  c.appendChild(h('div', { class: 'oeSinCuad', style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 12px;margin:0 0 10px;border:1px solid #ecd9a6;border-radius:10px;background:#fff9e8;font-size:14px;color:#5c4400' },
+    h('span', { style: 'flex:1;min-width:220px' }, '⚠ Sin cuadrilla, sin formato para firmar: ', h('b', {}, nom)),
+    oeEd() ? h('button', { class: 'sec', style: 'width:auto;min-height:32px;padding:0 12px;white-space:nowrap', onclick: ir }, 'Asignar cuadrilla ›') : h('span', { class: 'small' }, 'Lo asigna un editor de OE')));
+}
 // Resumen por día y topógrafo (reportes y levantamientos) con los filtros globales del Dashboard
 let OERESV = selGet('oeresv', 'usr', v => v === 'usr' || v === 'cuad');
 async function pintarOeResumen(c) {
+  oeAvisoSinCuad(c, OE.sinCuad);
   const seg = h('div', { style: 'display:inline-flex;gap:4px;background:#e7ebef;border-radius:12px;padding:4px' }, [['usr', '👤 Por usuario'], ['cuad', '👷 Por cuadrilla']].map(([k, t]) => h('button', { type: 'button', style: 'width:auto;min-height:34px;padding:0 14px;border:0;border-radius:9px;font-weight:800;' + (OERESV === k ? 'background:#0a7a32;color:#fff' : 'background:transparent;color:#334'), onclick: () => { OERESV = k; selSet('oeresv', k); const y = window.scrollY; pintarOe(); window.scrollTo(0, y); } }, t)));
   c.appendChild(h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px' }, seg, selTopOe()));
   const U = ((D && D.oeusuarios) || []).slice(), nomU = l => { const u = U.find(x => x.llave === l); return u ? u.nombre : nomDe(l); };
@@ -2794,7 +2814,7 @@ async function pintarOeResumen(c) {
   } else filas = U.map(u => ({ nombre: u.nombre, llaves: [u.llave] }));
   if (OEF.top) filas = filas.filter(f => f.llaves && f.llaves.indexOf(OEF.top) >= 0);
   oeMatriz(c, filas, nomU);
-  if (OERESV === 'cuad') { c.appendChild(h('h3', { style: 'margin:18px 0 6px' }, '👷 Cuadrillas')); pintarOeCuad(c); }
+  if (OERESV === 'cuad') { c.appendChild(h('h3', { id: 'oeCuadH', style: 'margin:18px 0 6px' }, '👷 Cuadrillas')); pintarOeCuad(c); }
   if (OEF.top) oeHistorialTop(c, nomU(OEF.top));
 }
 // Cuadrícula de cumplimiento: igual a la del Parte diario (una fila por usuario o cuadrilla, los últimos 14 días del rango del más antiguo al más reciente, hoy resaltado)
@@ -2838,7 +2858,7 @@ function pintarOeCuad(c) {
   const U = ((D && D.oeusuarios) || []).slice().sort((a, b) => a.nombre.localeCompare(b.nombre)), nomU = l => { const u = U.find(x => x.llave === l); return u ? u.nombre : nomDe(l); };
   const libres = () => { const en = new Set(); CU.forEach(q => q.miembros.forEach(m => en.add(m.llave))); return U.filter(u => !en.has(u.llave)); };
   const guardar = async () => { const y = window.scrollY; banner('Guardando cuadrillas…');
-    try { const r = await api({ accion: 'admin_oe_cuad_guardar', llave: LLAVE, cuadrillas: CU }); if (!r.ok) { banner(r.mensaje || 'No se pudo guardar', 'mal'); pintarOe(); return; } OE.cuadrillas = r.cuadrillas; finBanner(true); }
+    try { const r = await api({ accion: 'admin_oe_cuad_guardar', llave: LLAVE, cuadrillas: CU }); if (!r.ok) { banner(r.mensaje || 'No se pudo guardar', 'mal'); pintarOe(); return; } OE.cuadrillas = r.cuadrillas; OE.sinCuad = r.sinCuad || []; if (OEFM) { OEFM.sinCuad = OE.sinCuad; if (r.formatos) { OEFM = null; CDB.del('admin_oe_formatos'); } } if (r.formatos) banner('✔ Cuadrilla guardada. Se crearon ' + r.formatos + (r.formatos === 1 ? ' formato nuevo' : ' formatos nuevos') + ' para firmar (pestaña Formatos)', 'ok'); else finBanner(true); }
     catch (e) { banner('Sin conexión: no se guardó', 'mal'); }
     pintarOe(); window.scrollTo(0, y); };
   c.appendChild(h('div', { class: 'small ayu', style: 'margin:0 0 10px' }, 'La cuadrilla cumple el día si cualquiera reporta.' + (ed ? '' : ' Solo las cambian los editores de OE.')));
@@ -2994,6 +3014,7 @@ function pintarOeFormatos(c) {
   if (!fmAcceso()) { c.appendChild(h('div', { class: 'trok' }, 'Esta vista es solo para los firmantes de los formatos y el super administrador.')); return; }
   if (!OEFM) { c.appendChild(h('div', { class: 'trok' }, 'Cargando formatos…')); cargarOeFormatos(); return; }
   const hoy = OEFM.hoy || new Date().toISOString().slice(0, 10), lun = fmLunes(hoy), fi = OEFM.firmas || { topo: {}, cg: {} };
+  oeAvisoSinCuad(c, OEFM.sinCuad);
   const rep = () => { const y = window.scrollY; pintarOe(); window.scrollTo(0, y); };
   // Firmantes: una línea; se edita solo al pulsar Editar
   const nomF = k => (fi[k] && fi[k].nombre) || '—';
