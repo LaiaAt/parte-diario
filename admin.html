@@ -143,14 +143,14 @@ button.chipm{cursor:pointer;font:inherit}
 .trChip i{width:8px;height:8px;border-radius:50%;background:#e0a526;flex:none}.trChip.g i{background:#c62828}.trChip b{font-weight:800}
 .trPendN{font-size:13px;color:#5c4400;margin-top:6px}
 .trOkL{font-size:13px;color:var(--ok);font-weight:600;margin:0 0 8px}
-.trRes{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
+.trRes{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}.trRes.sola{grid-template-columns:minmax(0,1fr)}
 .trRes>*{min-width:0}
 .trCols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start}
 .trCols>*{min-width:0}.trCols{align-items:start}
 .trSank{max-width:860px}
 /* Transportes · Resumen gerencial: un solo tono, jerarquía clara */
 .trK0{display:none!important}
-.trHead{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 10px}
+.trHead{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 12px}
 .trT{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:1px;min-width:0}
 .trTe{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .trT b{font-size:30px;line-height:1.15;color:var(--ink);font-weight:800}.trT b.mal{color:#b3261e}
@@ -170,7 +170,7 @@ button.chipm{cursor:pointer;font:inherit}
 .trMat{border-collapse:collapse;min-width:100%;font-size:14px}.trMat th{padding:6px 10px;font-size:12px;color:var(--mut);text-align:right;font-weight:700}.trMat th:first-child{text-align:left}.trMat td{padding:6px 10px;text-align:right;border-top:1px solid #f0f2f4}.trMat td:first-child{text-align:left}
 .trLb{display:flex;flex-wrap:wrap;gap:6px 8px}.trMaps{font-size:13px;margin:0 0 12px}
 .trFlujo .chips{margin:0 0 6px}.trFlujo .chip{padding:5px 12px;font-size:13px;border-width:1px}
-@media (max-width:1100px){.trRes2{grid-template-columns:1fr}.trHead{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1100px){.trRes2{grid-template-columns:1fr}}
 @media (max-width:760px){.trHead{grid-template-columns:repeat(2,minmax(0,1fr))}.trT b{font-size:24px}.trRow{grid-template-columns:minmax(70px,1.2fr) minmax(30px,.7fr) 66px}.trRow.conP{grid-template-columns:minmax(70px,1.2fr) minmax(30px,.7fr) 66px 40px}.trRs{display:none}}
 
 #cTr .kpis2 .kpi{padding:8px 12px}#cTr .kpis2 .kpi b{font-size:22px}
@@ -1478,7 +1478,7 @@ function tablaBarras(titulo, L, col, conPct, max) {
 }
 // Lista de posiciones compacta: nombre · barra · m³ · viajes · % de carga. Un solo color; el rojo solo marca carga baja.
 function trRank(titulo, L, opt) {
-  opt = opt || {}; const F = L.slice(0, opt.max || 8), mx = Math.max.apply(null, F.map(x => x.v).concat([1]));
+  opt = opt || {}; const F = L.slice(0, opt.max || 8); if (opt.pct && !F.some(x => x.p !== null)) opt = Object.assign({}, opt, { pct: false }); const mx = Math.max.apply(null, F.map(x => x.v).concat([1]));
   return h('div', { class: 'trCard' }, h('div', { class: 'trCT' }, titulo, opt.sub ? h('span', {}, opt.sub) : null),
     F.length ? F.map(x => h('div', { class: 'trRow' + (opt.pct ? ' conP' : '') }, h('span', { class: 'trRn', title: x.k }, x.k), h('span', { class: 'trRb' }, h('i', { style: 'width:' + Math.max(2, Math.round(x.v / mx * 100)) + '%' })), h('span', { class: 'trRv' }, nf1(x.v) + ' m³'), h('span', { class: 'trRs' }, x.n + (x.n === 1 ? ' viaje' : ' viajes')),
       opt.pct ? h('span', { class: 'trRp' + (x.p !== null && x.p < 70 ? ' lo' : '') }, x.p === null ? '—' : Math.round(x.p) + ' %') : null)) : h('div', { class: 'small' }, 'Sin datos'));
@@ -1496,37 +1496,28 @@ function vistaRes(c) {
     T('Viajes', String(V.length), (V.length - nRec) + ' salen · ' + nRec + ' llegan'),
     T('Volquetas', String(nVol), nVol ? nf1(qa / nVol) + ' m³ por volqueta' : ''),
     T('Carga promedio', pm === null ? '—' : Math.round(pm) + ' %', baja ? baja + (baja === 1 ? ' viaje bajo 70 %' : ' viajes bajo 70 %') : 'ningún viaje bajo 70 %', pm !== null && pm < 70),
-    T('Distancia media', km === null ? '—' : nf1(km) + ' km', ks.length ? nf1(ks.reduce((a, v) => a + (Number(v.vol_albaran) || 0) * Number(v.km), 0)) + ' m³·km' : '')));
-  // 2) Lectura rápida en una línea
-  const gd = G(v => sitioDe(v) || '—'), gu = G(ufTxt), pc = x => Math.round(x.v / mTot * 100) + ' %';
-  c.appendChild(h('div', { class: 'trLec' }, gd.length ? h('span', {}, 'Destino principal ', h('b', {}, gd[0].k), ' (' + pc(gd[0]) + ')') : null, gu.length ? h('span', {}, 'UF que más aporta ', h('b', {}, gu[0].k), ' (' + pc(gu[0]) + ')') : null));
-  // 3) Flujo + recorridos
-  const fila = h('div', { class: 'trRes' }), izq = h('div', { class: 'trCard trFlujo' }), der = h('div'); fila.append(izq, der); c.appendChild(fila);
-  const ord = vistaMapa(izq, null, true) || [];
-  der.appendChild(trRank('Recorridos con más material', ord.map(e => ({ k: e.a + ' → ' + e.b, v: TRVM === 'alb' ? e.va : e.vc, n: e.t })), { max: 7, sub: TRDIA === '*' ? 'todo el periodo' : fmtF(TRDIA).slice(0, 5) }));
-  const sit = (TR.sitios || []).filter(x => x.lat !== '' && x.lat !== undefined && x.lon !== '');
-  if (sit.length) der.appendChild(h('div', { class: 'trMaps' }, h('span', { class: 'small' }, 'Destinos en Google Maps: '), sit.map(x => h('a', { class: 'btnl', href: 'https://www.google.com/maps/search/?api=1&query=' + x.lat + ',' + x.lon, target: '_blank', rel: 'noopener' }, x.n))));
-  // 4) Por destino junto al flujo; luego m³ por día (solo si hay 2 días o más) y los demás rankings en dos columnas
-  der.appendChild(trRank('Por destino', gd, { pct: true, max: 6 }));
-  const col2 = h('div', { class: 'trCols' }); c.appendChild(col2);
+    km === null ? null : T('Distancia media', nf1(km) + ' km', nf1(ks.reduce((a, v) => a + (Number(v.vol_albaran) || 0) * Number(v.km), 0)) + ' m³·km')));
+  // 2) Solo lo que aporta: cada bloque aparece únicamente si tiene al menos 2 elementos con datos reales
+  const real = L => L.filter(x => x.k && x.k !== '—' && x.k !== 'Sin indicar');
+  const gd = real(G(v => sitioDe(v) || '—')), gu = real(G(ufTxt)), gm = real(G(v => v.material || '—')), ge = real(G(v => v.empresa || '—'));
+  const fila = h('div', { class: 'trRes' }), izq = h('div', { class: 'trCard trFlujo' }), der = h('div'); c.appendChild(fila); fila.appendChild(izq);
+  vistaMapa(izq, null, true);
+  if (gd.length >= 2) der.appendChild(trRank('Por destino', gd, { pct: true, max: 6, sub: 'm³ · viajes · % de carga' }));
+  if (gu.length >= 2) der.appendChild(trRank('Por UF de origen', gu, { pct: true, max: 6, sub: 'm³ · viajes · % de carga' }));
+  if (der.childNodes.length) fila.appendChild(der); else fila.classList.add('sola');
+  // 3) Otros desgloses, en dos columnas y solo si dicen algo
+  const col2 = h('div', { class: 'trCols' });
   const pd = agrupa(V, v => v.fecha).sort((a, b) => a.k.localeCompare(b.k)), mxd = Math.max.apply(null, pd.map(tot).concat([1])), paso = pd.length > 20 ? 3 : pd.length > 10 ? 2 : 1;
   if (pd.length >= 2) {
     const cols = h('div', { class: 'trCols2' + (pd.length > 14 ? ' fino' : '') }, pd.map((x, i) => h('div', { class: 'trCol', title: fmtF(x.k) + ': ' + nf1(tot(x)) + ' m³ · ' + x.n + ' viajes' }, h('span', { class: 'trCv' }, pd.length <= 12 ? nf1(tot(x)) : ''), h('i', { style: 'height:' + Math.max(3, Math.round(tot(x) / mxd * 100)) + '%' }), h('span', { class: 'trCl' }, i % paso === 0 ? fmtF(x.k).slice(0, 5) : ''))));
     col2.appendChild(h('div', { class: 'trCard' }, h('div', { class: 'trCT' }, 'm³ por día', h('span', {}, nf1(qa) + ' m³ en total')), cols));
   }
-  col2.appendChild(trRank('Por UF de origen', gu, { pct: true, max: 6 }));
-  col2.appendChild(trRank('Por empresa', G(v => v.empresa || '—'), { pct: true, max: 6 }));
-  col2.appendChild(trRank('Por material', G(v => v.material || '—'), { max: 6 }));
-  col2.appendChild(trRank('Volquetas con más material', G(v => v.placa), { pct: true, max: 8 }));
-  // 6) Atención: solo si hay volquetas con carga baja sostenida
+  if (gm.length >= 2) col2.appendChild(trRank('Por material', gm, { max: 6 }));
+  if (ge.length >= 2) col2.appendChild(trRank('Por empresa', ge, { pct: true, max: 6, sub: 'm³ · viajes · % de carga' }));
+  if (col2.childNodes.length) c.appendChild(col2);
+  // 4) Atención: solo si hay volquetas con carga baja sostenida
   const lb = agrupa(V, v => v.placa).filter(x => pctProm(x) !== null && pctProm(x) < 70 && x.n >= 2).sort((a, b) => pctProm(a) - pctProm(b));
   if (lb.length) c.appendChild(h('div', { class: 'trCard' }, h('div', { class: 'trCT' }, 'Volquetas con carga baja', h('span', {}, 'promedio menor a 70 %')), h('div', { class: 'trLb' }, lb.map(x => h('span', { class: 'trChip' }, h('i', {}), h('b', {}, x.k), ' ' + Math.round(pctProm(x)) + ' % · ' + x.n + ' viajes')))));
-  // 7) Detalle: cuánto va de cada UF a cada destino (un solo tono)
-  const ufs = Array.from(new Set(V.map(ufTxt))).sort(), des = gd.map(x => x.k), M = {}; V.forEach(v => { const k = ufTxt(v) + '|' + (sitioDe(v) || '—'), o = (M[k] = M[k] || { a: 0, c: 0 }); o.a += Number(v.vol_albaran) || 0; o.c += Number(v.cant) || 0; });
-  const mv = o => o ? (TRVM === 'alb' ? o.a : o.c) : 0, mx = Math.max.apply(null, Object.keys(M).map(k => mv(M[k])).concat([1]));
-  const tb = h('table', { class: 'trMat' }, h('tr', {}, h('th', {}, 'UF ↓ / destino →'), des.map(d => h('th', {}, d)), h('th', {}, 'Total')));
-  ufs.forEach(u => { let ta = 0; const r = h('tr', {}, h('td', { style: 'font-weight:700;white-space:nowrap' }, u)); des.forEach(d => { const o = M[u + '|' + d], x = mv(o); if (o) ta += mv(o); r.appendChild(h('td', { style: 'background:rgba(91,122,153,' + (x ? (0.08 + 0.4 * x / mx).toFixed(2) : 0) + ')' }, o ? nf1(x) : '')); }); r.appendChild(h('td', { style: 'font-weight:700' }, nf1(ta))); tb.appendChild(r); });
-  c.appendChild(h('div', { class: 'trCard' }, h('div', { class: 'trCT' }, 'Cuánto va de cada UF a cada destino', h('span', {}, 'm³ ' + (TRVM === 'alb' ? 'según albarán' : 'según cantidad'))), h('div', { class: 'tw' }, tb)));
 }
 
 /* ----- flujo: de dónde sale el material y adónde llega (gráfico propio, sin internet extra) ----- */
