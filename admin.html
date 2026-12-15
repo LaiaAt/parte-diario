@@ -176,7 +176,7 @@ button.chipm{cursor:pointer;font:inherit}
 .trRes2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}.trRes2>*{min-width:0}
 .trMat{border-collapse:collapse;min-width:100%;font-size:14px}.trMat th{padding:6px 10px;font-size:12px;color:var(--mut);text-align:right;font-weight:700}.trMat th:first-child{text-align:left}.trMat td{padding:6px 10px;text-align:right;border-top:1px solid #f0f2f4}.trMat td:first-child{text-align:left}
 .trLb{display:flex;flex-wrap:wrap;gap:6px 8px}.trMaps{font-size:13px;margin:0 0 12px}
-.trFlujo .chips{margin:0 0 6px}.trFlujo .chip{padding:5px 12px;font-size:13px;border-width:1px}
+.trFlujo .chips{margin:0 0 6px;justify-content:center}.trFlujo .chip{padding:5px 12px;font-size:13px;border-width:1px}
 @media (max-width:1100px){.trRes2{grid-template-columns:1fr}}
 @media (max-width:760px){.trHead{grid-template-columns:repeat(2,minmax(0,1fr))}.trT b{font-size:24px}.trRow{grid-template-columns:minmax(70px,1.2fr) minmax(30px,.7fr) 66px}.trRow.conP{grid-template-columns:minmax(70px,1.2fr) minmax(30px,.7fr) 66px 40px}.trRs{display:none}}
 
@@ -1509,9 +1509,7 @@ function vistaRes(c) {
   const gd = real(G(v => sitioDe(v) || '—')), gu = real(G(ufTxt)), gm = real(G(v => v.material || '—')), ge = real(G(v => v.empresa || '—'));
   const fila = h('div', { class: 'trRes' }), izq = h('div', { class: 'trCard trFlujo' }), der = h('div'); c.appendChild(fila); fila.appendChild(izq);
   vistaMapa(izq, null, true);
-  if (gd.length >= 2) der.appendChild(trRank('Por destino', gd, { pct: true, max: 6, sub: 'm³ · viajes · % de carga' }));
-  if (gu.length >= 2) der.appendChild(trRank('Por UF de origen', gu, { pct: true, max: 6, sub: 'm³ · viajes · % de carga' }));
-  if (der.childNodes.length) fila.appendChild(der); else fila.classList.add('sola');
+  fila.classList.add('sola'); // el gráfico ya muestra de dónde sale y adónde llega: va solo y centrado
   // 3) Otros desgloses, en dos columnas y solo si dicen algo
   const col2 = h('div', { class: 'trCols' });
   const pd = agrupa(V, v => v.fecha).sort((a, b) => a.k.localeCompare(b.k)), mxd = Math.max.apply(null, pd.map(tot).concat([1])), paso = pd.length > 20 ? 3 : pd.length > 10 ? 2 : 1;
@@ -1554,7 +1552,7 @@ function vistaMapa(c, der, solo) {
   lay(ls, 8); lay(rs, W - NW - 8);
   const pal = ['#6f87a8', '#a58b5b', '#8b7aa6', '#5f9ea0', '#a67a7a', '#8a9a5b', '#7a8fa6', '#a67a95'];
   const col = {}; let ci = 0; const color = q => q.uf ? '#2e7d32' : '#6b84a0';
-  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('style', 'width:100%;max-width:880px;display:block;background:#fff;border-radius:10px;border:1px solid var(--line)');
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('style', 'width:100%;max-width:880px;display:block;margin:0 auto;background:#fff;border-radius:10px;border:1px solid var(--line)');
   const el = (n, a, t, p) => { const e = document.createElementNS(NS, n); for (const q in a) e.setAttribute(q, a[q]); if (t) e.textContent = t; (p || svg).appendChild(e); return e; };
   el('text', { x: 8 + NW / 2, y: 20, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 800, 'letter-spacing': '1', fill: '#5b6672' }, 'SALE DE');
   el('text', { x: W - NW / 2 - 8, y: 20, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 800, 'letter-spacing': '1', fill: '#5b6672' }, 'LLEGA A');
