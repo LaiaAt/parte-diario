@@ -144,6 +144,12 @@ button.chipm{cursor:pointer;font:inherit}
 .trPendN{font-size:13px;color:#5c4400;margin-top:6px}
 .trOkL{font-size:13px;color:var(--ok);font-weight:600;margin:0 0 8px}
 .trRes{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}.trRes.sola{grid-template-columns:minmax(0,1fr)}
+.og .ogG{border:1px solid var(--bd,#dde1e6);border-radius:10px;background:#fff;margin:0 0 10px}.og .ogG>.ogS{padding:11px 14px;font-size:16px}.og .ogG>.ogB{margin:0 0 10px 18px;padding:0 12px 0 12px;border-left:3px solid #cfd8e0}
+.og .ogS{cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;list-style:none}.og .ogS::-webkit-details-marker{display:none}.og .ogS::before{content:'▸';color:#5b6672;width:12px}.og details[open]>.ogS::before{content:'▾'}
+.og .ogT{font-size:16px;color:var(--ink)}.og .ogI{border:1px solid #e6e9ed;border-radius:8px;background:#fafbfc;margin:6px 0}.og .ogI>.ogS{padding:8px 10px;font-size:15px}.og .ogI>.ogB{padding:4px 12px 12px 26px}
+.og .ogNew>.ogS{color:#2e7d32}.og .ogC{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#eef1f4;color:#4a5560}.og .ogC.mal{background:#fdecea;color:#b3261e}
+.og .ogGrid{display:flex;flex-wrap:wrap;gap:10px 14px}.og .ogF{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--mut)}.og .ogA{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.og .ogOk{padding:10px 14px;margin:0 0 10px;border:1px solid #cfe6d1;background:#f1f8f1;border-radius:10px;color:#2e7d32;font-weight:700;font-size:14px}
 .trRes>*{min-width:0}
 .trCols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start}
 .trCols>*{min-width:0}.trCols{align-items:start}
@@ -836,7 +842,7 @@ function cambiarLlaveVoluntario() {
   setTimeout(() => { try { $('clNueva').focus(); } catch (e) {} }, 150);
 }
 const CU_VIS = CU_MODS.filter(x => x[0] !== 'TODOS');
-const CU_VIEWS = { PARTE: [['RESUMEN', 'Resumen'], ['PEDIDOS', 'Pedidos'], ['PARTES', 'Partes'], ['FOTOS', 'Fotos']], TRANSPORTES: [['RESUMEN', 'Resumen'], ['VIAJES', 'Viajes'], ['BUSQUEDAS', 'Búsquedas'], ['ALERTAS', 'Alertas'], ['VOLQUETAS', 'Volquetas'], ['DISTANCIAS', 'Distancias y sitios'], ['PLANILLAS', 'Cierre y planillas']],
+const CU_VIEWS = { PARTE: [['RESUMEN', 'Resumen'], ['PEDIDOS', 'Pedidos'], ['PARTES', 'Partes'], ['FOTOS', 'Fotos']], TRANSPORTES: [['RESUMEN', 'Resumen'], ['VIAJES', 'Viajes'], ['BUSQUEDAS', 'Búsquedas'], ['ALERTAS', 'Alertas'], ['VOLQUETAS', 'Volquetas'], ['DISTANCIAS', 'Origen/Destino'], ['PLANILLAS', 'Cierre y planillas']],
   MAQUINARIA: [['RESUMEN', 'Resumen'], ['ALBARANES', 'Albaranes'], ['MAQUINAS', 'Máquinas'], ['PENDIENTES', 'Pendientes']], ACERO: [['RESUMEN', 'Resumen'], ['INVENTARIO', 'Inventario'], ['MOVIMIENTOS', 'Movimientos'], ['PEDIDOS', 'Pedidos'], ['INFORME', 'Informe']], OE: [['RESUMEN', 'Resumen'], ['REGISTROS', 'Registros'], ['AVANCE', 'Avance'], ['FORMATOS', 'Formatos']] };
 const cuVistasDe = (L, m, vacioTodo) => { const t = L || [], T = CU_VIEWS[m].map(x => x[0]); if ((vacioTodo && !t.length) || t.indexOf('TODOS') >= 0 || t.indexOf(m) >= 0) return T; return T.filter(v => t.indexOf(m + '.' + v) >= 0); };
 function cuEditor(c, u) {
@@ -982,7 +988,7 @@ const MODS = [['resumen', '🏠 Resumen'], ['pedidos', '📋 Pedidos'], ['partes
 function selGet(k, def, ok) { try { const v = sessionStorage.getItem('adm_sel_' + k); return v && ok(v) ? v : def; } catch (e) { return def; } }
 function selSet(k, v) { try { sessionStorage.setItem('adm_sel_' + k, v); } catch (e) {} }
 let MOD = selGet('mod', 'resumen', v => v === 'acero' || v === 'maquinaria' || v === 'oe' || MODS.some(x => x[0] === v));
-const TR_TABS = [['resumen', '📊 Resumen'], ['viajes', '📋 Viajes'], ['albaran', '🔎 Búsquedas'], ['sosp', '⚠️ Alertas'], ['volquetas', '🚛 Volquetas'], ['geo', '📏 Distancias y sitios'], ['planillas', '📑 Cierre y planillas']];
+const TR_TABS = [['resumen', '📊 Resumen'], ['viajes', '📋 Viajes'], ['albaran', '🔎 Búsquedas'], ['sosp', '⚠️ Alertas'], ['volquetas', '🚛 Volquetas'], ['geo', '📍 Origen/Destino'], ['planillas', '📑 Cierre y planillas']];
 function navTr() {
   const tb = $('nav3'); tb.textContent = ''; $('trTabs').hidden = true;
   { const bq = TRTAB === 'albaran'; $('cPer').hidden = bq; $('trTop').hidden = TRTAB !== 'resumen'; const t = document.querySelector('#cTr > h2'); if (t) t.hidden = bq; }
@@ -2038,16 +2044,16 @@ function puedeSalir() {
   descartarPend(); return true;
 }
 window.addEventListener('beforeunload', e => { if (nPend()) { e.preventDefault(); e.returnValue = ''; } });
+let GEO_OPEN = {};
 function vistaGeo(c0) {
   if (GEO_DOM && Object.keys(GP).length) { c0.appendChild(GEO_DOM); return; }
-  const c = h('div'); GEO_DOM = c; c0.appendChild(c);
+  const c = h('div', { class: 'og' }); GEO_DOM = c; c0.appendChild(c);
   const barra = h('div', { style: 'position:sticky;top:var(--hh,0px);z-index:6;background:#fff;border:2px solid #0d3b66;border-radius:10px;padding:8px;margin:6px 0' });
   const pintaBarra = () => {
     const ks = Object.keys(GP); barra.textContent = '';
     if (!ks.length) { barra.style.display = 'none'; return; } barra.style.display = '';
-    const b = h('button', { style: 'width:100%;padding:12px;font-size:17px;font-weight:700', onclick: guardarGeo }, '💾 Guardar todos los cambios (' + ks.length + ')');
-    barra.appendChild(b);
-    barra.appendChild(h('details', { style: 'margin-top:6px' }, h('summary', { class: 'small' }, 'Ver qué se va a guardar'), ks.map(k => h('div', { class: 'small' }, '• ' + GP[k].desc))));
+    barra.appendChild(h('button', { style: 'width:100%;padding:12px;font-size:17px;font-weight:700', onclick: guardarGeo }, '💾 Guardar todos los cambios (' + ks.length + ')'));
+    barra.appendChild(h('div', { style: 'margin-top:6px;max-height:110px;overflow:auto' }, ks.map(k => h('div', { class: 'small' }, '• ' + GP[k].desc))));
     barra.appendChild(h('button', { class: 'sec sm', style: 'margin-top:6px', onclick: () => { if (confirm('¿Descartar todos los cambios sin guardar?')) { GP = {}; GEO_DOM = null; pintarTr(); } } }, 'Descartar cambios'));
   };
   const stage = (key, desc, fn, el, quita) => { if (quita) delete GP[key]; else GP[key] = { desc, fn }; if (el) el.style.background = quita ? '' : '#fff8e1'; pintaBarra(); };
@@ -2061,30 +2067,103 @@ function vistaGeo(c0) {
     GEO_DOM = null; pintarTr();
   }
   c.appendChild(barra); pintaBarra();
-  const G = TR.geo || { sitios: [], ufs: [], dist: [] };
-  const inp = (v, w, extra) => h('input', Object.assign({ type: 'text', inputmode: 'decimal', value: v === undefined || v === null ? '' : v, style: 'width:' + (w || 84) + 'px;font-size:15px;padding:6px' }, extra || {}));
+  const G = TR.geo || { sitios: [], ufs: [], dist: [] }, NB = TR.nombres || [], UU = TR.ufsUsadas || [];
+  const ufId = u => String(u).toUpperCase().replace(/^UF\s*/, '');
+  const inp = (v, w, extra) => h('input', Object.assign({ type: 'text', inputmode: 'decimal', value: v === undefined || v === null ? '' : v, style: 'width:' + (w || 100) + 'px;font-size:15px;padding:6px' }, extra || {}));
   const th = t => h('th', { style: 'text-align:left;padding:6px;white-space:nowrap;background:#eee' }, t), td = (...x) => h('td', { style: 'padding:4px 6px;border-top:1px solid #ddd;vertical-align:middle' }, ...x);
-  const mapa = (la, lo) => (la !== '' && lo !== '' && la !== undefined) ? h('a', { href: 'https://www.google.com/maps/search/?api=1&query=' + la + ',' + lo, target: '_blank', rel: 'noopener', title: 'Ver en el mapa' }, '📍') : null;
-  c.appendChild(h('div', { class: 'small ayu', style: 'margin:6px 0' }, 'Haz los cambios y al final toca «Guardar todos los cambios».'));
-  const bx = h('button', { class: 'sec sm', style: 'margin:0 0 8px' }, '⬇ Descargar Excel (sitios, UF y distancias)');
-  bx.onclick = () => {
+  const mapa = (la, lo) => (la !== '' && lo !== '' && la !== undefined) ? h('a', { href: 'https://www.google.com/maps/search/?api=1&query=' + la + ',' + lo, target: '_blank', rel: 'noopener', title: 'Ver en el mapa' }, '📍 Ver en el mapa') : null;
+  const campo = (et, el) => h('label', { class: 'ogF' }, h('span', {}, et), el);
+  const chip = (t, mal) => h('span', { class: 'ogC' + (mal ? ' mal' : '') }, t);
+  const det = (key, cls, sum, body, abierto) => {
+    const d = h('details', { class: cls }, h('summary', { class: 'ogS' }, sum), h('div', { class: 'ogB' }, body));
+    d.open = GEO_OPEN[key] !== undefined ? GEO_OPEN[key] : !!abierto; d.addEventListener('toggle', () => { GEO_OPEN[key] = d.open; }); return d;
+  };
+  const D = {}; G.dist.forEach(x => { D[x.uf + '|' + nrm(x.d)] = x; });
+  const nDist = s => G.ufs.filter(u => D['UF' + ufId(u.uf) + '|' + nrm(s.n)]).length;
+  const dxls = h('button', { class: 'sec sm', style: 'margin:0 0 6px' }, '⬇ Descargar Excel');
+  dxls.onclick = () => {
     if (!window.XLSX) { alert('No cargó el módulo de Excel. Revisa tu conexión e intenta de nuevo.'); return; }
     const wb = XLSX.utils.book_new(), ad = (n, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), n);
     ad('Sitios', [['Sitio', 'Latitud', 'Longitud', 'Radio (m)', 'Recibe', 'Notas']].concat(G.sitios.map(x => [x.n, x.lat, x.lon, x.radio, x.recibe, x.notas])));
     ad('UF', [['UF', 'Lat inicio', 'Lon inicio', 'Lat fin', 'Lon fin', 'Lat centro', 'Lon centro', 'Notas']].concat(G.ufs.map(u => [u.uf, u.lat_ini, u.lon_ini, u.lat_fin, u.lon_fin, u.lat_cg, u.lon_cg, u.notas || ''])));
     ad('Distancias', [['UF', 'Destino / sitio', 'Km', 'Fuente', 'Por validar']].concat(G.dist.map(x => [x.uf, x.d, x.km, x.fuente, x.pv ? 'SI' : ''])));
-    const DD = {}; G.dist.forEach(x => { DD[x.uf + '|' + nrm(x.d)] = x.km; });
-    ad('Matriz km', [['UF \\ Destino'].concat(G.sitios.map(x => x.n))].concat(G.ufs.map(u => ['UF ' + u.uf].concat(G.sitios.map(sx => { const k = DD['UF' + String(u.uf).toUpperCase() + '|' + nrm(sx.n)]; return k === undefined ? '' : k; })))));
-    XLSX.writeFile(wb, 'Distancias_y_sitios_' + new Date().toLocaleDateString('sv-SE') + '.xlsx');
+    ad('Matriz km', [['UF \\ Destino'].concat(G.sitios.map(x => x.n))].concat(G.ufs.map(u => ['UF ' + u.uf].concat(G.sitios.map(sx => { const k = D['UF' + ufId(u.uf) + '|' + nrm(sx.n)]; return k === undefined ? '' : k.km; })))));
+    XLSX.writeFile(wb, 'Origen_Destino_' + new Date().toLocaleDateString('sv-SE') + '.xlsx');
   };
-  c.appendChild(bx);
-  // 1) matriz de distancias UF x sitio
-  const D = {}; G.dist.forEach(x => { D[x.uf + '|' + nrm(x.d)] = x; });
+  c.appendChild(dxls);
+  c.appendChild(h('div', { class: 'small ayu', style: 'margin:0 0 8px' }, 'Reúne todos los orígenes y destinos de todos los viajes (no depende de las fechas). Haz los cambios y toca «Guardar todos los cambios».'));
+
+  // ---------- ficha de un sitio externo (origen o destino) ----------
+  const fichaSitio = (x, modo) => { // modo: 'fijo' (nombre ya conocido, nuevo), 'libre' (nombre a escribir), 'ex' (existente)
+    const n = modo === 'libre' ? h('input', { type: 'text', placeholder: 'Nombre. Ej: MINERSA', style: 'width:230px;font-size:15px;padding:6px' }) : null;
+    const la = inp(x.lat), lo = inp(x.lon), ra = inp(x.radio, 70), no = h('input', { type: 'text', value: x.notas || '', placeholder: 'Detalle. Ej: portería sur', style: 'width:230px;font-size:15px;padding:6px' });
+    const OPC = [['', '— no definido —'], ['EXC', 'Solo descapote (EXC)'], ['RCD', 'Todo menos descapote (RCD)'], ['RCD,EXC', 'Ambos']], re = h('select', { style: 'font-size:15px;padding:6px' }, OPC.map(o => { const op = h('option', { value: o[0] }); op.textContent = o[1]; return op; }));
+    re.value = (String(x.recibe || '').toUpperCase().split(/[,;\s]+/).filter(Boolean).sort().join(',') === 'EXC,RCD') ? 'RCD,EXC' : String(x.recibe || '').toUpperCase();
+    const body = h('div', { class: 'ogGrid' });
+    const nom = () => modo === 'libre' ? n.value.trim() : x.n;
+    const req = () => ({ tabla: 'sitio', nombre: nom(), lat: la.value.trim(), lon: lo.value.trim(), radio: ra.value.trim(), recibe: re.value, notas: no.value });
+    body.append(...[n ? campo('Nombre', n) : null, campo('Latitud', la), campo('Longitud', lo), campo('Radio (m)', ra), campo('Qué recibe', re), campo('Notas', no)].filter(Boolean));
+    const acc = h('div', { class: 'ogA' });
+    if (modo === 'ex') {
+      const marca = () => stage('s|' + x.n, 'Sitio ' + x.n + ': cambios en coordenadas, radio o notas', req, body);
+      [la, lo, ra, no].forEach(i => i.addEventListener('input', marca)); re.addEventListener('change', marca);
+      acc.append(...[mapa(x.lat, x.lon), h('button', { class: 'sec', style: 'padding:6px 10px;font-size:14px', onclick: () => { stage('s|' + x.n, 'ELIMINAR sitio ' + x.n, () => ({ tabla: 'sitio', nombre: x.n, op: 'eliminar' }), body); body.style.opacity = '.5'; } }, '🗑 Eliminar')].filter(Boolean));
+    } else {
+      acc.appendChild(h('button', { style: 'padding:8px 14px;font-size:15px', onclick: () => { const nombre = nom(); if (!nombre) { n.focus(); return; } const r0 = req(); stage('sn|' + nombre, 'Agregar sitio ' + nombre, () => r0, body); body.style.background = '#fff8e1'; if (modo === 'libre') { [n, la, lo, ra, no].forEach(i => { i.value = ''; }); re.value = ''; } } }, '➕ Agregar'));
+    }
+    return h('div', {}, body, acc);
+  };
+  const resumenSitio = x => {
+    const falta = []; if (x.lat === '' || x.lon === '') falta.push('coordenadas'); if (x.radio === '') falta.push('radio');
+    const nd = nDist(x), tot = G.ufs.length, fd = tot - nd;
+    return { falta, nd, tot, ok: !falta.length && !fd };
+  };
+
+  // ---------- 1) Por completar: nombres que aparecen en los viajes y aún no tienen datos ----------
+  const nuevosS = NB.filter(x => !G.sitios.some(s => nrm(s.n) === nrm(x.n))), nuevasU = UU.filter(x => !G.ufs.some(u => ufId(u.uf) === x.uf));
+  const nPor = nuevosS.length + nuevasU.length;
+  if (nPor) {
+    const kids = nuevosS.map(x => det('pn|' + x.n, 'ogI', [h('b', {}, x.n), chip('nuevo', true), h('span', { class: 'small' }, ((x.o ? x.o + ' como origen' : '') + (x.o && x.d ? ' · ' : '') + (x.d ? x.d + ' como destino' : '')) + (x.ult ? ' · último ' + fmtF(x.ult).slice(0, 5) : ''))], fichaSitio({ n: x.n, lat: '', lon: '', radio: '', recibe: '', notas: '' }, 'fijo'), false))
+      .concat(nuevasU.map(x => det('pu|' + x.uf, 'ogI', [h('b', {}, 'UF ' + x.uf), chip('nueva', true), h('span', { class: 'small' }, x.n + (x.n === 1 ? ' viaje' : ' viajes'))], fichaUF({ uf: x.uf }, 'fijo'), false)));
+    c.appendChild(det('g|nuevos', 'ogG', [h('b', { class: 'ogT' }, 'Por completar'), chip(nPor + (nPor === 1 ? ' nuevo' : ' nuevos'), true), h('span', { class: 'small' }, 'aparecen en viajes y aún no tienen datos')], kids, true));
+  } else c.appendChild(h('div', { class: 'ogOk' }, '✔ Todos los orígenes y destinos de los viajes ya tienen datos'));
+
+  // ---------- 2) Orígenes en la obra (UF) ----------
+  function fichaUF(x, modo) {
+    const n = modo === 'libre' ? h('input', { type: 'text', placeholder: 'N°', style: 'width:70px;font-size:15px;padding:6px' }) : null;
+    const f = ['lat_ini', 'lon_ini', 'lat_fin', 'lon_fin', 'lat_cg', 'lon_cg'].map(k => inp(x[k], 100)), no = h('input', { type: 'text', value: x.notas || '', placeholder: 'Detalle. Ej: tramo K4+500 a K6+000', style: 'width:230px;font-size:15px;padding:6px' });
+    const uf = () => modo === 'libre' ? n.value.trim() : x.uf;
+    const req = () => { const d = { tabla: 'uf', uf: uf(), notas: no.value }; ['lat_ini', 'lon_ini', 'lat_fin', 'lon_fin', 'lat_cg', 'lon_cg'].forEach((k, i) => { d[k] = f[i].value.trim(); }); return d; };
+    const body = h('div', { class: 'ogGrid' });
+    body.append(...[n ? campo('N° de UF', n) : null, campo('Inicio · latitud', f[0]), campo('Inicio · longitud', f[1]), campo('Fin · latitud', f[2]), campo('Fin · longitud', f[3]), campo('Centro · latitud', f[4]), campo('Centro · longitud', f[5]), campo('Notas', no)].filter(Boolean));
+    const acc = h('div', { class: 'ogA' });
+    if (modo === 'ex') [no].concat(f).forEach(i => i.addEventListener('input', () => stage('u|' + x.uf, 'UF ' + x.uf + ': cambios en coordenadas o notas', req, body)));
+    else acc.appendChild(h('button', { style: 'padding:8px 14px;font-size:15px', onclick: () => { const u = uf(); if (!u) { n.focus(); return; } const r0 = req(); stage('un|' + u, 'Agregar UF ' + u, () => r0, body); body.style.background = '#fff8e1'; if (modo === 'libre') { [n, no].concat(f).forEach(i => { i.value = ''; }); } } }, '➕ Agregar'));
+    if (modo === 'ex') acc.appendChild(h('span', { class: 'small' }, 'Centro vacío = punto medio entre inicio y fin.'));
+    return h('div', {}, body, acc);
+  }
+  const ufsOrd = G.ufs.slice().sort((a, b) => Number(ufId(a.uf)) - Number(ufId(b.uf)));
+  const kidsU = ufsOrd.map(u => {
+    const ok = u.lat_ini !== '' && u.lon_ini !== '' && u.lat_fin !== '' && u.lon_fin !== '', nd = G.sitios.filter(s => D['UF' + ufId(u.uf) + '|' + nrm(s.n)]).length, ft = G.sitios.length - nd;
+    return det('u|' + u.uf, 'ogI', [h('b', {}, 'UF ' + u.uf), chip(ok ? '✔ inicio y fin' : 'faltan coordenadas de inicio y fin', !ok), chip(ft ? 'distancias ' + nd + ' de ' + G.sitios.length : '✔ distancias', !!ft)], fichaUF(u, 'ex'), false);
+  });
+  kidsU.unshift(det('u|nueva', 'ogI ogNew', h('b', {}, '➕ Agregar una UF'), fichaUF({}, 'libre'), false));
+  const malU = ufsOrd.filter(u => u.lat_ini === '' || u.lon_ini === '' || u.lat_fin === '' || u.lon_fin === '').length;
+  c.appendChild(det('g|uf', 'ogG', [h('b', { class: 'ogT' }, 'Orígenes en la obra (UF)'), chip(String(G.ufs.length)), malU ? chip(malU + ' sin coordenadas', true) : null], kidsU, false));
+
+  // ---------- 3) Sitios externos: destinos y orígenes fuera de la obra ----------
+  const sitOrd = G.sitios.map(x => ({ x: x, r: resumenSitio(x) })).sort((a, b) => ((b.r.falta.length ? 1 : 0) - (a.r.falta.length ? 1 : 0)) || ((b.r.tot - b.r.nd) - (a.r.tot - a.r.nd)) || a.x.n.localeCompare(b.x.n, 'es'));
+  const kidsS = sitOrd.map(o => det('s|' + o.x.n, 'ogI', [h('b', {}, o.x.n), chip(o.r.falta.length ? 'falta ' + o.r.falta.join(' y ') : '✔ ubicación', !!o.r.falta.length), chip(o.r.tot - o.r.nd ? 'distancias ' + o.r.nd + ' de ' + o.r.tot : '✔ distancias', !!(o.r.tot - o.r.nd))], fichaSitio(o.x, 'ex'), false));
+  kidsS.unshift(det('s|nuevo', 'ogI ogNew', h('b', {}, '➕ Agregar un sitio'), fichaSitio({}, 'libre'), false));
+  const malS = sitOrd.filter(o => o.r.falta.length).length;
+  c.appendChild(det('g|sitios', 'ogG', [h('b', { class: 'ogT' }, 'Destinos y orígenes externos'), chip(String(G.sitios.length)), malS ? chip(malS + ' sin ubicación completa', true) : null], kidsS, false));
+
+  // ---------- 4) Distancias UF → sitio (km) ----------
   const tm = h('table', { style: 'border-collapse:collapse;font-size:14px' }, h('tr', {}, th('UF ↓ / destino →'), G.sitios.map(x => th(x.n))));
-  G.ufs.forEach(u => {
+  ufsOrd.forEach(u => {
     const r = h('tr', {}, td(h('b', {}, 'UF ' + u.uf)));
     G.sitios.forEach(sx => {
-      const k = 'UF' + String(u.uf).toUpperCase() + '|' + nrm(sx.n), e = D[k];
+      const k = 'UF' + ufId(u.uf) + '|' + nrm(sx.n), e = D[k];
       const i = inp(e ? e.km : '', 62, { title: e ? (e.pv ? 'POR VALIDAR · ' : '') + e.fuente : 'Sin distancia', style: 'width:62px;font-size:15px;padding:6px;' + (e && e.pv ? 'background:#fff3cd' : '') });
       i.addEventListener('input', () => {
         const v = i.value.trim().replace(',', '.'), antes = D[k];
@@ -2095,42 +2174,14 @@ function vistaGeo(c0) {
     });
     tm.appendChild(r);
   });
-  c.appendChild(h('div', { class: 'tcard' }, h('div', { class: 'big' }, '📏 Distancias UF → destino (km)'), h('div', { class: 'small ayu' }, 'Vacía = se borra · amarillo = por validar.'), h('div', { class: 'tw', style: 'max-height:none' }, tm)));
-  const otras = G.dist.filter(x => !G.ufs.some(u => 'UF' + String(u.uf).toUpperCase() === x.uf) || !G.sitios.some(s => nrm(s.n) === nrm(x.d)));
-  if (otras.length) c.appendChild(h('div', { class: 'tcard warn' }, h('div', { class: 'big' }, '⚠️ Distancias con UF o destino que no está en las listas'), h('div', { class: 'small' }, 'Créalos abajo (sitio o UF) para verlos en la tabla, o bórralos aquí.'),
-    otras.map(x => h('div', { style: 'margin:4px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('span', {}, x.uf + ' → ' + x.d + ': ' + x.km + ' km' + (x.pv ? ' (por validar)' : '')), h('button', { class: 'sec', onclick: ev => { stage('o|' + x.uf + '|' + x.d, 'Borrar distancia ' + x.uf + ' → ' + x.d, () => ({ tabla: 'dist', uf: x.uf.replace(/^UF/, ''), destino: x.d, op: 'eliminar' }), ev.target.parentNode); ev.target.disabled = true; } }, '🗑 Borrar al guardar')))));
-  // 2) sitios
-  const filaSitio = (x, nuevo) => {
-    const n = nuevo ? h('input', { type: 'text', placeholder: 'Nombre del sitio', style: 'width:200px;font-size:15px;padding:6px' }) : h('b', {}, x.n);
-    const la = inp(x.lat), lo = inp(x.lon), ra = inp(x.radio, 64), no = h('input', { type: 'text', value: x.notas || '', style: 'width:170px;font-size:15px;padding:6px' });
-    const re = h('select', { style: 'font-size:15px;padding:6px' }, [['', '— no definido —'], ['EXC', 'Solo descapote (EXC)'], ['RCD', 'Todo menos descapote (RCD)'], ['RCD,EXC', 'Ambos']].map(o => h('option', { value: o[0] }, o[1])));
-    re.value = (String(x.recibe || '').toUpperCase().split(/[,;\s]+/).filter(Boolean).sort().join(',') === 'EXC,RCD') ? 'RCD,EXC' : String(x.recibe || '').toUpperCase();
-    const req = () => ({ tabla: 'sitio', nombre: nuevo ? n.value.trim() : x.n, lat: la.value.trim(), lon: lo.value.trim(), radio: ra.value.trim(), recibe: re.value, notas: no.value });
-    const gu = () => { const nombre = nuevo ? n.value.trim() : x.n; if (!nombre) { n.focus(); return; } const r0 = req(); stage('sn|' + Date.now(), 'Crear sitio ' + nombre, () => r0); [n, la, lo, ra, no].forEach(i => { i.value = ''; }); re.value = ''; n.focus(); };
-    const marca = () => { if (!nuevo) stage('s|' + x.n, 'Sitio ' + x.n + ': cambios en coordenadas, radio o notas', req, tr0); };
-    let tr0 = null;
-    [la, lo, ra, no].forEach(i => i.addEventListener('input', marca)); re.addEventListener('change', marca);
-    return (tr0 = h('tr', { style: nuevo ? 'background:#f1f8f1' : '' }, td(n), td(la), td(lo), td(ra), td(re), td(no), td(mapa(x.lat, x.lon)),
-      td(h('div', { style: 'display:flex;gap:4px' }, nuevo ? h('button', { style: 'padding:8px 10px;font-size:14px', onclick: gu }, '➕ Agregar') : null,
-        nuevo ? null : h('button', { class: 'sec', style: 'padding:8px 10px;font-size:14px', title: 'Eliminar sitio al guardar', onclick: () => { stage('s|' + x.n, 'ELIMINAR sitio ' + x.n, () => ({ tabla: 'sitio', nombre: x.n, op: 'eliminar' }), tr0); tr0.style.opacity = '.45'; } }, '🗑')))));
-  };
-  const ts = h('table', { style: 'border-collapse:collapse;font-size:14px;width:100%' }, h('tr', {}, ['Destino / origen externo', 'Latitud', 'Longitud', 'Radio (m)', 'Qué recibe', 'Notas', '', ''].map(th)));
-  ts.appendChild(filaSitio({ n: '', lat: '', lon: '', radio: '', recibe: '', notas: '' }, true)); G.sitios.forEach(x => ts.appendChild(filaSitio(x, false)));
-  c.appendChild(h('div', { class: 'tcard' }, h('div', { class: 'big' }, '📍 Destinos y orígenes externos (sitios)'), h('div', { class: 'small ayu' }, 'Coordenadas decimales. Ej: 4.8123, -74.0345 · el nombre no se cambia después.'), h('div', { class: 'tw', style: 'max-height:none' }, ts)));
-  // 3) UF
-  const filaUF = (x, nuevo) => {
-    const n = nuevo ? h('input', { type: 'text', placeholder: 'N° UF', style: 'width:70px;font-size:15px;padding:6px' }) : h('b', {}, 'UF ' + x.uf);
-    const f = ['lat_ini', 'lon_ini', 'lat_fin', 'lon_fin', 'lat_cg', 'lon_cg'].map(k => inp(x[k], 78)), no = h('input', { type: 'text', value: x.notas || '', style: 'width:150px;font-size:15px;padding:6px' });
-    const req = () => { const d = { tabla: 'uf', uf: nuevo ? n.value.trim() : x.uf, notas: no.value }; ['lat_ini', 'lon_ini', 'lat_fin', 'lon_fin', 'lat_cg', 'lon_cg'].forEach((k, i) => { d[k] = f[i].value.trim(); }); return d; };
-    let tr0 = null;
-    const gu = () => { const uf = n.value.trim(); if (!uf) { n.focus(); return; } const r0 = req(); stage('un|' + Date.now(), 'Crear UF ' + uf, () => r0); [n, no].concat(f).forEach(i => { i.value = ''; }); n.focus(); };
-    if (!nuevo) [no].concat(f).forEach(i => i.addEventListener('input', () => stage('u|' + x.uf, 'UF ' + x.uf + ': cambios en coordenadas o notas', req, tr0)));
-    return (tr0 = h('tr', { style: nuevo ? 'background:#f1f8f1' : '' }, td(n), f.map(i => td(i)), td(no), td(nuevo ? h('button', { style: 'padding:8px 10px;font-size:14px', onclick: gu }, '➕ Agregar') : null)));
-  };
-  const tu = h('table', { style: 'border-collapse:collapse;font-size:14px;width:100%' }, h('tr', {}, ['UF', 'Lat inicio', 'Lon inicio', 'Lat fin', 'Lon fin', 'Lat centro', 'Lon centro', 'Notas', ''].map(th)));
-  tu.appendChild(filaUF({}, true)); G.ufs.forEach(x => tu.appendChild(filaUF(x, false)));
-  c.appendChild(h('div', { class: 'tcard' }, h('div', { class: 'big' }, '🛣 Unidades funcionales (orígenes en la obra)'), h('div', { class: 'small ayu' }, 'Centro vacío = punto medio.'), h('div', { class: 'tw', style: 'max-height:none' }, tu)));
-  // 4) máquinas que cargan las volquetas
+  const total = ufsOrd.length * G.sitios.length, hechas = ufsOrd.reduce((a, u) => a + G.sitios.filter(s => D['UF' + ufId(u.uf) + '|' + nrm(s.n)]).length, 0), pv = G.dist.filter(x => x.pv).length;
+  const bodyD = [h('div', { class: 'small ayu' }, 'Km por la ruta más corta. Vacío = se borra · amarillo = por validar.'), h('div', { class: 'tw', style: 'max-height:none' }, tm)];
+  const otras = G.dist.filter(x => !G.ufs.some(u => 'UF' + ufId(u.uf) === x.uf) || !G.sitios.some(s => nrm(s.n) === nrm(x.d)));
+  if (otras.length) bodyD.push(h('div', { class: 'tcard warn' }, h('div', { class: 'big' }, '⚠️ Distancias con UF o destino que no está en las listas'), h('div', { class: 'small' }, 'Créalos arriba para verlos en la tabla, o bórralos aquí.'),
+    otras.map(x => h('div', { style: 'margin:4px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('span', {}, x.uf + ' → ' + x.d + ': ' + x.km + ' km' + (x.pv ? ' (por validar)' : '')), h('button', { class: 'sec', onclick: ev => { stage('o|' + x.uf + '|' + x.d, 'Borrar distancia ' + x.uf + ' → ' + x.d, () => ({ tabla: 'dist', uf: x.uf.replace(/^UF/, ''), destino: x.d, op: 'eliminar' }), ev.target.parentNode); } }, 'Borrar')))));
+  c.appendChild(det('g|dist', 'ogG', [h('b', { class: 'ogT' }, 'Distancias UF → destino (km)'), chip(hechas + ' de ' + total), total - hechas ? chip((total - hechas) + ' sin distancia', true) : null, pv ? chip(pv + ' por validar', true) : null], bodyD, false));
+
+  // ---------- 5) Máquinas que cargan las volquetas ----------
   const filaMaq = (x, nuevo) => {
     const mo = inp(x.movil, 70, { placeholder: x.pv ? 'Asigna móvil' : 'Móvil', inputmode: 'text' }), ti = h('input', { type: 'text', value: x.tipo || '', placeholder: 'Tipo de máquina (ej. EXCAVADORA 20 TN)', style: 'width:340px;max-width:100%;font-size:15px;padding:6px' });
     const req = () => ({ tabla: 'maquina', op: 'guardar', movil: mo.value.trim(), movil_orig: nuevo ? '' : x.movil, tipo_orig: nuevo ? '' : x.tipo, tipo: ti.value.trim() });
@@ -2143,7 +2194,8 @@ function vistaGeo(c0) {
   };
   const tq = h('table', { style: 'border-collapse:collapse;font-size:14px;width:100%' }, h('tr', {}, ['Móvil', 'Tipo de máquina', 'Estado', ''].map(th)));
   tq.appendChild(filaMaq({ movil: '', tipo: '' }, true)); (G.maquinas || []).forEach(x => tq.appendChild(filaMaq(x, false)));
-  c.appendChild(h('div', { class: 'tcard' }, h('div', { class: 'big' }, '🏗️ Máquinas que cargan las volquetas'), h('div', { class: 'small ayu' }, 'Lista «Máquina que cargó» de la app de viajes.'), h('div', { class: 'tw', style: 'max-height:none' }, tq)));
+  const pvM = (G.maquinas || []).filter(x => x.pv).length;
+  c.appendChild(det('g|maq', 'ogG', [h('b', { class: 'ogT' }, 'Máquinas que cargan las volquetas'), chip(String((G.maquinas || []).length)), pvM ? chip(pvM + ' por validar', true) : null], [h('div', { class: 'small ayu' }, 'Lista «Máquina que cargó» de la app de viajes.'), h('div', { class: 'tw', style: 'max-height:none' }, tq)], false));
 }
 // El volumen aún no está confirmado: no se muestran alertas de volumen (albarán vs tolva ni capacidad distinta)
 function sinAlertasVol() {
