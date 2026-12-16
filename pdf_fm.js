@@ -87,7 +87,7 @@
     // «FIRMA:» arriba a la izquierda para dejar espacio al firmar
     y += SH + 6;
     doc.setFont('helvetica', 'italic'); doc.setFontSize(6); doc.setTextColor(91, 107, 120);
-    doc.text('Este formato se cerró automáticamente el domingo a media noche y registra lo reportado por la cuadrilla en campo: no se modifica.', ML + TW / 2, y + 6, { align: 'center' });
+    doc.text((f.ajustado ? 'Este formato se cerró automáticamente el domingo a media noche y lleva las cantidades ajustadas por la oficina, iguales a las del Dashboard.' : 'Este formato se cerró automáticamente el domingo a media noche y registra lo reportado por la cuadrilla en campo: no se modifica.'), ML + TW / 2, y + 6, { align: 'center' });
   }
   // ds: lista de respuestas de admin_oe_formato (una por cuadrilla; cada una empieza en página nueva) · FO: { id: [{data,w,h}] } · lg: logo {data,w,h} o null · cols: [[titulo, ancho], …] · abFm: formateador de abscisas
   function generar(ds, FO, lg, cols, abFm, JsPDF, ex) {

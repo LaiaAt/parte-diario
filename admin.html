@@ -3054,7 +3054,7 @@ function fmArmar(wb, d, FO, lg) { // d: respuesta de admin_oe_formato · FO: { i
   [26, 26, 72].forEach((hh, i) => { ws.getRow(fila + i).height = hh; });
   blq(1, 6, fmTopoCuad(f)); blq(7, 15, fi.topo); blq(16, NC, fi.cg);
   fila += 3; usado += SH; ws.getRow(fila).height = 16;
-  celda(fila, 1, NC, 'Este formato se cerró automáticamente el domingo a media noche y registra lo reportado por la cuadrilla en campo: no se modifica.', { size: 7, italic: true, borde: false, color: 'FF5B6B78' });
+  celda(fila, 1, NC, (f.ajustado ? 'Este formato se cerró automáticamente el domingo a media noche y lleva las cantidades ajustadas por la oficina, iguales a las del Dashboard.' : 'Este formato se cerró automáticamente el domingo a media noche y registra lo reportado por la cuadrilla en campo: no se modifica.'), { size: 7, italic: true, borde: false, color: 'FF5B6B78' });
   ws.pageSetup = { paperSize: 1, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, /* siempre 1 página de ancho en cualquier Excel o impresora; los cortes por alto son manuales */ margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.7, header: 0.3, footer: 0.35 }, printTitlesRow: '1:4', printArea: 'A1:' + letra(NC) + fila, firstPageNumber: 1 };
   ws.headerFooter = { oddFooter: '&L&8' + f.codigo + ' · CUADRILLA ' + String(f.cuadrilla || '').replace(/&/g, '&&') + '&C&9Página &P de &N&R&8Semana del ' + fx(f.ini) + ' al ' + fx(f.fin) };
   return ws;
