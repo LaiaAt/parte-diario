@@ -3136,7 +3136,7 @@ function pintarOeFormatos(c) {
       h('span', { style: 'flex:1;min-width:200px;font-size:14px' }, '✍️ Firman: ', h('b', {}, 'el topógrafo de cada cuadrilla'), ' · ', h('b', {}, nomF('topo')), ' · ', h('b', {}, nomF('cg'))),
       h('span', { class: 'small' }, 'En curso: ' + fmRango(lun, fmSuma(lun, 6))),
       OEFM.carpeta ? h('a', { href: OEFM.carpeta, target: '_blank', rel: 'noopener noreferrer', title: 'Abre la carpeta de Drive con los formatos firmados (solo para ver)', style: 'display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid #bcd0e6;border-radius:10px;background:#eef5fc;color:#0d3c7a;font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap' }, '📁 Ver PDF firmados en Drive') : null,
-      h('button', { class: 'sec', title: 'Sube un solo PDF escaneado con varios formatos firmados: el Dashboard los separa y los asigna', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => fmEscaneoAbrir() }, '📥 Subir PDF escaneado'),
+      !puedeEd('OE') ? '' : h('button', { class: 'sec', title: 'Sube un solo PDF escaneado con varios formatos firmados: el Dashboard los separa y los asigna', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => fmEscaneoAbrir() }, '📥 Subir PDF escaneado'),
       h('button', { class: 'sec', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => { FMEDITA = true; rep(); } }, 'Editar')));
   } else {
     const cam = (k, cc, ph) => h('input', { type: 'text', value: (fi[k] && fi[k][cc]) || '', placeholder: ph, 'data-fk': k, 'data-fc': cc, style: 'flex:1;min-width:150px;min-height:36px;padding:4px 8px;font-size:14px' + (cc === 'nombre' ? ';text-transform:uppercase' : '') });
