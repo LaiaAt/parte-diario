@@ -3913,10 +3913,10 @@ function medPintar() {
   O.pts.forEach(q => L.circleMarker(q, { radius: 5, color: col, weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(O.lyr));
   if (!area && d.n >= 2 && d.n <= 16) d.seg.forEach((v, i) => { const a = O.pts[i], b = O.pts[i + 1]; L.marker([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'av-medl', html: medNum(v, 1) + ' m' }) }).addTo(O.lyr); });
   const U = O.ui; if (!U) return; U.res.textContent = ''; U.aviso.textContent = '';
-  U.bDis.classList.toggle('on', O.modo === 'dis'); U.bLin.classList.toggle('on', O.modo === 'lin'); U.bAr.classList.toggle('on', area); U.bDes.disabled = U.bBor.disabled = !d.n;
+  U.bLin.classList.toggle('on', O.modo === 'lin'); U.bAr.classList.toggle('on', area); U.bDes.disabled = U.bBor.disabled = !d.n;
   if (!area) {
-    if (d.n < 2) { U.aviso.textContent = d.n ? 'Toca el segundo punto.' : O.modo === 'dis' ? 'Toca dos puntos para medir la distancia.' : 'Toca el mapa para marcar el inicio y los puntos de la polilínea.'; return; }
-    U.res.textContent = (O.modo === 'dis' ? '📏 ' : '〰 ') + medNum(d.len, 2) + ' m'; const a = oeAbsLL(O.pts[0][0], O.pts[0][1]), b = oeAbsLL(O.pts[d.n - 1][0], O.pts[d.n - 1][1]);
+    if (d.n < 2) { U.aviso.textContent = d.n ? 'Toca el segundo punto.' : 'Toca el mapa para marcar el inicio y los puntos de la línea.'; return; }
+    U.res.textContent = '📏 ' + medNum(d.len, 2) + ' m'; const a = oeAbsLL(O.pts[0][0], O.pts[0][1]), b = oeAbsLL(O.pts[d.n - 1][0], O.pts[d.n - 1][1]);
     U.aviso.textContent = (O.modo === 'lin' && d.n > 2 ? 'Último tramo ' + medNum(d.ult, 2) + ' m · ' + (d.n - 1) + ' tramos' : '') + (a && b ? (O.modo === 'lin' && d.n > 2 ? ' · ' : '') + oeK(a.v) + ' → ' + oeK(b.v) : '');
   } else {
     if (d.n < 3) { U.aviso.textContent = d.n ? 'Toca al menos 3 puntos para calcular el área.' : 'Toca el mapa para marcar las esquinas del área.'; return; }
@@ -3924,24 +3924,24 @@ function medPintar() {
   }
 }
 function medMontar(m) {
-  const O = OEMED, L = window.L; O.m = m; O.on = false; O.pts = []; O.ui = null; O.lyr = L.layerGroup().addTo(m);
+  const O = OEMED, L = window.L; O.m = m; O.on = false; O.pts = []; O.modo = 'lin'; O.ui = null; O.lyr = L.layerGroup().addTo(m);
   const abrir = on => { O.on = on; const U = O.ui; U.caja.hidden = !on; U.b.textContent = on ? '📏 Midiendo' : '📏 Medir'; U.b.classList.toggle('on', on);
     m.getContainer().classList.toggle('av-midiendo', on); if (on) { m.doubleClickZoom.disable(); m.closePopup(); } else { m.doubleClickZoom.enable(); O.pts = []; } medPintar(); };
   const Ctl = L.Control.extend({ options: { position: 'topleft' }, onAdd: () => {
     const d = h('div', { class: 'av-ctl av-med leaflet-bar' }), b = h('button', { type: 'button', class: 'av-ctl-b', title: 'Medir una línea o un área sobre el mapa' }, '📏 Medir'), caja = h('div', { class: 'av-med-c' });
-    const bDis = h('button', { type: 'button', class: 'av-med-s' }, '📏 Distancia'), bLin = h('button', { type: 'button', class: 'av-med-s on' }, '〰 Polilínea'), bAr = h('button', { type: 'button', class: 'av-med-s' }, '⬛ Área');
-    bDis.title = 'Largo entre dos puntos'; bLin.title = 'Largo de una línea con varios puntos'; bAr.title = 'Área y perímetro de un polígono';
+    const bLin = h('button', { type: 'button', class: 'av-med-s on' }, '📏 Línea'), bAr = h('button', { type: 'button', class: 'av-med-s' }, '⬛ Área');
+    bLin.title = 'Largo de una línea con los puntos que quieras'; bAr.title = 'Área y perímetro de un polígono';
     const res = h('div', { class: 'av-med-v' }), aviso = h('div', { class: 'av-med-d' });
     const bDes = h('button', { type: 'button', class: 'av-med-s' }, '↶ Deshacer'), bBor = h('button', { type: 'button', class: 'av-med-s' }, '🗑 Borrar'), bCer = h('button', { type: 'button', class: 'av-med-s' }, '✕');
     bCer.title = 'Cerrar la medición'; caja.hidden = true;
-    caja.appendChild(h('div', { class: 'av-med-m' }, bDis, bLin, bAr)); caja.appendChild(res); caja.appendChild(aviso); caja.appendChild(h('div', { class: 'av-med-a' }, bDes, bBor, bCer));
-    d.appendChild(b); d.appendChild(caja); O.ui = { b: b, caja: caja, res: res, aviso: aviso, bDis: bDis, bLin: bLin, bAr: bAr, bDes: bDes, bBor: bBor };
+    caja.appendChild(h('div', { class: 'av-med-m' }, bLin, bAr)); caja.appendChild(res); caja.appendChild(aviso); caja.appendChild(h('div', { class: 'av-med-a' }, bDes, bBor, bCer));
+    d.appendChild(b); d.appendChild(caja); O.ui = { b: b, caja: caja, res: res, aviso: aviso, bLin: bLin, bAr: bAr, bDes: bDes, bBor: bBor };
     b.onclick = () => abrir(!O.on); bCer.onclick = () => abrir(false);
-    bDis.onclick = () => { O.modo = 'dis'; O.pts = O.pts.slice(0, 2); medPintar(); }; bLin.onclick = () => { O.modo = 'lin'; medPintar(); }; bAr.onclick = () => { O.modo = 'area'; medPintar(); };
+    bLin.onclick = () => { O.modo = 'lin'; medPintar(); }; bAr.onclick = () => { O.modo = 'area'; medPintar(); };
     bDes.onclick = () => { O.pts.pop(); medPintar(); }; bBor.onclick = () => { O.pts = []; medPintar(); };
     L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); return d; } });
   new Ctl().addTo(m);
-  m.on('click', ev => { if (!O.on) return; if (O.modo === 'dis' && O.pts.length >= 2) O.pts = []; /* la distancia son solo dos puntos: otro toque empieza una nueva */ O.pts.push([ev.latlng.lat, ev.latlng.lng]); medPintar(); });
+  m.on('click', ev => { if (!O.on) return; O.pts.push([ev.latlng.lat, ev.latlng.lng]); medPintar(); });
   m.on('popupopen', () => { if (O.on) m.closePopup(); }); // mientras se mide, tocar una capa no abre su ventana
   medPintar();
 }
