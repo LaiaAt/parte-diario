@@ -330,6 +330,7 @@ header>span{gap:6px!important;min-width:0}
 .av-pnc{display:flex;flex-direction:column;flex:1;min-height:0}.av-pnc>.av-top2,.av-pnc>.av-ph,.av-panel>.av-vertodo,.av-panel>.av-ph2{flex:none}
 .av-lista>*{flex:none}
 .av-lista-txt .av-txti{width:100%;margin:0;padding:7px 10px}.av-lista-txt .av-txti b{word-break:normal;overflow-wrap:anywhere;font-size:14px}.av-lista-txt .av-txti small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av-med{min-width:44px}.av-med-c{padding:8px 10px 10px;border-top:1px solid #e3e9ef;width:min(230px,62vw)}.av-med-m{display:flex;gap:6px;margin-bottom:8px}.av-med-s{display:inline-block;width:auto;min-height:34px;padding:0 10px;border:1px solid #cfd8e3;border-radius:8px;background:#fff;font-weight:700;font-size:13px;color:#0f172a;cursor:pointer}.av-med-s.on{background:#0a7a32;color:#fff;border-color:#0a7a32}.av-med-m .av-med-s{flex:1}.av-med-v{font-size:20px;font-weight:800;color:#0f172a;line-height:1.2}.av-med-d{font-size:13px;color:#475569;line-height:1.35;margin-top:2px}.av-med-a{display:flex;gap:6px;margin-top:8px}.av-med-a .av-med-s{flex:1;padding:0 6px}.av-midiendo{cursor:crosshair!important}.av-midiendo .leaflet-interactive{pointer-events:none!important;cursor:crosshair!important}.av-medl{background:#fff;border:1px solid #c2185b;border-radius:10px;padding:1px 6px;font-size:12px;font-weight:800;color:#c2185b;white-space:nowrap;width:auto!important;height:auto!important;line-height:1.3;transform:translate(-50%,-50%)}
 .av-gpsc{margin:0 10px 22px 0}.av-gpsc .av-gps{width:auto;min-height:40px;padding:0 14px;border-radius:20px;background:#fff;color:#0f172a;border:1px solid #cfd8e3;font-weight:800;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.18)}.av-gpsc .av-gps.on{background:#0a7a32;color:#fff;border-color:#0a7a32}
 .av-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.av-top select,.av-top button{width:auto;min-height:40px}
 
@@ -3887,6 +3888,53 @@ function gpsMontar(m, btn) {
   m.on('dragstart', () => { if (OEGPS.on && OEGPS.seguir) { OEGPS.seguir = false; gpsPintar(); } });
   gpsPintar();
 }
+/* ---------- 📏 Medir en el mapa de Avance: longitud de una línea o área de un polígono. Se calcula en el plano de Bogotá (el de los levantamientos). No se guarda. ---------- */
+const OEMED = { m: null, on: false, modo: 'lin', pts: [], lyr: null, ui: null };
+const medNum = (v, d) => v.toLocaleString('es-CO', { minimumFractionDigits: d, maximumFractionDigits: d });
+function medDatos() {
+  const Q = OEMED.pts.map(q => tmDir(q[0], q[1])), n = Q.length, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]); let len = 0, ult = 0, ar = 0;
+  for (let i = 1; i < n; i++) { const d = dist(Q[i], Q[i - 1]); len += d; ult = d; }
+  const per = len + (n >= 3 ? dist(Q[0], Q[n - 1]) : 0);
+  if (n >= 3) { for (let i = 0; i < n; i++) { const a = Q[i], b = Q[(i + 1) % n]; ar += (a[0] - Q[0][0]) * (b[1] - Q[0][1]) - (b[0] - Q[0][0]) * (a[1] - Q[0][1]); } ar = Math.abs(ar) / 2; }
+  return { n: n, len: len, ult: ult, per: per, ar: ar, seg: Q.slice(1).map((q, i) => dist(q, Q[i])) };
+}
+function medPintar() {
+  const O = OEMED, m = O.m; if (!m || !O.lyr) return; O.lyr.clearLayers(); const L = window.L, d = medDatos(), area = O.modo === 'area', col = '#c2185b';
+  if (d.n >= 2) { if (area && d.n >= 3) L.polygon(O.pts, { color: col, weight: 3, fillColor: col, fillOpacity: .18, interactive: false }).addTo(O.lyr); else L.polyline(O.pts, { color: col, weight: 3, dashArray: '6 6', interactive: false }).addTo(O.lyr); }
+  O.pts.forEach(q => L.circleMarker(q, { radius: 5, color: col, weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(O.lyr));
+  if (!area && d.n >= 2 && d.n <= 16) d.seg.forEach((v, i) => { const a = O.pts[i], b = O.pts[i + 1]; L.marker([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'av-medl', html: medNum(v, 1) + ' m' }) }).addTo(O.lyr); });
+  const U = O.ui; if (!U) return; U.res.textContent = ''; U.aviso.textContent = '';
+  U.bLin.classList.toggle('on', !area); U.bAr.classList.toggle('on', area); U.bDes.disabled = U.bBor.disabled = !d.n;
+  if (!area) {
+    if (d.n < 2) { U.aviso.textContent = d.n ? 'Toca el siguiente punto.' : 'Toca el mapa para marcar el inicio y los puntos de la línea.'; return; }
+    U.res.textContent = '📏 ' + medNum(d.len, 2) + ' m'; const a = oeAbsLL(O.pts[0][0], O.pts[0][1]), b = oeAbsLL(O.pts[d.n - 1][0], O.pts[d.n - 1][1]);
+    U.aviso.textContent = (d.n > 2 ? 'Último tramo ' + medNum(d.ult, 2) + ' m' : '') + (a && b ? (d.n > 2 ? ' · ' : '') + oeK(a.v) + ' → ' + oeK(b.v) : '');
+  } else {
+    if (d.n < 3) { U.aviso.textContent = d.n ? 'Toca al menos 3 puntos para calcular el área.' : 'Toca el mapa para marcar las esquinas del área.'; return; }
+    U.res.textContent = '⬛ ' + medNum(d.ar, 2) + ' m²'; U.aviso.textContent = medNum(d.ar / 10000, 4) + ' ha · Perímetro ' + medNum(d.per, 2) + ' m';
+  }
+}
+function medMontar(m) {
+  const O = OEMED, L = window.L; O.m = m; O.on = false; O.pts = []; O.ui = null; O.lyr = L.layerGroup().addTo(m);
+  const abrir = on => { O.on = on; const U = O.ui; U.caja.hidden = !on; U.b.textContent = on ? '📏 Midiendo' : '📏 Medir'; U.b.style.background = on ? '#0a7a32' : '#fff'; U.b.style.color = on ? '#fff' : '#0f172a';
+    m.getContainer().classList.toggle('av-midiendo', on); if (on) { m.doubleClickZoom.disable(); m.closePopup(); } else { m.doubleClickZoom.enable(); O.pts = []; } medPintar(); };
+  const Ctl = L.Control.extend({ options: { position: 'topleft' }, onAdd: () => {
+    const d = h('div', { class: 'av-ctl av-med leaflet-bar' }), b = h('button', { type: 'button', class: 'av-ctl-b', title: 'Medir una línea o un área sobre el mapa' }, '📏 Medir'), caja = h('div', { class: 'av-med-c' });
+    const bLin = h('button', { type: 'button', class: 'av-med-s on' }, '📏 Línea'), bAr = h('button', { type: 'button', class: 'av-med-s' }, '⬛ Área');
+    const res = h('div', { class: 'av-med-v' }), aviso = h('div', { class: 'av-med-d' });
+    const bDes = h('button', { type: 'button', class: 'av-med-s' }, '↶ Deshacer'), bBor = h('button', { type: 'button', class: 'av-med-s' }, '🗑 Borrar'), bCer = h('button', { type: 'button', class: 'av-med-s' }, '✕');
+    bCer.title = 'Cerrar la medición'; caja.hidden = true;
+    caja.appendChild(h('div', { class: 'av-med-m' }, bLin, bAr)); caja.appendChild(res); caja.appendChild(aviso); caja.appendChild(h('div', { class: 'av-med-a' }, bDes, bBor, bCer));
+    d.appendChild(b); d.appendChild(caja); O.ui = { b: b, caja: caja, res: res, aviso: aviso, bLin: bLin, bAr: bAr, bDes: bDes, bBor: bBor };
+    b.onclick = () => abrir(!O.on); bCer.onclick = () => abrir(false);
+    bLin.onclick = () => { O.modo = 'lin'; medPintar(); }; bAr.onclick = () => { O.modo = 'area'; medPintar(); };
+    bDes.onclick = () => { O.pts.pop(); medPintar(); }; bBor.onclick = () => { O.pts = []; medPintar(); };
+    L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); return d; } });
+  new Ctl().addTo(m);
+  m.on('click', ev => { if (!O.on) return; O.pts.push([ev.latlng.lat, ev.latlng.lng]); medPintar(); });
+  m.on('popupopen', () => { if (O.on) m.closePopup(); }); // mientras se mide, tocar una capa no abre su ventana
+  medPintar();
+}
 async function cargarPlanos() {
   const L = []; try { const o = await MARCA.datos('oe/p.dat'); (o.capas || []).forEach((c, i) => L.push({ id: 'fijo' + i, nombre: c.nombre, color: c.color, geo: c.geo, textos: c.textos, fijo: true })); } catch (e) {}
   try { const r = await api({ accion: 'admin_oe_planos', llave: LLAVE }); if (r.ok) (r.capas || []).forEach(c => L.push(c)); } catch (e) {}
@@ -4910,7 +4958,7 @@ async function pintarOeAvance(c) {
     if (proyVer.size && PROY_HAY) { if (OEPROY) verProy(); else proyCargar().then(() => { verProy(); proyRepintar(); }).catch(() => {}); }
     proyRevisarHay(() => { if (planoBox.isConnected) pintarPlanos(); }); // si no hay datos publicados, las filas de MD e IR no se muestran
     const GpsC = window.L.Control.extend({ options: { position: 'bottomright' }, onAdd: () => { const d = h('div', { class: 'av-gpsc' }, bGps); window.L.DomEvent.disableClickPropagation(d); return d; } });
-    new GpsC().addTo(m); gpsMontar(m, bGps);
+    new GpsC().addTo(m); gpsMontar(m, bGps); medMontar(m);
     dibujar = () => {
     Object.keys(grupos).forEach(k => grupos[k].clearLayers());
     L.filter(enFoco).forEach(x => { if (!x.fl && x.tipo === 'pts' && oePts(x.capa) && !x._pp) { x._pp = 1; oeTxtDe(x).then(t => { const porD = oePtsTxt(t), P = porD && porD[x.cod]; if (P && P.length) { x.poly = P.map(q => tmInv(q[0], q[1])); x.n = P.length; dibujar(); } }).catch(() => {}); } }); // un TXT solo: las actividades de puntos se dibujan con todos sus puntos, no con el contorno
