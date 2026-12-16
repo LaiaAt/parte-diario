@@ -93,37 +93,71 @@
       } catch (e) { caja.textContent = ''; caja.appendChild(titulo('No se pudo leer el PDF')); caja.appendChild(h('div', { style: 'color:#b3261e;font-size:14px' }, 'No se pudo abrir el archivo. Revisa que sea un PDF y vuelve a intentar.')); caja.appendChild(h('button', { type: 'button', class: 'sec', style: 'margin-top:12px', onclick: pantallaElegir }, 'Elegir otro')); }
     };
     const propuesta = (f, P, G, lectorOk) => {
-      caja.textContent = ''; caja.appendChild(titulo('Esto encontré en el PDF'));
-      const KB = Math.round(P.reduce((s, p) => s + p.jpg.length * 0.75, 0) / 1024);
-      caja.appendChild(h('div', { style: 'font-size:14px;color:#334155;margin-bottom:10px' }, P.length + ' hojas · ' + G.filter(g => g.cod).length + ' formatos' + (G.some(g => !g.cod) ? ' · hojas sin identificar: ' + G.filter(g => !g.cod).reduce((s, g) => s + g.pag.length, 0) : '') + ' · peso total ≈ ' + (KB > 1024 ? (KB / 1024).toFixed(1) + ' MB' : KB + ' KB') + (lectorOk ? '' : ' · el lector de códigos no cargó: elige el formato de cada grupo')));
-      const E = G.map(g => ({ g: g, cod: g.cod, inc: !!g.cod && !(F.find(x => x.codigo === g.cod) || {}).firmado })); // por defecto solo los que aún no tienen firmado
-      const lista = h('div', {}), pie = h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;position:sticky;bottom:-16px;background:#fff;padding:10px 0' });
+      // Tablero: cada hoja está en un formato o en «Por asignar». Se mueve arrastrando la hoja, o con ✕ (la manda a «Por asignar») y el selector «Asignar a…».
+      P.forEach(p => { p.leido = p.cod; p.dest = ''; p.manual = false; }); G.forEach(g => g.pag.forEach(p => { p.dest = g.cod; }));
+      const firmado = c => !!(F.find(x => x.codigo === c) || {}).firmado, INC = {};
+      const KB = Math.round(P.reduce((t, p) => t + p.jpg.length * 0.75, 0) / 1024);
+      const raiz = h('div', {}), pie = h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;position:sticky;bottom:-16px;background:#fff;padding:10px 0;border-top:1px solid #e3e9ef' });
       const btn = h('button', { type: 'button', style: 'width:auto;min-height:44px;padding:0 18px' }, 'Subir'), aviso = h('span', { style: 'font-size:13px;color:#8a5a00;flex:1' });
       const ver = jpg => { const v = h('div', { style: 'position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:10px', onclick: () => v.remove() }, h('img', { src: jpg, style: 'max-width:100%;max-height:100%;background:#fff' })); document.body.appendChild(v); };
-      const calc = () => { const sel = E.filter(e => e.inc), faltan = sel.filter(e => !e.cod), rep = sel.filter((e, i) => e.cod && sel.findIndex(q => q.cod === e.cod) !== i);
-        btn.textContent = 'Subir ' + sel.length + (sel.length === 1 ? ' formato' : ' formatos'); btn.disabled = !sel.length || !!faltan.length || !!rep.length;
-        aviso.textContent = faltan.length ? 'Elige el formato de cada grupo marcado.' : rep.length ? 'Hay dos grupos con el mismo formato.' : ''; };
-      E.forEach(e => {
-        const sel = h('select', { style: 'min-height:38px;max-width:100%;font-size:14px' }, h('option', { value: '' }, '— Elige el formato —'), F.map(x => h('option', { value: x.codigo }, nom(x.codigo))));
-        sel.value = e.cod; sel.onchange = () => { e.cod = sel.value; e.inc = !!e.cod; chk.checked = e.inc; estado(); calc(); };
-        const chk = h('input', { type: 'checkbox', style: 'width:22px;height:22px;flex:none' }); chk.checked = e.inc; chk.onchange = () => { e.inc = chk.checked; calc(); };
-        const chip = h('span', { style: 'font-size:12.5px;font-weight:800;border-radius:8px;padding:2px 8px;white-space:nowrap' });
-        const estado = () => { const yaF = e.cod && (F.find(x => x.codigo === e.cod) || {}).firmado; let t, c, b;
-          if (!e.cod) { t = '✕ Sin identificar'; c = '#b3261e'; b = '#fdecea'; } else if (e.g.dudoso && e.cod === e.g.cod) { t = '⚠ Revisa'; c = '#8a5a00'; b = '#fff3cd'; } else if (yaF) { t = 'Ya tiene firmado'; c = '#475569'; b = '#eef2f6'; } else { t = '✔ Leído'; c = '#1b5e20'; b = '#e8f5e9'; }
-          chip.textContent = t; chip.style.color = c; chip.style.background = b; }; estado();
-        const minis = h('div', { style: 'display:flex;gap:6px;overflow-x:auto;padding:4px 0' }, e.g.pag.map(p => h('img', { src: p.mini, title: 'Hoja ' + p.n + ' del PDF · tocar para ampliar', style: 'height:84px;border:1px solid #cfd8e3;border-radius:6px;cursor:zoom-in;flex:none;' + (p.cod ? '' : 'outline:2px solid #f0b429'), onclick: () => ver(p.jpg) })));
-        lista.appendChild(h('div', { style: 'border:1px solid #cfd8e3;border-radius:10px;padding:8px 10px;margin-bottom:8px' }, h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' }, chk, sel, chip, h('span', { class: 'small' }, e.g.pag.length + (e.g.pag.length === 1 ? ' hoja' : ' hojas') + (e.g.inf ? ' · ' + e.g.inf + ' sin leer, unidas a este grupo' : ''))), minis));
-      });
-      caja.appendChild(lista);
-      btn.onclick = async () => { const sel = E.filter(e => e.inc); btn.disabled = true; let hechos = 0, mal = 0;
-        for (const e of sel) { aviso.textContent = 'Subiendo ' + (hechos + mal + 1) + ' de ' + sel.length + '…';
-          try { const data = pdfDe(e.g.pag), r = await op.api({ accion: 'admin_oe_formato_firmado_subir', llave: op.llave(), codigo: e.cod, tipo: 'application/pdf', data: data }, 120000);
-            if (r.ok) { hechos++; op.alSubir(e.cod, r.firmado); } else { mal++; op.banner((r.mensaje || 'No se pudo subir') + ' (' + e.cod + ')', 'mal'); } } catch (x) { mal++; } }
+      const mover = (p, dest) => { if (p.dest === dest) { pintar(); return; } p.dest = dest; p.manual = !!dest; if (dest && INC[dest] === undefined) INC[dest] = !firmado(dest); pintar(); };
+      let resalta = null; const marcar = el => { if (resalta && resalta !== el) { resalta.style.outline = ''; resalta.style.background = resalta.__bg || ''; } resalta = el; if (el) { el.__bg = el.__bg === undefined ? el.style.background : el.__bg; el.style.outline = '3px dashed #0a7a32'; el.style.background = '#e8f5e9'; } };
+      const destDe = e => { const t = document.elementFromPoint(e.clientX, e.clientY), z = t && t.closest ? t.closest('[data-dest]') : null; return z; };
+      const arrastrable = (el, p) => { el.style.touchAction = 'none'; el.onpointerdown = ev => {
+        if (ev.button || (ev.target.closest && ev.target.closest('select,[data-x]'))) return; const x0 = ev.clientX, y0 = ev.clientY; let g = null, act = false;
+        const mv = e => { if (!act) { if (Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return; act = true; g = el.cloneNode(true); g.style.cssText += ';position:fixed;z-index:100002;pointer-events:none;opacity:.9;box-shadow:0 8px 24px rgba(0,0,0,.4);transform:rotate(-3deg);margin:0'; document.body.appendChild(g); el.style.opacity = '.3'; }
+          g.style.left = (e.clientX - 30) + 'px'; g.style.top = (e.clientY - 40) + 'px'; marcar(destDe(e));
+          const r = caja.getBoundingClientRect(); if (e.clientY < r.top + 50) caja.scrollTop -= 14; else if (e.clientY > r.bottom - 50) caja.scrollTop += 14; };
+        const fin = e => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', fin); document.removeEventListener('pointercancel', fin);
+          if (!act) { if (e.type === 'pointerup') ver(p.jpg); return; } g.remove(); const z = destDe(e); marcar(null); if (z && e.type === 'pointerup') mover(p, z.getAttribute('data-dest')); else pintar(); };
+        document.addEventListener('pointermove', mv); document.addEventListener('pointerup', fin); document.addEventListener('pointercancel', fin); ev.preventDefault(); }; };
+      const hoja = (p, conAsignar) => {
+        const x = h('button', { type: 'button', 'data-x': '1', title: 'Quitar esta hoja de aquí (pasa a «Por asignar»)', style: 'position:absolute;top:-6px;right:-6px;width:24px;height:24px;min-height:0;padding:0;border-radius:50%;background:#b3261e;color:#fff;border:2px solid #fff;font-size:13px;line-height:1;font-weight:900;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)', onclick: e => { e.stopPropagation(); mover(p, ''); } }, '✕');
+        const nota = !p.leido ? 'sin leer' : '';
+        const caj = h('div', { title: 'Hoja ' + p.n + ' del PDF · toca para ampliar · arrástrala a otro formato', style: 'position:relative;flex:none;cursor:grab;user-select:none' },
+          h('img', { src: p.mini, draggable: false, style: 'height:84px;display:block;border:1px solid #cfd8e3;border-radius:6px;background:#fff;pointer-events:none;' + (p.leido ? '' : 'outline:2px solid #f0b429') }),
+          h('span', { style: 'position:absolute;left:3px;bottom:3px;font-size:10.5px;font-weight:800;background:rgba(255,255,255,.9);border-radius:5px;padding:0 4px;color:#334155' }, 'Hoja ' + p.n + (nota ? ' · ' + nota : '')));
+        if (p.dest) caj.appendChild(x);
+        arrastrable(caj, p); return caj; };
+      const opcionesF = () => F.map(x => h('option', { value: x.codigo }, nom(x.codigo)));
+      const pintar = () => { const y = caja.scrollTop; raiz.textContent = '';
+        const por = P.filter(p => !p.dest).sort((a, b) => a.n - b.n), cods = []; P.slice().sort((a, b) => a.n - b.n).forEach(p => { if (p.dest && !cods.includes(p.dest)) cods.push(p.dest); });
+        const faltan = F.filter(x => !x.firmado && !cods.includes(x.codigo)).map(x => x.codigo);
+        // — Por asignar —
+        if (por.length) { const z = h('div', { 'data-dest': '', style: 'border:2px dashed #d9a400;background:#fff8e1;border-radius:10px;padding:8px 10px;margin-bottom:10px' });
+          z.appendChild(h('div', { style: 'display:flex;align-items:center;gap:8px;margin-bottom:6px' }, h('b', { style: 'font-size:15px' }, '📥 Por asignar'), h('span', { class: 'small' }, por.length + (por.length === 1 ? ' hoja' : ' hojas') + ' · arrástralas a un formato o elige uno abajo de cada hoja')));
+          z.appendChild(h('div', { style: 'display:flex;gap:10px;overflow-x:auto;padding:6px 6px 2px' }, por.map(p => { const sl = h('select', { style: 'min-height:32px;max-width:190px;font-size:12.5px;margin-top:4px' }, h('option', { value: '' }, 'Asignar a…'), opcionesF()); sl.onchange = () => { if (sl.value) mover(p, sl.value); };
+            const c = hoja(p); return h('div', { style: 'flex:none' }, c, sl); })));
+          raiz.appendChild(z); }
+        // — Formatos con hojas —
+        if (cods.length) raiz.appendChild(h('div', { style: 'font-weight:800;font-size:14px;margin:4px 0 6px;color:#1b5e20' }, '✔ Formatos encontrados en el PDF'));
+        cods.forEach(c => { const hs = P.filter(p => p.dest === c).sort((a, b) => a.n - b.n), ya = firmado(c), buenas = hs.every(p => p.manual || (p.d === 0 && p.leido === c));
+          if (INC[c] === undefined) INC[c] = !ya;
+          const chk = h('input', { type: 'checkbox', style: 'width:22px;height:22px;flex:none' }); chk.checked = !!INC[c]; chk.onchange = () => { INC[c] = chk.checked; calc(); };
+          const t = ya ? ['Ya tiene firmado', '#475569', '#eef2f6'] : buenas ? ['✔ Leído', '#1b5e20', '#e8f5e9'] : ['⚠ Revisa', '#8a5a00', '#fff3cd'];
+          raiz.appendChild(h('div', { 'data-dest': c, style: 'border:1px solid #cfd8e3;border-radius:10px;padding:8px 10px;margin-bottom:8px;background:#fff' },
+            h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' }, chk, h('b', { style: 'font-size:14.5px' }, nom(c)), h('span', { style: 'font-size:12.5px;font-weight:800;border-radius:8px;padding:2px 8px;white-space:nowrap;color:' + t[1] + ';background:' + t[2] }, t[0]), h('span', { class: 'small' }, hs.length + (hs.length === 1 ? ' hoja' : ' hojas'))),
+            h('div', { style: 'display:flex;gap:10px;overflow-x:auto;padding:8px 6px 2px' }, hs.map(p => hoja(p))))); });
+        // — Formatos que faltan —
+        if (faltan.length) { raiz.appendChild(h('div', { style: 'font-weight:800;font-size:14px;margin:10px 0 6px;color:#8a5a00' }, '⚠ Faltan por firmar (no los encontré en el PDF) · arrastra hojas aquí'));
+          const caja2 = h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px' });
+          faltan.forEach(c => caja2.appendChild(h('div', { 'data-dest': c, style: 'border:2px dashed #b8c4d2;border-radius:10px;padding:8px 10px;min-height:54px;background:#f8fafc;display:flex;flex-direction:column;justify-content:center' }, h('b', { style: 'font-size:13.5px' }, nom(c)), h('span', { class: 'small' }, 'Suelta aquí sus hojas')))); raiz.appendChild(caja2); }
+        caja.scrollTop = y; calc(); };
+      const calc = () => { const sel = Object.keys(INC).filter(c => INC[c] && P.some(p => p.dest === c)), suel = P.filter(p => !p.dest).length;
+        btn.textContent = 'Subir ' + sel.length + (sel.length === 1 ? ' formato' : ' formatos'); btn.disabled = !sel.length;
+        aviso.textContent = suel ? 'Quedan ' + suel + (suel === 1 ? ' hoja' : ' hojas') + ' por asignar: no se subirán.' : ''; };
+      caja.textContent = ''; caja.appendChild(titulo('Esto encontré en el PDF'));
+      caja.appendChild(h('div', { style: 'font-size:14px;color:#334155;margin-bottom:10px;line-height:1.45' }, P.length + ' hojas · peso total ≈ ' + (KB > 1024 ? (KB / 1024).toFixed(1) + ' MB' : KB + ' KB') + (lectorOk ? '' : ' · el lector de códigos no cargó: asigna cada hoja a mano') + '. Si una hoja quedó mal, arrástrala a su formato o quítala con la ✕.'));
+      caja.appendChild(raiz);
+      btn.onclick = async () => { const sel = Object.keys(INC).filter(c => INC[c] && P.some(p => p.dest === c)); btn.disabled = true; let hechos = 0, mal = 0;
+        for (const c of sel) { aviso.textContent = 'Subiendo ' + (hechos + mal + 1) + ' de ' + sel.length + '…';
+          try { const data = pdfDe(P.filter(p => p.dest === c).sort((a, b) => a.n - b.n)), r = await op.api({ accion: 'admin_oe_formato_firmado_subir', llave: op.llave(), codigo: c, tipo: 'application/pdf', data: data }, 120000);
+            if (r.ok) { hechos++; op.alSubir(c, r.firmado); } else { mal++; op.banner((r.mensaje || 'No se pudo subir') + ' (' + c + ')', 'mal'); } } catch (x) { mal++; } }
         aviso.textContent = ''; caja.textContent = ''; caja.appendChild(titulo(mal ? 'Terminó con avisos' : '✔ Listo'));
         caja.appendChild(h('div', { style: 'font-size:15px;line-height:1.5' }, hechos + (hechos === 1 ? ' formato quedó firmado' : ' formatos quedaron firmados') + (mal ? ' · ' + mal + ' no se pudieron subir (revisa tu permiso o la señal)' : '') + '.'));
         caja.appendChild(h('button', { type: 'button', style: 'margin-top:12px;width:auto;padding:0 18px', onclick: () => { cerrar(); op.alTerminar(); } }, 'Cerrar')); op.alTerminar(true); };
       pie.appendChild(aviso); pie.appendChild(h('button', { type: 'button', class: 'sec', style: 'width:auto;min-height:44px;padding:0 14px', onclick: pantallaElegir }, 'Elegir otro PDF')); pie.appendChild(btn);
-      caja.appendChild(pie); calc();
+      caja.appendChild(pie); pintar();
     };
     pantallaElegir();
   }
