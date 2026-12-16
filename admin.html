@@ -339,6 +339,7 @@ header>span{gap:6px!important;min-width:0}
 .av-cod{margin-top:12px}.av-cod>label{display:block;font-size:12.5px;font-weight:800;color:#4b5b67;margin-bottom:4px}.av-cod-r{display:flex;align-items:center;gap:8px;margin:6px 0}.av-cod-r b{min-width:80px;font-size:14px}.av-cod-f{color:#6b7785}.av-cod-r select{flex:1;min-width:0;min-height:40px;margin:0}.av-dlg-pie{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}.av-dlg-izq,.av-dlg-der{display:flex;gap:8px;flex-wrap:wrap}.av-anu{color:#b3261e!important;border-color:#e6b4b0!important}
 @media (max-width:560px){.av-bt-x{display:none}.av-tx-b button{min-width:44px;padding:0 10px;font-size:16px}.av-aj-t button{font-size:12px;padding:0 4px;gap:4px;flex:1 1 auto;min-height:44px}.av-aj-t .av-sec-n{padding:1px 7px;font-size:11.5px}.av-aj-c{padding:10px 8px}}
 .act-msg{background:#fdecea;border:1px solid #f0b8b3;color:#8a1c14;border-radius:10px;padding:8px 10px;margin:0 0 10px;font-size:13.5px;font-weight:700;max-width:760px}.act-msg.ok{background:#e6f2ea;border-color:#9fcfae;color:#0a5a28}.act-un{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#e8f1fb;border:1px solid #b6d0ee;border-radius:10px;padding:8px 10px;margin:0 0 10px;max-width:760px;position:sticky;top:56px;z-index:3}.act-un select{flex:1;min-width:150px;min-height:36px;margin:0;font-weight:700}.act-un-t{font-size:13.5px;color:#123a63}.act-un-x{width:auto;min-height:36px;padding:0 12px;margin:0}.act-t th.k,.act-t td.k{width:34px;padding-left:2px;padding-right:0}.act-t td.k input{width:20px;height:20px;margin:0;vertical-align:middle}.act-gr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff8e1;border:1px solid #f1d98a;border-radius:10px;padding:8px 10px;margin:0 0 10px;max-width:760px}.act-gr-t{flex:1;min-width:200px;font-size:13.5px;color:#5c4200;line-height:1.4}.act-bt{width:auto;min-height:36px;padding:0 18px;margin:0}.av-ro{min-height:36px;display:flex;align-items:center;padding:0 10px;border:1px solid #d9e2ec;border-radius:10px;background:#f1f5f9;font-weight:700;font-size:14px;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.av-seg-c.uno{grid-template-columns:1fr}.av-nuevos{background:#fff8e1;border:1px solid #f1d98a;border-radius:10px;padding:8px;margin-top:8px}.av-nv-t{font-size:12.5px;font-weight:800;color:#8a5a00;margin-bottom:6px}.av-nv{display:flex;align-items:center;gap:8px;margin-bottom:5px}.av-nv b{min-width:96px;font-size:14px}.av-nv select{flex:1;min-width:0;min-height:36px}
+.av-agr-box{background:#fff;border:1px solid #cfd8e3;border-radius:12px;padding:18px 20px;margin:0 0 10px;max-width:640px}.av-agr-tit{font-size:16px;font-weight:800;color:#0f172a;margin-bottom:10px}.av-agr-track{height:14px;background:#e3e9ef;border-radius:8px;overflow:hidden}.av-agr-fill{height:100%;background:#0a7a32;border-radius:8px;transition:width .25s ease}.av-agr-lin{display:flex;justify-content:space-between;gap:10px;margin:8px 0 6px;font-size:14px;color:#334155}.av-agr-lin b{color:#0f172a}.av-agr-box small{display:block;color:#64748b;font-size:12.5px;line-height:1.35}
 .av-agr-prog{background:#fff8e1;border:1px solid #f3d98b;color:#5f4a00;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:13.5px;font-weight:600}.av-agr-av{background:#fff3e0;border:1px solid #f5c98f;color:#7a4300;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:13px;font-weight:600;line-height:1.35}
 .av-res{font-size:14px;color:#4b5b67;margin:-4px 0 10px}.av-res b{color:#0f172a;font-size:15px}.av-hl{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:#1f2d27;margin:4px 0}
 .av-grid{display:grid;grid-template-columns:330px 1fr;gap:10px;align-items:stretch}
@@ -4273,11 +4274,11 @@ function oeAgrPiezas(archivo, porD, cods, actFija) { // un TXT → { piezas: [{ 
 function oeEnPoli(x, y, R) { // punto dentro de un conjunto de anillos (par-impar: un anillo dentro de otro es un hueco)
   let d = false; for (let q = 0; q < R.length; q++) { const r = R[q]; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) d = !d; } } return d;
 }
-async function oeAgrCalc(files, usarCache) { // files: [{ k, fecha, llave, archivo, topografo, act, sec, porD, cods:Set }] → { v, sups: [...], avisos: [...] }. Una superficie por actividad Y sector
+async function oeAgrCalc(files, usarCache, prog) { // files: [{ k, fecha, llave, archivo, topografo, act, sec, porD, cods:Set }] → { v, sups: [...], avisos: [...] }. Una superficie por actividad Y sector
   let tCed = performance.now(); const ceder = async () => { if (performance.now() - tCed > 30) { await new Promise(ok => setTimeout(ok, 0)); tCed = performance.now(); } }; // con muchos TXT el cálculo cede la pantalla cada 30 ms: no se congela
   const CV = {}, convF = [], cache = !!usarCache && files.length > 0 && files.every(f => f.h), stat = { hit: 0, miss: 0 }, nuevosS = [], S = {}, avisos = [], sinSec = [], r3 = v => Math.round(v * 1000) / 1000, r2 = v => Math.round(v * 100) / 100, opt = OE_OPT, ejes = !!(OEEJES && OEEJES.length);
-  for (const f of files) {
-    await ceder(); const todos = []; Object.keys(f.porD).forEach(d => { if (f.cods.has(d) && d !== 'SIN DESCRIPCION') f.porD[d].forEach(p => todos.push(p)); });
+  let nf_ = 0; for (const f of files) {
+    if (prog) prog(nf_++, files.length, 1); await ceder(); const todos = []; Object.keys(f.porD).forEach(d => { if (f.cods.has(d) && d !== 'SIN DESCRIPCION') f.porD[d].forEach(p => todos.push(p)); });
     const sc = f.sec ? { sec: f.sec, lado: null, k: null, man: true } : Object.assign(oeSectorDe(todos), { man: false }); // sector elegido al cargar, o el que dice el eje
     const r = oeAgrPiezas(f.archivo, f.porD, f.cods, f.act ? oeNom(f.act) : '');
     r.conv.forEach(q => { const fin = oeNom(q.a), reg = q.regla + (fin !== q.a ? ' + equivalencia' : ''), kq = q.cod + '|' + fin + '|' + reg, o = CV[kq] = CV[kq] || { cod: q.cod, act: fin, regla: reg, archivos: 0, puntos: 0 }; o.archivos++; o.puntos += q.n; convF.push([f.fecha, f.archivo, sc.sec, q.cod, q.n, fin, reg]); });
@@ -4288,7 +4289,8 @@ async function oeAgrCalc(files, usarCache) { // files: [{ k, fecha, llave, archi
   if (sinSec.length) { const why = ejes ? 'lejos del eje' : 'sin eje del plano'; if (sinSec.length > 3) avisos.push(sinSec.length + ' TXT sin sector (' + why + '). Asígnalos con ✎ en «Archivos TXT cargados».'); else sinSec.forEach(n => avisos.push(n + ': sin sector (' + why + '). Asígnalo con ✎.')); }
   const ll = p => { const g = tmInv(p[0], p[1]); return [Math.round(g[0] * 1e6) / 1e6, Math.round(g[1] * 1e6) / 1e6]; };
   const orden = (a, b) => (a.sec < b.sec ? -1 : a.sec > b.sec ? 1 : a.act < b.act ? -1 : a.act > b.act ? 1 : 0);
-  const sups = []; for (const s of Object.keys(S).map(k => S[k]).sort(orden)) {
+  const sLista = Object.keys(S).map(k => S[k]).sort(orden); let ns_ = 0; const sups = []; for (const s of sLista) {
+    if (prog) prog(ns_++, sLista.length, 2); await ceder();
     const cods = Array.from(s.cods).sort(), nom = s.act + ' · ' + s.sec, pt = oePts(s.act); // pt: actividad de puntos
     const fl = Object.keys(s.arch).map(k => s.arch[k]).sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.archivo < a.archivo ? -1 : b.archivo > a.archivo ? 1 : 0)); // del más reciente al más viejo
     const ksig = cache ? oeHash([OE_AGR_V, s.act, s.sec, Array.from(s.cods).sort().join(','), s.sin ? 1 : 0, JSON.stringify(opt)].concat(fl.map(f => f.k + ':' + f.h + ':' + f.pts.length), pt ? ['pts'] : []).join('|')) : ''; // la superficie solo se recalcula si cambió alguno de sus TXT
@@ -4355,7 +4357,7 @@ async function oeAgrObtener(L0, avance, rango) { // L0: filas por TXT y código 
       ks.forEach(k => { const a = arch[k], t = T[k]; if (!t) { crudos.push(k); return; } const porD = oePtsTxt(t); if (!porD) { crudos.push(k); return; } a.porD = porD; files.push(a); }); // a.h = marca del contenido del TXT (la usa el cuaderno de cada superficie)
       files.sort((a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : 0);
       if (avance) avance(ks.length, ks.length, 'calc');
-      const res = await oeAgrCalc(files, true); res.crudos = crudos.sort(); res.sig = sig; OEAGRM[sig] = res; if (rango) { OEAGRU[rango] = sig; CDB.set('oeagr_u|' + rango, sig); }
+      const res = await oeAgrCalc(files, true, (i, n, et) => { if (avance) avance(i, n, et === 1 ? 'c1' : 'c2'); }); res.crudos = crudos.sort(); res.sig = sig; OEAGRM[sig] = res; if (rango) { OEAGRU[rango] = sig; CDB.set('oeagr_u|' + rango, sig); }
       try { await CDB.set('oeagr|' + sig, res); const ix = (await CDB.get('oeagr_ix')) || []; ix.push(sig); while (ix.length > 6) CDB.del('oeagr|' + ix.shift()); await CDB.set('oeagr_ix', ix); } catch (e) {}
       return res;
     } finally { delete OEAGRB[sig]; }
@@ -4589,6 +4591,11 @@ function oeConvCuerpo(repinta) { // tabla de convenciones: cada código de activ
     h('div', { class: 'act-pie' }, 'Los bordes (' + Array.from(OE_BORDES).filter(x => x !== '0').join(', ') + ') no son actividad.'),
     sinCod ? h('div', { class: 'act-pie' }, sinCod + (sinCod === 1 ? ' TXT sin código' : ' TXT sin código') + ': la actividad sale del nombre del archivo' + (sinClas ? '. Sin clasificar: ' + sinClas + ' (usa ✎ Editar)' : '') + '.') : null) };
 }
+// Avance del agrupado de TXT: bajar (0–40 %), leer (40–52 %) y calcular superficies (52–100 %). El mapa solo sale al terminar.
+function oeAgrPct(P) { const f = P[1] ? P[0] / P[1] : 0, fa = P[2]; return Math.min(99, Math.round(!fa ? 40 * f : fa === 'calc' ? 40 : fa === 'c1' ? 40 + 12 * f : 52 + 48 * f)); }
+function oeAgrTxt(P) { return !P[1] && !P[2] ? 'Preparando…' : !P[2] ? 'Bajando TXT: ' + P[0] + ' de ' + P[1] : P[2] === 'c1' ? 'Leyendo los TXT: ' + P[0] + ' de ' + P[1] : P[2] === 'c2' ? 'Calculando superficies: ' + P[0] + ' de ' + P[1] : 'Preparando el cálculo…'; }
+function oeAgrBarraAct() { const P = OEAGRPROG, pc = oeAgrPct(P), f = document.querySelector('.av-agr-fill'), t = document.querySelector('.av-agr-pt'), q = document.querySelector('.av-agr-pc'), b = document.querySelector('.av-agr-prog b');
+  if (f) f.style.width = pc + '%'; if (t) t.textContent = oeAgrTxt(P); if (q) q.textContent = pc + ' %'; if (b) b.textContent = oeAgrTxt(P); }
 async function pintarOeAvance(c) {
   const dA = $('desde').value, hA = $('hasta').value, k = dA + '|' + hA; // avance del rango del filtro (Desde – Hasta), igual que los demás módulos
   if (!OEAV || OEAV.k !== k) {
@@ -4608,7 +4615,7 @@ async function pintarOeAvance(c) {
   const L0 = A0.filter(x => !OEAVF.top || x.llave === OEAVF.top);
   // Agrupado: una superficie por actividad. Viendo un solo TXT se muestra ese TXT tal cual (crudo)
   const modoAgr = OEMODO === 'agrupado' && !OEFOCO && L0.length > 0, ejesOk = !!OEEJES, sigAgr = modoAgr && ejesOk ? oeAgrSig(L0) : '', rangoAgr = oeAgrRango(), agrNuevo = modoAgr && ejesOk ? (OEAGRM[sigAgr] || null) : null, agrViejo = modoAgr && ejesOk && !agrNuevo && OEAGRU[rangoAgr] ? (OEAGRM[OEAGRU[rangoAgr]] || null) : null, AGR = agrNuevo || agrViejo, AGRVIEJO = !agrNuevo && !!agrViejo; OEAGRACT = sigAgr; // con un resultado anterior del mismo rango se ve ese mientras se actualiza
-  if (modoAgr && ejesOk && !agrNuevo && !OEAGRF[sigAgr] && !OEAGRB[sigAgr]) (OEAGRPROG = [0, 0], OEAGRT0 = Date.now(), oeAgrObtener(L0, (i, n, fase) => { OEAGRPROG = [i, n, fase || '']; const t = document.querySelector('.av-agr-prog b'); if (t) t.textContent = fase === 'calc' ? 'Calculando las superficies de ' + n + ' TXT… esto tarda unos minutos' : 'Bajando TXT: ' + i + ' de ' + n; }, rangoAgr)
+  if (modoAgr && ejesOk && !agrNuevo && !OEAGRF[sigAgr] && !OEAGRB[sigAgr]) (OEAGRPROG = [0, 0], OEAGRT0 = Date.now(), oeAgrObtener(L0, (i, n, fase) => { OEAGRPROG = [i, n, fase || '']; oeAgrBarraAct(); }, rangoAgr)
     .then(() => { if (Date.now() - OEAGRT0 > 4000) banner('✔ TXT agrupados. Ya puedes ver las actividades.', 'ok'); /* solo si tardó: así no tapa otros avisos */ if (OEAGRACT === sigAgr && MOD === 'oe' && OETAB === 'avance') { const y = window.scrollY; pintarOe(); window.scrollTo(0, y); } })
     .catch(() => { OEAGRF[sigAgr] = true; if (OEAGRACT === sigAgr && MOD === 'oe' && OETAB === 'avance') pintarOe(); }));
   const A = AGR ? oeAgrFilas(AGR).concat(L0.filter(x => AGR.crudos.indexOf(oeAgrArchK(x)) >= 0)) : A0; // los TXT que no se pudieron agrupar (sin coordenadas planas o sin bajar) se muestran crudos
@@ -4713,9 +4720,14 @@ async function pintarOeAvance(c) {
   const selTop = tops.length > 1 ? (() => { const s2 = h('select', { style: 'width:auto;min-width:200px', onchange: () => { OEAVF.top = s2.value; pintarOe(); } }, h('option', { value: '' }, 'Cargado por: todos'), tops.map(l => h('option', { value: l }, nomTop((A0.find(x => x.llave === l && x.topografo) || {}).topografo, l) || l))); s2.value = OEAVF.top; return s2; })() : null;
   { const a = $('oeH2Acc'); if (a) { a.textContent = ''; if (oeEd()) a.appendChild(h('button', { type: 'button', class: 'av-cargar av-bl-carga', onclick: () => cargarLevDash() }, '⬆ Cargar TXT')); } } // al lado del título, sin fila propia
   OEAVF.sec = ''; // el sector se elige con su casilla en «Qué ver»
+  if (modoAgr && !AGR && !OEAGRF[sigAgr]) { // agrupando: solo la barra de avance; el mapa sale al llegar al 100 %
+    const pc = oeAgrPct(OEAGRPROG);
+    c.appendChild(h('div', { class: 'av-agr-box' }, h('div', { class: 'av-agr-tit' }, 'Agrupando los TXT por actividad'), h('div', { class: 'av-agr-track' }, h('div', { class: 'av-agr-fill', style: 'width:' + pc + '%' })),
+      h('div', { class: 'av-agr-lin' }, h('span', { class: 'av-agr-pt' }, oeAgrTxt(OEAGRPROG)), h('b', { class: 'av-agr-pc' }, pc + ' %')), h('small', {}, 'Solo la primera vez en este equipo: queda guardado y después abre al instante. El mapa sale al llegar al 100 %.')));
+    return; }
   const tarj = h('div', { class: 'av-tarj' }); c.appendChild(tarj);
   tarj.appendChild(h('div', { class: 'av-top av-bl-mapa' }, h('div', { class: 'av-res', style: 'flex:1;min-width:200px;margin:0' }, kA.el, ' · ', kD.el, ' · ', kC.el), selTop));
-  if (modoAgr && (!AGR || AGRVIEJO)) tarj.appendChild(h('div', { class: 'av-agr-prog' }, OEAGRF[sigAgr] ? '⚠ No se pudo agrupar. Se ven los TXT tal cual.' : [h('span', {}, '⏳ Agrupando los TXT por actividad. '), h('b', {}, OEAGRPROG[2] === 'calc' ? 'Calculando las superficies de ' + OEAGRPROG[1] + ' TXT… esto tarda unos minutos' : OEAGRPROG[1] ? 'Bajando TXT: ' + OEAGRPROG[0] + ' de ' + OEAGRPROG[1] : ''), h('small', { style: 'display:block;font-weight:400;margin-top:2px' }, 'Solo la primera vez en este equipo: queda guardado y después abre al instante. Este aviso se quita solo al terminar.')]));
+  if (modoAgr && (!AGR || AGRVIEJO)) tarj.appendChild(h('div', { class: 'av-agr-prog' }, OEAGRF[sigAgr] ? '⚠ No se pudo agrupar. Se ven los TXT tal cual.' : [h('span', {}, '⏳ Agrupando los TXT por actividad. '), h('b', {}, oeAgrTxt(OEAGRPROG)), h('small', { style: 'display:block;font-weight:400;margin-top:2px' }, 'Solo la primera vez en este equipo: queda guardado y después abre al instante. Este aviso se quita solo al terminar.')]));
   if (AGR && (AGR.avisos.length || AGR.crudos.length)) tarj.appendChild(h('div', { class: 'av-agr-av' }, AGR.avisos.map(t => h('div', {}, '⚠ ' + t)), AGR.crudos.length ? h('div', {}, '⚠ ' + AGR.crudos.length + (AGR.crudos.length === 1 ? ' TXT sin agrupar.' : ' TXT sin agrupar.')) : null));
   // panel de actividades (leyenda) + mapa
   const lista = h('div', { class: 'av-lista' + (AGR ? ' con-sec' : '') });
