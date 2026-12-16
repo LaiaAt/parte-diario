@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   // Versión de la app. AL PUBLICAR: subir este número y CACHE de sw.js (pd-v<número>) al mismo valor.
-  var VERSION = 546;
+  var VERSION = 547;
   var CLAVE = 'pd_marca', DIA = 24 * 3600e3;
   var NEUTRO = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   var K = '', TS = 0, pidiendo = false, esperas = [];
@@ -118,8 +118,14 @@
       root.caches.keys().then(function (ks) {
         var n = 0; ks.forEach(function (k) { var m = /^pd-v(\d+)$/.exec(k); if (m) n = Math.max(n, +m[1]); });
         var nueva = n > VERSION;
-        d.textContent = nueva ? 'v' + VERSION + ' · ya hay la v' + n + ': cierra y abre la app' : 'v' + VERSION;
+        d.textContent = nueva ? 'v' + VERSION + ' · ya hay la v' + n + ' · toca el letrero verde' : 'v' + VERSION;
         d.style.background = nueva ? '#fde9a8' : 'rgba(255,255,255,.88)'; d.style.borderColor = nueva ? '#d9a400' : '#d5dbe1';
+        // Letrero grande para actualizar con un toque (también cuando el aparato se abrió sin que la versión nueva avisara sola)
+        if (nueva && !root.document.getElementById('nuevaVer')) {
+          var b = root.document.createElement('button'); b.id = 'nuevaVer'; b.type = 'button'; b.textContent = '🔄 Hay una versión nueva · toca aquí para actualizar';
+          b.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99999;background:#0a7a32;color:#fff;border:0;border-radius:24px;padding:12px 20px;font-weight:800;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;width:auto;max-width:92vw';
+          b.onclick = function () { root.location.reload(); }; root.document.body.appendChild(b);
+        }
       }).catch(function () {});
     }
     revisar();
