@@ -1773,41 +1773,145 @@ function vistaViajes(c) {
   }
   pintaLista();
 }
-const COLS_TR = ['Fecha', 'Hora salida', 'Reporte', 'Valera', 'Placa', 'Empresa', 'Conductor', 'Usuario que registró', 'Material', 'UF', 'Origen', 'Destino', 'Km', '% carga', 'm3 confirmado', 'Estado', 'Alertas', 'Movimiento', 'm3 albarán', 'Máquina que cargó'];
-// Tabla consolidada (Fecha × Usuario que registró × Material) para los Excel de Transportes
-const COLS_CONS = ['Fecha', 'Usuario que registró', 'Material', 'Viajes', 'm³ albarán', 'm³ confirmado', 'Diferencia m³'];
-function consolidadoTr(L) {
-  const M = {}, r2 = x => Math.round(x * 100) / 100;
-  L.forEach(v => { const k = [v.fecha, v.creado_por || v.usuario || '—', v.material || '—'].join('|'), o = (M[k] = M[k] || { f: v.fecha, u: v.creado_por || v.usuario || '—', m: v.material || '—', n: 0, a: 0, c: 0 }); o.n++; o.a += Number(v.vol_albaran) || 0; o.c += Number(v.cant) || 0; });
-  const rows = Object.values(M).sort((x, y) => (x.f + x.u + x.m).localeCompare(y.f + y.u + y.m)).map(o => [o.f, o.u, o.m, o.n, r2(o.a), r2(o.c), r2(o.a - o.c)]);
-  const t = rows.reduce((z, r) => [z[0] + r[3], z[1] + r[4], z[2] + r[5], z[3] + r[6]], [0, 0, 0, 0]);
-  return { rows, total: ['TOTAL', '', '', t[0], r2(t[1]), r2(t[2]), r2(t[3])] };
+// ===== Excel de Transportes: «1. Consolidado» (resumen general) y «2. Detalle» (todo lo registrado) =====
+// Origen y destino ESTANDARIZADOS: el lado de la obra es siempre una UF (UF 1…UF 7) o «Campamento 235» (con su abscisa aparte); el otro lado es un sitio creado en la app.
+const RX_ABS = /K\s?\d{1,3}\s?\+\s?\d{1,3}/i;
+const absDe = t => { const m = String(t || '').match(RX_ABS); return m ? m[0].toUpperCase().replace(/\s/g, '') : ''; };
+const textoObra = v => String((v.mov === 'RECIBE' ? v.destino : v.origen) || '').trim();
+const textoSitio = v => String((v.mov === 'RECIBE' ? v.origen : v.destino) || '').trim();
+function ladoObra(v) {
+  const s = textoObra(v);
+  if (/campamento\s*235/i.test(s)) return 'Campamento 235';
+  if (v.uf && v.uf !== 'OTRO') return 'UF ' + v.uf;
+  const m = s.match(/UF\s*(\d)/i); return m ? 'UF ' + m[1] : 'Sin UF';
 }
-const filaTr = v => [v.fecha, v.hora_salida, repNum(v) || '', v.n_valera, v.placa, v.empresa, v.conductor, v.creado_por || v.usuario || '', v.material, ufTxt(v), oriV(v), desV(v), v.km, pctV(v) === null ? '' : pctV(v), v.cant, v.estado, v.alertas, v.mov === 'RECIBE' ? 'RECIBE' : 'ENTREGA', v.vol_albaran === undefined ? '' : v.vol_albaran, v.maquina || ''];
-async function csvTr() {
-  const cols = COLS_TR.concat(['Ubicación origen', 'Tipo de volqueta', 'Vol. nominal volqueta (m³)', 'Vol. comprobado' + (MARCA.s ? ' ' + MARCA.s : '') + ' (m³)', 'Memoria de cálculo', 'Sitio (disposición/proveedor)', 'Sitio latitud', 'Sitio longitud', 'Sitio radio (m)', 'Sitio recibe']);
+function sitioStd(v) {
+  const t = textoSitio(v), U = t.toUpperCase(), rec = v.mov === 'RECIBE';
+  if (!t) return 'Sin clasificar';
+  const reg = ((TR.geo && TR.geo.sitios) || TR.sitios || []).map(x => String(x.n || '').trim()).filter(Boolean);
+  const ex = reg.find(n => n.toUpperCase() === U); if (ex) return ex;
+  if (/MINERSA/.test(U)) return 'MINERSA';
+  if (/DROMO/.test(U)) return rec ? 'CANTERA DROMOS' : 'MINERSA'; // MINERSA hace parte de DROMOS
+  if (/RECICLAD|INDUSTRIA/.test(U)) return 'RECICLADOS INDUSTRIALES DE COLOMBIA';
+  if (/DISPOAMBIENTAL|BOTADERO/.test(U)) return 'DISPOAMBIENTAL';
+  if (/VILLAMAR|ARENAS Y GRAVAS/.test(U)) return 'ARENAS Y GRAVAS VILLAMARIA';
+  if (/VECOAGREINT/.test(U)) return 'VECOAGREINT';
+  if (RX_ABS.test(t) || /^\d+$/.test(t) || /^UF\s*\d$/i.test(t)) return 'Sin clasificar';
+  return rec ? U : 'Sin clasificar'; // proveedor nuevo (texto libre al recibir) se respeta; un destino que no es sitio de la app queda por clasificar
+}
+const oriStd = v => v.mov === 'RECIBE' ? sitioStd(v) : ladoObra(v);
+const desStd = v => v.mov === 'RECIBE' ? ladoObra(v) : sitioStd(v);
+const abscV = v => absDe(textoObra(v)) || absDe(textoSitio(v));
+const porCorregir = v => (sitioStd(v) === 'Sin clasificar' || ladoObra(v) === 'Sin UF') ? 'Escrito en la app: ' + (v.origen || '—') + '  →  ' + (v.destino || '—') : '';
+const xlVerde = 'FF1B5E20', xlBd = { style: 'thin', color: { argb: 'FFCFD8DC' } }, xlB4 = { top: xlBd, left: xlBd, bottom: xlBd, right: xlBd };
+const xlPinta = (ce, argb) => { ce.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb } }; };
+const xlR2 = x => Math.round(x * 100) / 100;
+function xlEncab(ws, n, titulo, L) {
+  ws.mergeCells(1, 1, 1, n); ws.getCell('A1').value = titulo + ' — ' + MARCA.n; ws.getCell('A1').font = { bold: true, size: 15, color: { argb: xlVerde } }; ws.getRow(1).height = 26;
+  ws.mergeCells(2, 1, 2, n); ws.getCell('A2').value = 'Periodo: ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value) + '  ·  ' + L.length + ' viajes  ·  Generado ' + new Date().toLocaleString('es-CO'); ws.getCell('A2').font = { size: 10, color: { argb: 'FF607D8B' } };
+}
+// Datos de referencia de volquetas y sitios (para las últimas columnas del Detalle)
+function refTr() {
   const VQ = {}; (TR.volquetas || []).forEach(x => { VQ[String(x.placa).toUpperCase()] = x; });
   const ST = {}; ((TR.geo && TR.geo.sitios) || TR.sitios || []).forEach(x => { ST[String(x.n).trim().toUpperCase()] = x; });
-  const ext = v => { const q = VQ[String(v.placa).toUpperCase()] || {}, nm = String(sitioDe(v) || '').trim(), st = ST[nm.toUpperCase()] || {}, m = q.memorias || [];
-    return [tieneGps(v) ? mapaUrl(v) : '', q.tipo || v.tipo || '', q.nominal === undefined ? '' : q.nominal, q.capacidad === undefined || q.capacidad === null ? '' : q.capacidad, m.length ? m[m.length - 1] : '', nm, st.lat === undefined ? '' : st.lat, st.lon === undefined ? '' : st.lon, st.radio === undefined ? '' : st.radio, st.recibe || '']; };
-  const rows = viajesTr().map(v => filaTr(v).concat(ext(v)));
-  const arch = 'Transportes_' + $('desde').value + '_' + $('hasta').value, msgX = $('xlsxMsg');
-  try { // Excel ordenado: Viajes (origen, destino y volumen), Origen y destino, Detalle (todo lo demás) y Consolidado
+  return { vq: v => VQ[String(v.placa).toUpperCase()] || {}, st: v => ST[String(sitioStd(v)).toUpperCase()] || {} };
+}
+const GRUPO_COLOR = { 'VIAJE': 'FF455A64', 'DE DÓNDE  →  A DÓNDE': 'FF1565C0', 'CARGA': 'FF2E7D32', 'VOLUMEN (m³)': 'FFE65100', 'VOLQUETA': 'FF6A1B9A', 'AVISOS': 'FF8D6E63', 'FOTOS': 'FF0D3B66', 'REFERENCIA': 'FF607D8B' };
+// [grupo, título, ancho, tipo (t texto, f fecha, n número, n0 entero, l mapa, img foto), valor(v)]
+function colsDet(ref, fotos) {
+  const dif = v => Number(v.vol_albaran) > 0 && Number(v.cant) > 0 ? xlR2(Number(v.vol_albaran) - Number(v.cant)) : '';
+  const num = x => x === '' || x === undefined || x === null || isNaN(Number(x)) ? '' : Number(x);
+  const C = [
+    ['VIAJE', 'Fecha', 11, 'f', v => v.fecha], ['VIAJE', 'Hora', 7, 't', v => v.hora_salida || ''], ['VIAJE', 'Reporte', 9, 't', v => repNum(v) || ''], ['VIAJE', 'Valera', 9, 't', v => v.n_valera || ''], ['VIAJE', 'Movimiento', 11, 't', v => v.mov === 'RECIBE' ? 'RECIBE' : 'ENTREGA'], ['VIAJE', 'Registró', 18, 't', v => v.creado_por || v.usuario || ''],
+    ['DE DÓNDE  →  A DÓNDE', 'Origen', 38, 't', oriStd], ['DE DÓNDE  →  A DÓNDE', 'Destino', 38, 't', desStd], ['DE DÓNDE  →  A DÓNDE', 'Abscisa', 11, 't', abscV], ['DE DÓNDE  →  A DÓNDE', 'Km', 7, 'n', v => num(v.km)],
+    ['CARGA', 'Material', 22, 't', v => v.material || ''], ['CARGA', 'Máquina que cargó', 24, 't', v => v.maquina || ''],
+    ['VOLUMEN (m³)', 'm³ albarán', 12, 'n', v => Number(v.vol_albaran) > 0 ? Number(v.vol_albaran) : ''], ['VOLUMEN (m³)', 'm³ confirmado', 13, 'n', v => Number(v.cant) > 0 ? Number(v.cant) : ''], ['VOLUMEN (m³)', 'Diferencia', 11, 'n', dif], ['VOLUMEN (m³)', '% carga', 9, 'n0', v => { const p = pctV(v); return p === null ? '' : p; }],
+    ['VOLQUETA', 'Placa', 9, 't', v => v.placa], ['VOLQUETA', 'Empresa', 18, 't', v => v.empresa || ''], ['VOLQUETA', 'Conductor', 18, 't', v => v.conductor || ''], ['VOLQUETA', 'Tipo', 14, 't', v => ref.vq(v).tipo || v.tipo || ''],
+    ['AVISOS', 'Foto albarán', 12, 't', v => v.estado || ''], ['AVISOS', 'Alertas', 32, 't', v => v.alertas || ''], ['AVISOS', 'Por corregir', 36, 't', porCorregir], ['AVISOS', 'Ubicación', 14, 'l', v => v]];
+  if (fotos) C.push(['FOTOS', 'Foto volqueta', 24, 'img', null], ['FOTOS', 'Foto albarán ', 24, 'img', null]);
+  C.push(['REFERENCIA', 'Vol. nominal volqueta (m³)', 14, 'n', v => num(ref.vq(v).nominal)], ['REFERENCIA', 'Vol. comprobado' + (MARCA.s ? ' ' + MARCA.s : '') + ' (m³)', 14, 'n', v => num(ref.vq(v).capacidad)],
+    ['REFERENCIA', 'Sitio latitud', 11, 'n', v => num(ref.st(v).lat)], ['REFERENCIA', 'Sitio longitud', 11, 'n', v => num(ref.st(v).lon)], ['REFERENCIA', 'Sitio recibe', 10, 't', v => ref.st(v).recibe || '']);
+  return C;
+}
+// Hoja 1: resumen general, de lo general a lo particular
+function trConsolidado(wb, L) {
+  const ws = wb.addWorksheet('1. Consolidado', { views: [{ showGridLines: false }], pageSetup: { orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+  const N = 5; ws.columns = [60, 10, 14, 15, 12].map(w => ({ width: w })); xlEncab(ws, N, 'CONSOLIDADO DE TRANSPORTES', L);
+  const alb = v => Number(v.vol_albaran) || 0, conf = v => Number(v.cant) || 0, TA = L.reduce((z, v) => z + alb(v), 0);
+  let r = 4;
+  const banda = (t, color) => { ws.mergeCells(r, 1, r, N); const ce = ws.getCell(r, 1); ce.value = t; ce.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } }; ce.alignment = { vertical: 'middle' }; for (let k = 1; k <= N; k++) xlPinta(ws.getCell(r, k), color); ws.getRow(r).height = 22; r++; };
+  const cab = t => { ['', 'Viajes', 'm³ albarán', 'm³ confirmado', '% del m³'].forEach((x, i) => { const ce = ws.getCell(r, i + 1); ce.value = i ? x : t; ce.font = { bold: true, color: { argb: 'FF37474F' } }; xlPinta(ce, 'FFECEFF1'); ce.border = xlB4; ce.alignment = { horizontal: i ? 'center' : 'left', vertical: 'middle' }; }); r++; };
+  const fila = (nom, o, neg) => { const row = ws.getRow(r++); [nom, o.n, xlR2(o.a), xlR2(o.c), TA ? o.a / TA : 0].forEach((x, i) => { const ce = row.getCell(i + 1); ce.value = x; ce.border = xlB4; if (i >= 2) { ce.numFmt = i === 4 ? '0.0%' : '#,##0.00'; ce.alignment = { horizontal: 'right' }; } if (i === 1) ce.alignment = { horizontal: 'center' }; if (neg) ce.font = { color: { argb: 'FFC62828' }, bold: i === 0 }; else if (i === 0) ce.font = { bold: true }; }); row.height = 18; };
+  const tabla = (titulo, color, clave, orden, encCol) => {
+    const M = {}; L.forEach(v => { const k = clave(v), o = (M[k] = M[k] || { n: 0, a: 0, c: 0 }); o.n++; o.a += alb(v); o.c += conf(v); });
+    const ks = Object.keys(M).sort(orden || ((x, y) => M[y].a - M[x].a || M[y].n - M[x].n)); banda(titulo, color); cab(encCol);
+    const ini = r; ks.forEach(k => fila(k, M[k], k === 'Sin clasificar' || /Sin clasificar|Sin UF/.test(k)));
+    const tot = ws.getRow(r++), fin = r - 2; tot.getCell(1).value = 'TOTAL';
+    [[2, '#,##0'], [3, '#,##0.00'], [4, '#,##0.00'], [5, '0.0%']].forEach(a => { const col = ws.getColumn(a[0]).letter, ce = tot.getCell(a[0]); ce.value = { formula: 'SUM(' + col + ini + ':' + col + fin + ')' }; ce.numFmt = a[1]; ce.alignment = { horizontal: a[0] === 2 ? 'center' : 'right' }; });
+    for (let k = 1; k <= N; k++) { const ce = tot.getCell(k); ce.font = { bold: true }; xlPinta(ce, 'FFCFD8DC'); ce.border = xlB4; } tot.height = 20; r++;
+  };
+  // Resumen general: lo que sale y lo que llega a la obra
+  banda('RESUMEN GENERAL', xlVerde); cab('');
+  const S = L.filter(v => v.mov !== 'RECIBE'), Rb = L.filter(v => v.mov === 'RECIBE'), sum = A => A.reduce((z, v) => { z.n++; z.a += alb(v); z.c += conf(v); return z; }, { n: 0, a: 0, c: 0 });
+  fila('Salen de la obra (entregados)', sum(S)); fila('Llegan a la obra (recibidos)', sum(Rb)); fila('TOTAL DEL PERIODO', sum(L));
+  ws.getRow(r - 1).eachCell(ce => { ce.font = { bold: true }; xlPinta(ce, 'FFCFD8DC'); });
+  const sc = L.filter(v => sitioStd(v) === 'Sin clasificar' || ladoObra(v) === 'Sin UF').length;
+  if (sc) { ws.mergeCells(r, 1, r, N); const ce = ws.getCell(r, 1); ce.value = '⚠ ' + sc + ' viaje' + (sc === 1 ? '' : 's') + ' con origen o destino sin clasificar: se ven en «2. Detalle», columna «Por corregir».'; ce.font = { color: { argb: 'FFC62828' }, bold: true }; r++; }
+  r++;
+  tabla('DE DÓNDE SALE — origen', 'FF1565C0', oriStd, null, 'Origen');
+  tabla('A DÓNDE VA — destino', 'FFE65100', desStd, null, 'Destino');
+  tabla('RECORRIDOS — origen → destino', 'FF455A64', v => oriStd(v) + '  →  ' + desStd(v), null, 'Origen  →  Destino');
+  tabla('MATERIAL', 'FF2E7D32', v => v.material || '—', null, 'Material');
+  tabla('POR DÍA', 'FF607D8B', v => v.fecha, (x, y) => x.localeCompare(y), 'Fecha');
+  // los días se muestran como dd/mm/aaaa
+  ws.eachRow(row => { const ce = row.getCell(1); if (typeof ce.value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ce.value)) ce.value = fmtF(ce.value); });
+}
+// Hoja 2: todo lo registrado, con las columnas agrupadas por tema (como en «Origen y destino»)
+async function trDetalle(wb, L, o) {
+  const fotos = !!(o && o.fotos), msg = o && o.msg, CD = colsDet(refTr(), fotos), n = CD.length, ini = 5;
+  const ws = wb.addWorksheet('2. Detalle', { views: [{ state: 'frozen', xSplit: 3, ySplit: 4 }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+  ws.columns = CD.map(c => ({ width: c[2] })); ws.properties.outlineLevelCol = 1;
+  CD.forEach((c, i) => { if (c[0] === 'VOLQUETA' || c[0] === 'AVISOS' || c[0] === 'REFERENCIA') ws.getColumn(i + 1).outlineLevel = 1; });
+  xlEncab(ws, n, 'DETALLE DE VIAJES', L);
+  for (let i = 0; i < n;) { let j = i; while (j + 1 < n && CD[j + 1][0] === CD[i][0]) j++; if (j > i) ws.mergeCells(3, i + 1, 3, j + 1); const ce = ws.getCell(3, i + 1); ce.value = CD[i][0]; ce.font = { bold: true, size: 11, color: { argb: 'FFFFFFFF' } }; ce.alignment = { horizontal: 'center', vertical: 'middle' }; for (let k = i; k <= j; k++) xlPinta(ws.getCell(3, k + 1), GRUPO_COLOR[CD[i][0]]); i = j + 1; }
+  ws.getRow(3).height = 22;
+  const hr = ws.getRow(4); CD.forEach((c, i) => { const ce = hr.getCell(i + 1); ce.value = c[1].trim(); ce.font = { bold: true, color: { argb: 'FFFFFFFF' } }; xlPinta(ce, GRUPO_COLOR[c[0]]); ce.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; ce.border = xlB4; }); hr.height = 30;
+  ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: n } };
+  const iO = CD.findIndex(c => c[1] === 'Origen') + 1, iD = iO + 1, iF = CD.findIndex(c => c[3] === 'img'), iAl = CD.findIndex(c => c[1] === 'Alertas') + 1, iPc = CD.findIndex(c => c[1] === 'Por corregir') + 1;
+  for (let i = 0; i < L.length; i += 5) {
+    const lote = L.slice(i, i + 5); let FT = {};
+    if (fotos) { if (msg) msg.textContent = 'Descargando fotos… ' + i + ' de ' + L.length; const r = await api({ accion: 'admin_tr_fotos', llave: LLAVE, cods: lote.map(v => v.cod) }).catch(() => ({ ok: false })); FT = (r.ok && r.fotos) || {}; }
+    for (const v of lote) {
+      const f = FT[v.cod] || {}, row = ws.addRow(CD.map(c => c[3] === 'img' ? '' : c[3] === 'l' ? (tieneGps(v) ? { text: 'Abrir en Maps', hyperlink: mapaUrl(v) } : '') : c[3] === 'f' ? fmtF(c[4](v)) : c[4](v))), k0 = row.number - ini;
+      row.height = fotos ? 96 : 19; row.alignment = { vertical: 'middle' };
+      row.eachCell({ includeEmpty: true }, (ce, k) => { if (k > n) return; ce.border = xlB4; const t = CD[k - 1][3]; if (k0 % 2) xlPinta(ce, 'FFF6F8F9'); if (t === 'n') { ce.numFmt = '#,##0.00'; ce.alignment = { vertical: 'middle', horizontal: 'right' }; } if (t === 'n0') { ce.numFmt = '0'; ce.alignment = { vertical: 'middle', horizontal: 'right' }; } if (t === 'l' && ce.value && ce.value.hyperlink) ce.font = { color: { argb: 'FF0563C1' }, underline: true }; });
+      xlPinta(row.getCell(iO), 'FFE3F0FC'); xlPinta(row.getCell(iD), 'FFFFEFD9'); row.getCell(iO).font = { bold: true }; row.getCell(iD).font = { bold: true };
+      if (v.alertas) { row.getCell(iAl).font = { color: { argb: 'FFC62828' } }; row.getCell(iAl).alignment = { vertical: 'middle', wrapText: true }; }
+      if (porCorregir(v)) { row.getCell(iPc).font = { color: { argb: 'FFC62828' }, bold: true }; row.getCell(iPc).alignment = { vertical: 'middle', wrapText: true }; }
+      if (fotos) for (const [k, d] of [[iF, f.c], [iF + 1, f.r]]) { const m = await miniatura(d, 320); if (m) { const id = wb.addImage({ base64: m.url, extension: 'jpeg' }); ws.addImage(id, { tl: { col: k, row: row.number - 1 }, ext: { width: 125, height: Math.min(92, Math.round(125 * m.h / m.w)) } }); } }
+    }
+  }
+  const fin = ws.rowCount, tot = ws.addRow([]); tot.height = 22; tot.getCell(1).value = 'TOTALES'; tot.getCell(iO).value = L.length + ' viajes';
+  ['m³ albarán', 'm³ confirmado', 'Diferencia'].forEach(nm => { const k = CD.findIndex(c => c[1] === nm) + 1, col = ws.getColumn(k).letter; tot.getCell(k).value = { formula: 'SUBTOTAL(109,' + col + ini + ':' + col + fin + ')' }; tot.getCell(k).numFmt = '#,##0.00'; });
+  tot.eachCell({ includeEmpty: true }, (ce, k) => { if (k <= n) { ce.font = { bold: true }; xlPinta(ce, 'FFCFD8DC'); ce.border = xlB4; } });
+}
+async function trLibro(L, o) {
+  await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+  const wb = new ExcelJS.Workbook(); wb.created = new Date(); trConsolidado(wb, L); await trDetalle(wb, L, o); return wb;
+}
+const ordenTr = A => A.slice().sort((a, b) => (a.fecha + (a.hora_salida || '')).localeCompare(b.fecha + (b.hora_salida || '')));
+async function csvTr() {
+  const L = ordenTr(viajesTr()), arch = 'Transportes_' + $('desde').value + '_' + $('hasta').value, msgX = $('xlsxMsg');
+  if (!L.length) { if (msgX) msgX.textContent = 'No hay viajes para exportar.'; return; }
+  try {
     if (msgX) msgX.textContent = 'Preparando Excel…';
-    await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
-    const wb = new ExcelJS.Workbook(); wb.created = new Date(); const LL = viajesTr().slice().sort((a, b) => (a.fecha + (a.hora_salida || '')).localeCompare(b.fecha + (b.hora_salida || '')));
-    trHojasBase(wb, LL);
-    const wd = wb.addWorksheet('Detalle', { views: [{ state: 'frozen', xSplit: 0, ySplit: 1 }] }), BD = { style: 'thin', color: { argb: 'FFCFD8DC' } };
-    wd.columns = cols.map((c, i) => ({ width: Math.min(34, Math.max(10, String(c).length + 3, ...rows.slice(0, 150).map(r => String(r[i] === undefined || r[i] === null ? '' : r[i]).length + 1))) }));
-    const h0 = wd.getRow(1); cols.forEach((c, i) => { const ce = h0.getCell(i + 1); ce.value = c; ce.font = { bold: true, color: { argb: 'FFFFFFFF' } }; ce.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF607D8B' } }; ce.alignment = { vertical: 'middle', wrapText: true }; }); h0.height = 30;
-    rows.forEach(r => wd.addRow(r.map(v => (typeof v === 'string' && v.trim() !== '' && /^-?\d+([.,]\d+)?$/.test(v.trim()) && !/^0\d/.test(v.trim())) ? Number(v.trim().replace(',', '.')) : v)));
-    wd.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cols.length } };
-    { const cn = consolidadoTr(LL), wc = wb.addWorksheet('Consolidado', { views: [{ state: 'frozen', ySplit: 1 }] }); wc.columns = [11, 24, 22, 9, 13, 14, 14].map(w => ({ width: w }));
-      const hc = wc.getRow(1); COLS_CONS.forEach((t, i) => { const ce = hc.getCell(i + 1); ce.value = t; ce.font = { bold: true, color: { argb: 'FFFFFFFF' } }; ce.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B5E20' } }; });
-      cn.rows.concat([cn.total]).forEach((r, k) => { const row = wc.addRow(r.map((x, i) => i === 0 && k < cn.rows.length ? fmtF(x) : x)); if (k === cn.rows.length) row.font = { bold: true }; }); wc.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: COLS_CONS.length } }; }
-    const buf = await wb.xlsx.writeBuffer(); bajar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), arch + '.xlsx'); if (msgX) msgX.textContent = '✔ Excel listo (' + LL.length + ' viajes).'; return;
+    const wb = await trLibro(L, { fotos: false, msg: msgX }), buf = await wb.xlsx.writeBuffer();
+    bajar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), arch + '.xlsx'); if (msgX) msgX.textContent = '✔ Excel listo (' + L.length + ' viajes).'; return;
   } catch (e) { console.error(e); if (msgX) msgX.textContent = ''; }
-  if (window.XLSX) { { const cn = consolidadoTr(viajesTr()); excelHoja('Viajes', cols, rows, arch + '.xlsx', [{ nombre: 'Consolidado', cols: COLS_CONS, rows: cn.rows.concat([cn.total]) }]); return; } }
+  // sin conexión a la librería de Excel: archivo sencillo (Consolidado + Detalle)
+  const CD = colsDet(refTr(), false), cols = CD.map(c => c[1]), rows = L.map(v => CD.map(c => c[3] === 'l' ? (tieneGps(v) ? mapaUrl(v) : '') : c[3] === 'f' ? fmtF(c[4](v)) : c[4](v)));
+  if (window.XLSX) { const M = {}; L.forEach(v => { const k = oriStd(v) + '|' + desStd(v), o = (M[k] = M[k] || [oriStd(v), desStd(v), 0, 0, 0]); o[2]++; o[3] += Number(v.vol_albaran) || 0; o[4] += Number(v.cant) || 0; });
+    excelHoja('Detalle', cols, rows, arch + '.xlsx', null, { numerar: true, pre: { nombre: 'Consolidado', aoa: [['Origen', 'Destino', 'Viajes', 'm³ albarán', 'm³ confirmado']].concat(Object.values(M).map(o => [o[0], o[1], o[2], xlR2(o[3]), xlR2(o[4])])), cols: [{ wch: 34 }, { wch: 34 }, { wch: 10 }, { wch: 14 }, { wch: 15 }] } }); return; }
   const out = [cols.map(csvCelda).join(';')].concat(rows.map(r => r.map(csvCelda).join(';')));
   bajar(new Blob(['\ufeff' + out.join('\r\n')], { type: 'text/csv;charset=utf-8' }), arch + '.csv');
 }
@@ -1860,103 +1964,13 @@ async function zipAlbaranes() {
 }
 function cargarScript(src) { return new Promise((ok, no) => { if (window.ExcelJS) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('script')); document.head.appendChild(s); }); }
 function miniatura(data, ancho) { return new Promise(res => { if (!data) return res(''); const im = new Image(); im.onload = () => { const k = Math.min(1, ancho / im.naturalWidth), cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); res({ url: cv.toDataURL('image/jpeg', 0.72), w: cv.width, h: cv.height }); }; im.onerror = () => res(''); im.src = data; }); }
-// Hojas limpias del Excel de Transportes: «Viajes» (lo principal: de dónde sale, a dónde va y cuántos m³) y «Origen y destino» (volumen por recorrido). El resto de datos va aparte, en «Detalle».
-function trHojasBase(wb, L) {
-  const VERDE = 'FF1B5E20', BD = { style: 'thin', color: { argb: 'FFCFD8DC' } }, B4 = { top: BD, left: BD, bottom: BD, right: BD };
-  const pinta = (ce, argb) => { ce.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb } }; };
-  const r2 = x => Math.round(x * 100) / 100, pos = x => Number(x) > 0 ? Number(x) : '';
-  const per = fmtF($('desde').value) + ' al ' + fmtF($('hasta').value) + '  ·  ' + L.length + ' viajes  ·  Generado ' + new Date().toLocaleString('es-CO');
-  const encab = (ws, n, titulo) => { ws.mergeCells(1, 1, 1, n); ws.getCell('A1').value = titulo + ' — ' + MARCA.n; ws.getCell('A1').font = { bold: true, size: 15, color: { argb: VERDE } }; ws.getRow(1).height = 26;
-    ws.mergeCells(2, 1, 2, n); ws.getCell('A2').value = 'Periodo: ' + per; ws.getCell('A2').font = { size: 10, color: { argb: 'FF607D8B' } }; };
-  const bandas = (ws, B) => B.forEach(b => { if (b[1] > b[0]) ws.mergeCells(3, b[0], 3, b[1]); const ce = ws.getCell(3, b[0]); ce.value = b[2]; ce.font = { bold: true, size: 11, color: { argb: 'FFFFFFFF' } }; ce.alignment = { horizontal: 'center', vertical: 'middle' }; for (let k = b[0]; k <= b[1]; k++) pinta(ws.getCell(3, k), b[3]); ws.getRow(3).height = 22; });
-  const cab = (ws, T) => { const hr = ws.getRow(4); T.forEach((t, i) => { const ce = hr.getCell(i + 1); ce.value = t[0]; ce.font = { bold: true, color: { argb: 'FFFFFFFF' } }; pinta(ce, t[1]); ce.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; ce.border = B4; }); hr.height = 30; };
-  // ---- Viajes
-  { const ws = wb.addWorksheet('Viajes', { views: [{ state: 'frozen', xSplit: 3, ySplit: 4 }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
-    const W = [11, 7, 10, 20, 34, 34, 13, 15, 12, 36]; ws.columns = W.map(w => ({ width: w }));
-    encab(ws, W.length, 'VIAJES DE TRANSPORTES');
-    bandas(ws, [[1, 4, 'VIAJE', 'FF455A64'], [5, 6, 'DE DÓNDE  →  A DÓNDE', 'FF1565C0'], [7, 9, 'VOLUMEN (m³)', 'FFE65100'], [10, 10, 'AVISOS', 'FF455A64']]);
-    cab(ws, [['Fecha', 'FF607D8B'], ['Hora', 'FF607D8B'], ['Placa', 'FF607D8B'], ['Material', 'FF607D8B'], ['Origen', 'FF1976D2'], ['Destino', 'FF1976D2'], ['m³ albarán', 'FFF57C00'], ['m³ confirmado', 'FFF57C00'], ['Diferencia', 'FFF57C00'], ['Alertas', 'FF607D8B']]);
-    L.forEach((v, i) => { const a = pos(v.vol_albaran), c = pos(v.cant), row = ws.addRow([fmtF(v.fecha), v.hora_salida || '', v.placa, v.material || '', oriV(v), desV(v), a, c, a !== '' && c !== '' ? r2(a - c) : '', v.alertas || '']);
-      row.height = 20; row.alignment = { vertical: 'middle' };
-      row.eachCell({ includeEmpty: true }, (ce, k) => { ce.border = B4; if (i % 2) pinta(ce, 'FFF6F8F9'); if (k >= 7 && k <= 9) { ce.numFmt = '#,##0.00'; ce.alignment = { vertical: 'middle', horizontal: 'right' }; } });
-      pinta(row.getCell(5), 'FFE3F0FC'); pinta(row.getCell(6), 'FFFFEFD9'); row.getCell(5).font = { bold: true }; row.getCell(6).font = { bold: true };
-      row.getCell(8).font = { bold: true, size: 12 }; pinta(row.getCell(8), 'FFFFF8E1');
-      if (v.alertas) { row.getCell(10).font = { color: { argb: 'FFC62828' } }; row.getCell(10).alignment = { vertical: 'middle', wrapText: true }; } });
-    const ini = 5, fin = 4 + L.length, tot = ws.addRow([]); tot.height = 24; tot.getCell(1).value = 'TOTALES'; tot.getCell(5).value = L.length + ' viajes';
-    [7, 8, 9].forEach(k => { const col = ws.getColumn(k).letter; tot.getCell(k).value = { formula: 'SUBTOTAL(109,' + col + ini + ':' + col + fin + ')' }; tot.getCell(k).numFmt = '#,##0.00'; tot.getCell(k).alignment = { horizontal: 'right' }; });
-    tot.eachCell({ includeEmpty: true }, (ce, k) => { if (k <= W.length) { ce.font = { bold: true, size: 12 }; pinta(ce, 'FFCFD8DC'); ce.border = B4; } });
-    ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: W.length } }; }
-  // ---- Origen y destino
-  { const M = {}; L.forEach(v => { const o = oriV(v), d = desV(v), m = v.material || '—', k = [o, d, m].join('|'), x = (M[k] = M[k] || { o: o, d: d, m: m, n: 0, a: 0, c: 0 }); x.n++; x.a += Number(v.vol_albaran) || 0; x.c += Number(v.cant) || 0; });
-    const R = Object.values(M).sort((x, y) => y.c - x.c || y.n - x.n), T = R.reduce((z, x) => z + x.c, 0);
-    const ws = wb.addWorksheet('Origen y destino', { views: [{ state: 'frozen', ySplit: 4 }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
-    const W = [34, 34, 20, 9, 13, 15, 12]; ws.columns = W.map(w => ({ width: w }));
-    encab(ws, W.length, 'VOLUMEN POR ORIGEN Y DESTINO');
-    bandas(ws, [[1, 2, 'RECORRIDO', 'FF1565C0'], [3, 3, 'MATERIAL', 'FF455A64'], [4, 4, 'VIAJES', 'FF455A64'], [5, 7, 'VOLUMEN (m³)', 'FFE65100']]);
-    cab(ws, [['Origen', 'FF1976D2'], ['Destino', 'FF1976D2'], ['Material', 'FF607D8B'], ['Viajes', 'FF607D8B'], ['m³ albarán', 'FFF57C00'], ['m³ confirmado', 'FFF57C00'], ['% del total', 'FFF57C00']]);
-    R.forEach((x, i) => { const row = ws.addRow([x.o, x.d, x.m, x.n, r2(x.a), r2(x.c), T ? x.c / T : 0]); row.height = 20; row.alignment = { vertical: 'middle' };
-      row.eachCell({ includeEmpty: true }, (ce, k) => { ce.border = B4; if (i % 2) pinta(ce, 'FFF6F8F9'); if (k >= 5) { ce.numFmt = k === 7 ? '0.0%' : '#,##0.00'; ce.alignment = { vertical: 'middle', horizontal: 'right' }; } });
-      pinta(row.getCell(1), 'FFE3F0FC'); pinta(row.getCell(2), 'FFFFEFD9'); row.getCell(1).font = { bold: true }; row.getCell(2).font = { bold: true }; row.getCell(6).font = { bold: true, size: 12 }; pinta(row.getCell(6), 'FFFFF8E1'); });
-    const fin = 4 + R.length, tot = ws.addRow([]); tot.height = 24; tot.getCell(1).value = 'TOTAL';
-    [[4, '#,##0'], [5, '#,##0.00'], [6, '#,##0.00'], [7, '0.0%']].forEach(a => { const col = ws.getColumn(a[0]).letter; tot.getCell(a[0]).value = { formula: 'SUBTOTAL(109,' + col + '5:' + col + fin + ')' }; tot.getCell(a[0]).numFmt = a[1]; tot.getCell(a[0]).alignment = { horizontal: 'right' }; });
-    tot.eachCell({ includeEmpty: true }, (ce, k) => { if (k <= W.length) { ce.font = { bold: true, size: 12 }; pinta(ce, 'FFCFD8DC'); ce.border = B4; } });
-    ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: W.length } }; }
-}
 async function xlsxTr() {
-  const L = viajesTr().slice().sort((a, b) => (a.fecha + (a.hora_salida || '')).localeCompare(b.fecha + (b.hora_salida || ''))), msg = $('xlsxMsg'), btn = $('btnXlsxTr');
+  const L = ordenTr(viajesTr()), msg = $('xlsxMsg'), btn = $('btnXlsxTr');
   if (!L.length) { msg.textContent = 'No hay viajes para exportar.'; return; }
   if (L.length > 150) { msg.textContent = 'Con fotos el máximo es 150 viajes (hay ' + L.length + '). Filtra por día, placa o destino, o usa el Excel.'; return; }
   btn.disabled = true; msg.textContent = 'Preparando Excel…';
   try {
-    await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
-    const wb = new ExcelJS.Workbook(); wb.created = new Date(); trHojasBase(wb, L);
-    const ws = wb.addWorksheet('Detalle y fotos', { views: [{ state: 'frozen', xSplit: 5, ySplit: 4 }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
-    const VERDE = 'FF1B5E20', GRIS = 'FFF1F8F1', BORDE = { style: 'thin', color: { argb: 'FFB0BEC5' } }, B4 = { top: BORDE, left: BORDE, bottom: BORDE, right: BORDE };
-    // [encabezado, ancho, tipo, valor(v)]
-    const C = [
-      ['Fecha', 11, 'f', v => v.fecha], ['Hora', 7, 't', v => v.hora_salida || ''], ['Reporte', 9, 't', v => repNum(v) || ''], ['Valera', 9, 't', v => v.n_valera || ''], ['Placa', 9, 't', v => v.placa],
-      ['Empresa', 18, 't', v => v.empresa || ''], ['Conductor', 18, 't', v => v.conductor || ''], ['Usuario que registró', 20, 't', v => v.creado_por || v.usuario || ''], ['Material', 20, 't', v => v.material || ''], ['Máquina que cargó', 26, 't', v => v.maquina || ''],
-      ['Movimiento', 11, 't', v => v.mov === 'RECIBE' ? 'RECIBE' : 'ENTREGA'], ['UF', 8, 't', v => ufTxt(v)], ['Origen', 22, 't', v => oriV(v)], ['Destino', 22, 't', v => desV(v)], ['Km', 7, 'n', v => v.km === '' ? '' : Number(v.km)],
-      ['m³ albarán', 11, 'n', v => Number(v.vol_albaran) > 0 ? Number(v.vol_albaran) : ''], ['m³ confirmado', 12, 'n', v => Number(v.cant) > 0 ? Number(v.cant) : ''], ['Diferencia m³', 11, 'n', v => Number(v.vol_albaran) > 0 && Number(v.cant) > 0 ? Math.round((Number(v.vol_albaran) - Number(v.cant)) * 100) / 100 : ''],
-      ['% carga', 8, 'n0', v => pctV(v) === null ? '' : pctV(v)], ['Foto albarán', 12, 't', v => v.estado || ''], ['Alertas', 32, 't', v => v.alertas || ''], ['Ubicación', 18, 'l', v => v], ['Foto volqueta', 24, 'img', null], ['Foto albarán', 24, 'img', null]];
-    ws.columns = C.map(c => ({ width: c[1] }));
-    ws.mergeCells(1, 1, 1, C.length); ws.getCell('A1').value = 'REGISTRO DE TRANSPORTES — ' + MARCA.n; ws.getCell('A1').font = { bold: true, size: 15, color: { argb: VERDE } }; ws.getRow(1).height = 24;
-    ws.mergeCells(2, 1, 2, C.length); ws.getCell('A2').value = 'Periodo: ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value) + '  ·  ' + L.length + ' viajes  ·  Generado ' + new Date().toLocaleString('es-CO'); ws.getCell('A2').font = { size: 10, color: { argb: 'FF455A64' } };
-    const hr = ws.getRow(4); C.forEach((c, i) => { const ce = hr.getCell(i + 1); ce.value = c[0]; ce.font = { bold: true, color: { argb: 'FFFFFFFF' } }; ce.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: i >= 14 && i <= 16 ? 'FF0D3B66' : VERDE } }; ce.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; ce.border = B4; });
-    hr.height = 30; ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: C.length } };
-    const iF = C.length - 2, ini = 5;
-    for (let i = 0; i < L.length; i += 5) {
-      msg.textContent = 'Descargando fotos… ' + Math.min(i, L.length) + ' de ' + L.length;
-      const lote = L.slice(i, i + 5), r = await api({ accion: 'admin_tr_fotos', llave: LLAVE, cods: lote.map(v => v.cod) }).catch(() => ({ ok: false }));
-      for (let j = 0; j < lote.length; j++) {
-        const v = lote[j], f = (r.ok && r.fotos && r.fotos[v.cod]) || {}, row = ws.addRow(C.map(c => c[2] === 'img' ? '' : c[2] === 'l' ? (tieneGps(v) ? { text: 'Abrir en Maps', hyperlink: mapaUrl(v) } : '') : c[2] === 'f' ? fmtF(c[3](v)) : c[3](v))), n = row.number;
-        row.height = 96; row.alignment = { vertical: 'middle', wrapText: true };
-        row.eachCell({ includeEmpty: true }, (ce, k) => { ce.border = B4; const t = C[k - 1][2]; if (t === 'n') ce.numFmt = '#,##0.0'; if (t === 'n0') ce.numFmt = '0'; if (t === 'n' || t === 'n0') ce.alignment = { vertical: 'middle', horizontal: 'right' }; if (t === 'l' && ce.value && ce.value.hyperlink) ce.font = { color: { argb: 'FF0563C1' }, underline: true }; if ((n - ini) % 2) ce.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: GRIS } }; });
-        if (v.alertas) row.getCell(C.findIndex(c => c[0] === 'Alertas') + 1).font = { color: { argb: 'FFC62828' } };
-        for (const [k, d] of [[iF, f.c], [iF + 1, f.r]]) { const m = await miniatura(d, 320); if (m) { const id = wb.addImage({ base64: m.url, extension: 'jpeg' }); ws.addImage(id, { tl: { col: k, row: n - 1 }, ext: { width: 125, height: Math.min(92, Math.round(125 * m.h / m.w)) } }); } }
-      }
-    }
-    // fila de totales
-    const fin = ws.rowCount, tot = ws.addRow([]); tot.height = 22;
-    tot.getCell(1).value = 'TOTALES'; ['m³ albarán', 'm³ confirmado', 'Diferencia m³'].forEach(nm => { const k = C.findIndex(c => c[0] === nm) + 1, col = ws.getColumn(k).letter; tot.getCell(k).value = { formula: 'SUBTOTAL(109,' + col + ini + ':' + col + fin + ')' }; tot.getCell(k).numFmt = '#,##0.0'; });
-    tot.getCell(C.findIndex(c => c[0] === 'Km') + 1).value = L.length + ' viajes';
-    tot.eachCell({ includeEmpty: true }, (ce, k) => { if (k <= C.length) { ce.font = { bold: true }; ce.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFCFD8DC' } }; ce.border = B4; } });
-    // hoja consolidado (Fecha × Usuario × Material)
-    { const cn = consolidadoTr(L), wc = wb.addWorksheet('Consolidado', { views: [{ state: 'frozen', ySplit: 1 }] }); wc.columns = [11, 24, 22, 9, 13, 14, 14].map(w => ({ width: w }));
-      const hc = wc.getRow(1); COLS_CONS.forEach((t, i) => { const ce = hc.getCell(i + 1); ce.value = t; ce.font = { bold: true, color: { argb: 'FFFFFFFF' } }; ce.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: VERDE } }; ce.border = B4; ce.alignment = { horizontal: 'center', wrapText: true }; });
-      cn.rows.concat([cn.total]).forEach((r, k) => { const row = wc.addRow(r.map((x, i) => i === 0 && k < cn.rows.length ? fmtF(x) : x)), ult = k === cn.rows.length; row.eachCell({ includeEmpty: true }, (ce, i) => { ce.border = B4; if (i >= 5) ce.numFmt = '#,##0.0'; if (ult) { ce.font = { bold: true }; ce.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFCFD8DC' } }; } }); });
-      wc.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: COLS_CONS.length } }; }
-    // hoja resumen
-    const rs = wb.addWorksheet('Resumen'); rs.columns = [{ width: 26 }, { width: 10 }, { width: 14 }, { width: 14 }, { width: 14 }];
-    rs.getCell('A1').value = 'RESUMEN DEL PERIODO'; rs.getCell('A1').font = { bold: true, size: 14, color: { argb: VERDE } };
-    let rr = 3;
-    for (const [tit, fn] of [['Por UF de origen', v => ufTxt(v)], ['Por destino / sitio', v => sitioDe(v) || '—'], ['Por material', v => v.material || '—'], ['Por volqueta', v => v.placa], ['Por máquina que cargó', v => v.maquina || 'Sin máquina registrada']]) {
-      const M = {}; L.forEach(v => { const k = fn(v), o = (M[k] = M[k] || { n: 0, a: 0, c: 0 }); o.n++; o.a += Number(v.vol_albaran) || 0; o.c += Number(v.cant) || 0; });
-      const h1 = rs.getRow(rr); [tit, 'Viajes', 'm³ albarán', 'm³ confirmado', 'Diferencia'].forEach((t, i) => { const ce = h1.getCell(i + 1); ce.value = t; ce.font = { bold: true, color: { argb: 'FFFFFFFF' } }; ce.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: VERDE } }; ce.border = B4; }); rr++;
-      Object.keys(M).sort((x, y) => M[y].c - M[x].c).forEach(k => { const o = M[k], row = rs.getRow(rr++); [k, o.n, o.a, o.c, o.a - o.c].forEach((t, i) => { const ce = row.getCell(i + 1); ce.value = i >= 2 ? Math.round(t * 100) / 100 : t; ce.border = B4; if (i >= 2) ce.numFmt = '#,##0.0'; }); });
-      rr++;
-    }
-    msg.textContent = 'Guardando archivo…';
+    const wb = await trLibro(L, { fotos: true, msg: msg }); msg.textContent = 'Guardando archivo…';
     const buf = await wb.xlsx.writeBuffer();
     bajar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Transportes_con_fotos_' + $('desde').value + '_' + $('hasta').value + '.xlsx');
     msg.textContent = '✔ Excel listo (' + L.length + ' viajes).';
