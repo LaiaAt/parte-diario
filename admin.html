@@ -1879,7 +1879,7 @@ function porValidar(v) {
   const km = String(abscV(v)).match(/K\s?(\d{1,3})\s?\+/i); if (km && Number(km[1]) > 8) M.push('Abscisa fuera del tramo del proyecto (' + abscV(v) + ')');
   if (!esHist(v) && v.estado !== 'CON FOTO') M.push('Sin foto del albarán');
   if (!(Number(v.vol_albaran) > 0)) M.push('Falta el volumen del albarán');
-  if (/distinto al nominal|difieren más de 10/i.test(v.alertas || '')) M.push('Volumen del albarán no coincide con la volqueta');
+  if (/difieren más de 10/i.test(v.alertas || '')) M.push('Volumen del albarán no coincide con la volqueta');
   if (/Placa parecida/i.test(v.alertas || '')) M.push('Placa parecida a otra (posible error de digitación)');
   if (!esHist(v) && !(Number(v.km) > 0)) M.push('Sin distancia (km)');
   if (/fuera de la lista|por validar \(origen|por validar \(destino/i.test(v.alertas || '')) M.push('Sitio escrito a mano en la app');
@@ -2388,7 +2388,7 @@ function vistaGeo(c0) {
 function sinAlertasVol() {
   if (TR._lim) return; TR._lim = 1;
   const esVol = a => /volumen de tolva|Capacidad distinta/i.test(a);
-  (TR.viajes || []).concat(TR.reportes_extra || []).forEach(v => { limpiaEd(v); if (/^sub\s*base\s*granular(\s*tipo)?\s*a$/i.test(String(v.material || '').trim())) v.material = 'SBG A'; if (v.alertas) v.alertas = String(v.alertas).split('; ').filter(a => !esVol(a)).join('; '); });
+  (TR.viajes || []).concat(TR.reportes_extra || []).forEach(v => { limpiaEd(v); if (v.alertas) v.alertas = String(v.alertas).split('; ').filter(x => !/^Volumen del albarán distinto al nominal/.test(x)).join('; '); /* aviso retirado: solo importa si hay volumen verificado */ if (/^sub\s*base\s*granular(\s*tipo)?\s*a$/i.test(String(v.material || '').trim())) v.material = 'SBG A'; if (v.alertas) v.alertas = String(v.alertas).split('; ').filter(a => !esVol(a)).join('; '); });
 }
 function pintarTr() {
   if (!LLAVE) return;
