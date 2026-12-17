@@ -164,7 +164,7 @@ button.chipm{cursor:pointer;font:inherit}
 .trT b{font-size:30px;line-height:1.15;color:var(--ink);font-weight:800}.trT b.mal{color:#b3261e}
 .trTs{font-size:13px;color:var(--mut)}.trTs.mal{color:#b3261e}
 .trTv{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.trTp{background:#e6f4ea;color:#0a5c25;border:1px solid #9fd1ae;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:800;white-space:nowrap}
-.trProp td,.trProp th{padding:5px 10px}.trProp td.n,.trProp th.n{text-align:right}.trProp td.pr{font-weight:800;color:#0a5c25;background:#e6f4ea}.trProp tr.tt td{font-weight:800;border-top:2px solid var(--ink)}
+.trProp td,.trProp th{padding:5px 10px}.trProp td.n,.trProp th.n{text-align:right}.trProp td.pr{font-weight:800;color:#0a5c25;background:#e6f4ea}.trProp tr.tt td{font-weight:800;border-top:2px solid var(--ink)}.trProp th.ord{cursor:pointer;user-select:none;white-space:nowrap}.trProp th.ord:hover{background:#eef3ef}.trProp th.id,.trProp td.id{width:44px;text-align:center;color:#667;font-weight:700}
 .trLec{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:14px;color:#3a4652;margin:0 0 12px;padding:0 2px}.trLec b{color:var(--ink)}
 .trCard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px;min-width:0}
 .trCT{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:15px;font-weight:800;color:var(--ink);margin:0 0 8px}.trCT span{font-size:12px;font-weight:500;color:var(--mut)}
@@ -1063,7 +1063,7 @@ function modulo(m) {
   if (m === 'maquinaria' && (!MQ || MQRG !== rngAct())) { MQ = null; cargarMq(); }
   if (m === 'oe' && (!OE || OERG !== rngAct())) { OE = null; cargarOe(); }
 }
-let TRP = null, TRVM = 'alb', TR = null, TRTAB = selGet('tr', 'resumen', v => TR_TABS.some(x => x[0] === v)), TRVOL = 'pend', TRFIL = '', TRQ = '', TRDIA = '', TRSOSP = '', TRMAT = [], TRVSORT = { k: '', d: 1 }, ALB = { q: '', r: null, f: {}, n: 0, opc: null };
+let TRP = null, TRVM = 'alb', TR = null, TRTAB = selGet('tr', 'resumen', v => TR_TABS.some(x => x[0] === v)), TRVOL = 'pend', TRFIL = '', TRQ = '', TRDIA = '', TRSOSP = '', TRMAT = [], TRVSORT = { k: '', d: 1 }, TRPSORT = { k: '', d: 1 }, ALB = { q: '', r: null, f: {}, n: 0, opc: null };
 async function cargarTr() {
   const d0 = $('desde').value, h0 = $('hasta').value, rg = d0 + '|' + h0;
   let desdeCopia = false;
@@ -1108,7 +1108,7 @@ function trPorProp(V) {
   const EM = {}; ((TR && TR.volquetas) || []).forEach(x => { EM[x.placa] = String(x.empresa || '').trim().toUpperCase(); });
   const R = {}, F = new Set(); V.forEach(v => { const o = EM[v.placa] || String(v.empresa || '').trim().toUpperCase() || 'SIN EMPRESA', r = R[o] = R[o] || { o: o, n: 0, q: 0, pl: new Set(), dd: {} }; r.n++; r.q += Number(v.vol_albaran) || 0; r.pl.add(v.placa); (r.dd[v.fecha] = r.dd[v.fecha] || new Set()).add(v.placa); F.add(v.fecha); });
   const nd = F.size || 1;
-  return { dias: F.size, filas: Object.keys(R).map(k => { const r = R[k]; return { o: r.o, n: r.n, q: r.q, vol: r.pl.size, prom: Object.keys(r.dd).reduce((a, d) => a + r.dd[d].size, 0) / nd }; }).sort((a, b) => b.prom - a.prom) };
+  return { dias: F.size, filas: Object.keys(R).map(k => { const r = R[k]; return { o: r.o, n: r.n, q: r.q, vol: r.pl.size, prom: Object.keys(r.dd).reduce((a, d) => a + r.dd[d].size, 0) / nd }; }).sort((a, b) => (a.o === 'SIN EMPRESA') - (b.o === 'SIN EMPRESA') || b.prom - a.prom).map((r, i) => Object.assign(r, { id: i + 1 })) }; // el N.° se asigna una vez (de mayor a menor volquetas por día) y «SIN EMPRESA» siempre queda de último
 }
 // Promedios por día de Transportes según el filtro aplicado: se divide entre los días que tienen viajes en el rango (no cuenta días sin viajes)
 function trDia(V) {
@@ -1537,7 +1537,7 @@ function vistaRes(c) {
   // Filtro de material movilizado: todo cálculo de esta pestaña se hace solo con el material elegido
   const matDe = v => String(v.material || '').trim() || 'Sin indicar', MT = {}; V0.forEach(v => { MT[matDe(v)] = (MT[matDe(v)] || 0) + 1; });
   const mats = Object.keys(MT).sort((x, y) => MT[y] - MT[x]); TRMAT = TRMAT.filter(m => MT[m]); // se pueden elegir varios materiales; los que ya no existen en el rango se quitan
-  if (mats.length >= 2) c.appendChild(h('div', { class: 'chips' }, h('button', { class: 'chip' + (TRMAT.length ? '' : ' on'), onclick: () => { TRMAT = []; pintarTr(); } }, 'Todo el material (' + V0.length + ')'),
+  if (mats.length >= 2) c.appendChild(h('div', { class: 'chips' }, h('span', { class: 'small', style: 'align-self:center;font-weight:700;color:#445' }, 'Material · toca uno o varios:'), h('button', { class: 'chip' + (TRMAT.length ? '' : ' on'), onclick: () => { TRMAT = []; pintarTr(); } }, 'Todo el material (' + V0.length + ')'),
     mats.map(m => h('button', { class: 'chip' + (TRMAT.indexOf(m) >= 0 ? ' on' : ''), title: 'Toca varios para sumarlos', onclick: () => { TRMAT = TRMAT.indexOf(m) >= 0 ? TRMAT.filter(x => x !== m) : TRMAT.concat([m]); pintarTr(); } }, (TRMAT.indexOf(m) >= 0 ? '✔ ' : '') + m + ' (' + MT[m] + ')'))));
   const V = TRMAT.length ? V0.filter(v => TRMAT.indexOf(matDe(v)) >= 0) : V0;
   const qa = V.reduce((a, v) => a + (Number(v.vol_albaran) || 0), 0), q = V.reduce((a, v) => a + (Number(v.cant) || 0), 0), ps = V.map(pctV).filter(x => x !== null), ks = V.filter(v => Number(v.km) > 0), baja = ps.filter(x => x < 70).length;
@@ -1553,12 +1553,15 @@ function vistaRes(c) {
     T('Carga promedio', pm === null ? '—' : Math.round(pm) + ' %', baja ? baja + (baja === 1 ? ' viaje bajo 70 %' : ' viajes bajo 70 %') : 'ningún viaje bajo 70 %', pm !== null && pm < 70),
     km === null ? null : T('Distancia media', nf1(km) + ' km', nf1(ks.reduce((a, v) => a + (Number(v.vol_albaran) || 0) * Number(v.km), 0)) + ' m³·km')));
   { // tabla: volquetas por día según propietario
-    const PP = trPorProp(V), tq = PP.filas.reduce((a, x) => a + x.q, 0), tn = PP.filas.reduce((a, x) => a + x.n, 0), tp = PP.filas.reduce((a, x) => a + x.prom, 0);
-    c.appendChild(h('div', { class: 'trCard' }, h('div', { class: 'trCT' }, 'Volquetas por propietario', h('span', {}, 'promedio por día con viajes · ' + PP.dias + (PP.dias === 1 ? ' día' : ' días'))),
+    const PP = trPorProp(V), tq = PP.filas.reduce((a, x) => a + x.q, 0), tn = PP.filas.reduce((a, x) => a + x.n, 0), tp = PP.filas.reduce((a, x) => a + x.prom, 0), dd = PP.dias || 1;
+    const KP = { id: x => x.id, o: x => x.o, prom: x => x.prom, vol: x => x.vol, n: x => x.n, q: x => x.q, qd: x => x.q / dd, pct: x => tq ? x.q / tq : 0 }; // cada columna se puede ordenar
+    const FL = PP.filas.slice(); if (TRPSORT.k && KP[TRPSORT.k]) { const kf = KP[TRPSORT.k], d = TRPSORT.d; FL.sort((x, y) => { const a = kf(x), b = kf(y); return (typeof a === 'number' ? a - b : String(a).localeCompare(String(b), 'es')) * d || x.id - y.id; }); }
+    const thp = (t, k, cl) => h('th', { class: (cl || '') + ' ord', title: 'Ordenar por ' + t, onclick: () => { TRPSORT = TRPSORT.k === k ? { k: k, d: -TRPSORT.d } : { k: k, d: k === 'o' || k === 'id' ? 1 : -1 }; pintarTr(); } }, t + (TRPSORT.k === k ? (TRPSORT.d === 1 ? ' ▲' : ' ▼') : ' ↕'));
+    c.appendChild(h('div', { class: 'trCard' }, h('div', { class: 'trCT' }, 'Volquetas por propietario', h('span', {}, 'promedio por día con viajes · ' + PP.dias + (PP.dias === 1 ? ' día' : ' días') + ' · toca un título para ordenar')),
       h('div', { class: 'tw' }, h('table', { class: 'trProp' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Propietario'), h('th', { class: 'n' }, 'Volquetas por día'), h('th', { class: 'n' }, 'Volquetas distintas'), h('th', { class: 'n' }, 'Viajes'), h('th', { class: 'n' }, 'm³ albarán'), h('th', { class: 'n' }, 'm³ por día'), h('th', { class: 'n' }, '% del m³'))),
-        h('tbody', {}, PP.filas.map(x => h('tr', {}, h('td', {}, x.o), h('td', { class: 'n pr' }, nf1(x.prom)), h('td', { class: 'n' }, String(x.vol)), h('td', { class: 'n' }, String(x.n)), h('td', { class: 'n' }, nf1(x.q)), h('td', { class: 'n pr' }, nf1(x.q / (PP.dias || 1))), h('td', { class: 'n' }, tq ? Math.round(x.q / tq * 100) + ' %' : '—'))),
-          h('tr', { class: 'tt' }, h('td', {}, 'Total'), h('td', { class: 'n' }, nf1(tp)), h('td', { class: 'n' }, String(nVol)), h('td', { class: 'n' }, String(tn)), h('td', { class: 'n' }, nf1(tq)), h('td', { class: 'n' }, nf1(tq / (PP.dias || 1))), h('td', { class: 'n' }, tq ? '100 %' : '—')))))));
+        h('thead', {}, h('tr', {}, thp('N.°', 'id', 'id'), thp('Propietario', 'o'), thp('Volquetas por día', 'prom', 'n'), thp('Volquetas distintas', 'vol', 'n'), thp('Viajes', 'n', 'n'), thp('m³ albarán', 'q', 'n'), thp('m³ por día', 'qd', 'n'), thp('% del m³', 'pct', 'n'))),
+        h('tbody', {}, FL.map(x => h('tr', {}, h('td', { class: 'id' }, String(x.id)), h('td', {}, x.o), h('td', { class: 'n pr' }, nf1(x.prom)), h('td', { class: 'n' }, String(x.vol)), h('td', { class: 'n' }, String(x.n)), h('td', { class: 'n' }, nf1(x.q)), h('td', { class: 'n pr' }, nf1(x.q / dd)), h('td', { class: 'n' }, tq ? Math.round(x.q / tq * 100) + ' %' : '—'))),
+          h('tr', { class: 'tt' }, h('td', {}), h('td', {}, 'Total'), h('td', { class: 'n' }, nf1(tp)), h('td', { class: 'n' }, String(nVol)), h('td', { class: 'n' }, String(tn)), h('td', { class: 'n' }, nf1(tq)), h('td', { class: 'n' }, nf1(tq / dd)), h('td', { class: 'n' }, tq ? '100 %' : '—')))))));
   }
   // 2) Solo lo que aporta: cada bloque aparece únicamente si tiene al menos 2 elementos con datos reales
   const real = L => L.filter(x => x.k && x.k !== '—' && x.k !== 'Sin indicar');
