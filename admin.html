@@ -1548,7 +1548,7 @@ function vistaMapa(c, der, solo) {
   if (solo) c.appendChild(h('div', { class: 'trCT' }, 'Flujo del material', h('span', {}, 'sale de ⬅ · ➡ llega a · más ancho = más m³')));
   c.appendChild(chips(dias.slice(0, 8).map(d => [d, fmtF(d).slice(0, 5)]).concat([['*', 'Todo el periodo']]), TRDIA, k => { TRDIA = k; pintarTr(); }));
   const V = TR.viajes.filter(v => TRDIA === '*' || v.fecha === TRDIA);
-  const ufTxt = v => v.uf && v.uf !== 'OTRO' ? 'UF ' + v.uf : (v.mov === 'RECIBE' ? (v.destino || 'Sin destino') : (v.origen || 'Otro origen'));
+  const ufTxt = v => v.uf && v.uf !== 'OTRO' ? 'UF ' + v.uf : absEnObra(v.mov === 'RECIBE' ? v.destino : v.origen) ? 'UF 1' : (v.mov === 'RECIBE' ? (v.destino || 'Sin destino') : (v.origen || 'Otro origen'));
   const sitTxt = v => (sitioDe(v) || 'Sin indicar').trim() || 'Sin indicar';
   const L = {}, R = {}, E = {};
   V.forEach(v => {
@@ -1797,11 +1797,13 @@ function ladoObra(v) {
   const s = textoObra(v);
   if (/campamento\s*235/i.test(s)) return 'Campamento 235';
   if (v.uf && v.uf !== 'OTRO') return 'UF ' + v.uf;
+  if (absEnObra(s)) return 'UF 1'; // abscisa dentro de la obra sin UF marcada
   const m = s.match(/UF\s*(\d)/i); return m ? 'UF ' + m[1] : 'Sin UF';
 }
 function sitioStd(v) {
   const t = textoSitio(v), U = t.toUpperCase(), rec = v.mov === 'RECIBE';
   if (!t) return 'Sin clasificar';
+  if (absEnObra(t)) return 'UF 1'; // abscisa dentro de la obra (K2+600 a K5+800): UF 1
   const reg = ((TR.geo && TR.geo.sitios) || TR.sitios || []).map(x => String(x.n || '').trim()).filter(Boolean);
   const ex = reg.find(n => n.toUpperCase() === U); if (ex) return ex;
   if (/MINERSA/.test(U)) return 'MINERSA';
@@ -2143,7 +2145,9 @@ function vistaPlan(c) {
 const lugarUF = (v, t) => { const tt = String(t || '').trim(), ab = String(v.abscisa || '').trim(), camp = /^Campamento 235$/i.test(tt), base = v.uf && v.uf !== 'OTRO' ? 'UF ' + v.uf : (v.uf === 'OTRO' && camp ? 'Campamento 235' : ''), x = (/^UF \d$/.test(tt) || camp) ? '' : tt, det = ab || x; return base ? (det ? base + ' · ' + det : base) : (det || 'Sin UF'); };
 const oriV = v => v.mov === 'RECIBE' ? (v.origen || '—') : lugarUF(v, v.origen);
 const desV = v => v.mov === 'RECIBE' ? lugarUF(v, v.destino) : (v.destino || '—');
-const sitioDe = v => v.mov === 'RECIBE' ? (v.origen || '') : (v.destino || '');
+// Regla de Carlos: un lugar escrito solo como abscisa entre K2+600 y K5+800 es de la obra (UF 1 o UF 3); con los datos actuales se toma UF 1
+const absEnObra = t => { const m = String(t || '').trim().match(/^K\s?(\d{1,3})\s?\+\s?(\d{1,3})(?:[.,]\d+)?$/i); if (!m) return false; const x = Number(m[1]) * 1000 + Number(m[2]); return x >= 2600 && x <= 5800; };
+const sitioDe = v => { const t = v.mov === 'RECIBE' ? (v.origen || '') : (v.destino || ''); return absEnObra(t) ? 'UF 1' : t; };
 async function validarDist(x) {
   const t = prompt('Distancia validada en km para ' + x.uf + ' → ' + x.d + ' (Google Maps, ruta más corta):', x.km);
   if (t === null) return; const km = Number(String(t).replace(',', '.'));
