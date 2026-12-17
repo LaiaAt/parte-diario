@@ -125,6 +125,7 @@ button.chipm{cursor:pointer;font:inherit}
 .vT th.n,.vT td.n{text-align:right}.vT th.vfOn{background:#b36b00}
 .vT .vfb{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:6px;padding:0 6px;margin-left:6px;min-height:22px;width:auto;font-size:12px;cursor:pointer}.vT .vfb.vf{background:#ffd54f;color:#4a3000;font-weight:800}
 .vT td{padding:7px 8px;border-top:1px solid #e3e7ea;vertical-align:top;white-space:nowrap}.vT td.w{white-space:normal;min-width:120px}.vT td.b{font-weight:800}
+.vT tbody tr{cursor:pointer}.vT tr.vdet{cursor:default}
 .vT tbody tr:nth-child(even) td{background:#f7f9fa}.vT tbody tr:hover td{background:#eaf5ec}
 .vT tr.an td{background:#fdecea!important;color:#8a1c14;text-decoration:line-through}.vT tr.al td{background:#fffaf0}.vT tr.ab td{border-top:2px solid #0a5d27}
 .vT tr.vdet>td{background:#fff!important;white-space:normal;text-decoration:none;padding:4px 8px 10px}
@@ -1235,8 +1236,8 @@ function sospechosos() {
     if (!String(v.material || '').trim() && v.estado !== 'ANULADO') add('Sin material', v.placa + ' · reporte ' + (repNum(v) || '—') + ' (' + fmtF(v.fecha) + ') · no se colocó el material transportado · registró ' + (v.creado_por || v.usuario || '—'), [v]);
     if (!TR.sin_albaran && !v.tiene_recibo && v.estado !== 'ANULADO') add('Sin foto de albarán', v.placa + ' · albarán ' + (v.n_valera || '—') + ' · ' + fmtF(v.fecha) + ' ' + (v.hora_salida || '') + ' · ' + oriV(v) + ' → ' + desV(v) + ' · registró ' + (v.creado_por || v.usuario || '—'), [v]);
   });
-  (TR.sin_vol || []).forEach(v => add('Sin m³ de albarán', v.placa + ' · albarán ' + (v.n_valera || '—') + ' · ' + fmtF(v.fecha) + ' · ' + oriV(v) + ' → ' + desV(v) + ' · falta el volumen del albarán', [v]));
-  (TR.sin_albaran || []).forEach(v => add('Sin foto de albarán', v.placa + ' · albarán ' + (v.n_valera || '—') + ' · ' + fmtF(v.fecha) + ' ' + (v.hora_salida || '') + ' · ' + oriV(v) + ' → ' + desV(v) + ' · registró ' + (v.creado_por || v.usuario || '—'), [v]));
+  (TR.sin_vol || []).forEach(v => add('Sin m³ de albarán', v.placa + ' · albarán ' + (v.n_valera || '—') + ' · ' + fmtF(v.fecha) + ' · ' + oriU(v) + ' → ' + desU(v) + ' · falta el volumen del albarán', [v]));
+  (TR.sin_albaran || []).forEach(v => add('Sin foto de albarán', v.placa + ' · albarán ' + (v.n_valera || '—') + ' · ' + fmtF(v.fecha) + ' ' + (v.hora_salida || '') + ' · ' + oriU(v) + ' → ' + desU(v) + ' · registró ' + (v.creado_por || v.usuario || '—'), [v]));
   const pares = {}; V.forEach(v => { if (Number(v.km) > 0) { const k = oriV(v) + '→' + desV(v); (pares[k] = pares[k] || []).push(v); } });
   Object.keys(pares).forEach(k => { const L = pares[k]; if (L.length < 3) return; const s = L.map(v => Number(v.km)).sort((a, b) => a - b), med = s[Math.floor(s.length / 2)]; L.forEach(v => { const x = Number(v.km); if (x > med * 2 || x < med * 0.5) add('Distancia atípica', v.placa + ': ' + nf1(x) + ' km en ' + k + ' (lo normal ≈ ' + nf1(med) + ' km)', [v]); }); });
   const ufs = TR.ufs || [], sit = TR.sitios || [];
@@ -1754,7 +1755,7 @@ function vistaVol(c) {
 /* ----- viajes (lista, fotos, CSV y Excel con fotos) ----- */
 function viajesTr() { // lista que muestra la tabla de Viajes ahora (búsqueda, chips, filtros por columna y orden); los Excel y el ZIP usan esta misma lista
   const q = TRQ.trim().toUpperCase(), hist = TRV.scope === 'todo';
-  let L = (hist ? ((TRV.res && TRV.res.viajes) || []).map(limpiaEd) : TR.viajes).filter(v => (!TRFIL || (TRFIL === 'alerta' ? alV(v) : !v.tiene_recibo && v.fecha < TR.hoy)) && (hist || !q || pajaTr(v).indexOf(q) >= 0));
+  let L = (hist ? ((TRV.res && TRV.res.viajes) || []).map(limpiaEd) : TR.viajes).filter(v => (!TRFIL || (TRFIL === 'alerta' ? alV(v) : !v.tiene_recibo && v.fecha < TR.hoy)) && (!q || pajaTr(v).indexOf(q) >= 0));
   L = L.filter(v => vFiltOk(v, ''));
   return vOrden(L);
 }
@@ -1789,7 +1790,7 @@ function cabViaje(v) {
       h('div', { style: 'font-size:13px;font-weight:800;color:#fff;background:#0d3b66;border-radius:8px;padding:4px 10px' }, rn ? 'REPORTE ' + rn : 'REPORTE —')),
     h('div', { style: 'margin:4px 0 2px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap' }, h('span', { style: 'font-size:12px;font-weight:700;color:#607d8b;letter-spacing:.5px' }, 'ALBARÁN N°'), h('span', { style: 'font-size:26px;font-weight:800;color:#0d3b66;letter-spacing:.5px;line-height:1.1' }, v.n_valera || '—'), v.valera_de ? h('span', { class: 'small' }, v.valera_de) : null),
     h('div', { style: 'margin:6px 0 4px' }, chip(vol, 'background:#e3f2e5;color:#1b5e20'), p !== null ? chip(p + ' %', p < 70 ? 'background:#fde7b0;color:#6b4a00' : '') : null, chip(v.mov === 'RECIBE' ? '📥 Recibe' : '📤 Entrega'), chip(v.material || '—')),
-    h('div', { style: 'font-size:15px;margin:4px 0;line-height:1.5' }, fila('📍 Origen: ', oriV(v)), fila('🏁 Destino: ', desV(v))),
+    h('div', { style: 'font-size:15px;margin:4px 0;line-height:1.5' }, fila('📍 Origen: ', oriU(v)), fila('🏁 Destino: ', desU(v)), v.abscisa ? fila('📐 Abscisa: ', v.abscisa) : null),
     h('div', { class: 'small' }, fmtF(v.fecha) + ' ' + (v.hora_salida || '')),
     (String(v.usuario || '').toUpperCase().replace('Ó', 'O') === 'HISTORICO' || String(v.llave || '').toUpperCase() === 'HISTORICO')
       ? h('div', { class: 'small', style: 'color:#6b4a00;font-weight:700' }, '📦 Regularización histórica (cargue masivo)')
@@ -1804,7 +1805,7 @@ function cardViaje(v) {
       h('div', { style: 'font-size:22px;font-weight:800;letter-spacing:.5px' }, v.placa),
       h('div', { style: 'font-size:13px;font-weight:800;color:#fff;background:#0d3b66;border-radius:8px;padding:4px 10px' }, rn ? 'REPORTE ' + rn : 'REPORTE —')),
     h('div', { style: 'margin:6px 0 4px' }, chip(vol, 'background:#e3f2e5;color:#1b5e20'), p !== null ? chip(p + ' %', p < 70 ? 'background:#fde7b0;color:#6b4a00' : '') : null, chip(v.mov === 'RECIBE' ? '📥 Recibe' : '📤 Entrega'), chip(v.material || '—')),
-    h('div', { style: 'font-size:15px;margin:4px 0;line-height:1.5' }, h('div', {}, h('span', { style: 'color:#607d8b;font-weight:600' }, '📍 Origen: '), h('b', {}, oriV(v))), h('div', {}, h('span', { style: 'color:#607d8b;font-weight:600' }, '🏁 Destino: '), h('b', {}, desV(v)))),
+    h('div', { style: 'font-size:15px;margin:4px 0;line-height:1.5' }, h('div', {}, h('span', { style: 'color:#607d8b;font-weight:600' }, '📍 Origen: '), h('b', {}, oriU(v))), h('div', {}, h('span', { style: 'color:#607d8b;font-weight:600' }, '🏁 Destino: '), h('b', {}, desU(v))), v.abscisa ? h('div', {}, h('span', { style: 'color:#607d8b;font-weight:600' }, '📐 Abscisa: '), h('b', {}, v.abscisa)) : null),
     h('div', { class: 'small' }, fmtF(v.fecha) + ' ' + (v.hora_salida || '') + ' · ' + 'Albarán ' + (v.n_valera || '—')),
     al ? h('div', { class: 'alt', style: 'font-size:14px' }, '⚠️ ' + al) : null,
     h('div', { style: 'margin-top:8px' }, botonesFoto(v)),
@@ -1815,6 +1816,13 @@ function cardViaje(v) {
 }
 /* ----- Viajes: UNA sola tabla tipo Excel. Cada columna se ordena y se filtra (menú ▾); la búsqueda mira todos los datos, y se puede buscar en todo el historial ----- */
 const vTxt = (c, v) => { const x = c.get(v); return x === undefined || x === null || String(x).trim() === '' ? '(vacío)' : String(x); };
+// En la tabla de Viajes el origen y el destino llevan SOLO la UF (la abscisa nunca va junta con la UF: es otro dato)
+const ufSola = (v, t) => v.uf && v.uf !== 'OTRO' ? 'UF ' + v.uf : (/^Campamento 235$/i.test(String(t || '').trim()) ? 'Campamento 235' : 'Sin UF');
+const oriU = v => v.mov === 'RECIBE' ? (v.origen || '—') : ufSola(v, v.origen);
+const desU = v => v.mov === 'RECIBE' ? ufSola(v, v.destino) : (v.destino || '—');
+const nFotoR = v => (v.fotos_r || []).length || v.nr || (v.tiene_recibo ? 1 : 0), nFotoC = v => (v.fotos_c || []).length || v.nc || 0;
+const fotoCel = (v, cual, n) => n ? h('button', { class: 'sec vfoto', title: cual === 'recibo' ? 'Ver la foto del albarán' : 'Ver la foto de la volqueta', onclick: ev => { ev.stopPropagation(); verFotoTr(v.cod, cual, n); } }, (cual === 'recibo' ? '🧾 ' : '📷 ') + 'Ver' + (n > 1 ? ' (' + n + ')' : '')) : h('span', { class: 'small', style: 'color:#9aa5ad' }, 'Sin foto');
+const VCOL = new Intl.Collator('es', { numeric: true });
 const VCOLS = [
   { k: 'fecha', t: 'Fecha', get: v => fmtF(v.fecha), sv: v => v.fecha + (v.hora_salida || '') },
   { k: 'hora', t: 'Hora', get: v => v.hora_salida || '' },
@@ -1822,28 +1830,27 @@ const VCOLS = [
   { k: 'placa', t: 'Placa', get: v => v.placa, b: true },
   { k: 'emp', t: 'Propietario', get: v => empDe(v) || '' },
   { k: 'mov', t: 'Movimiento', get: v => v.mov === 'RECIBE' ? '📥 Recibe' : '📤 Entrega' },
-  { k: 'ori', t: 'Origen', get: v => oriV(v), w: true },
-  { k: 'des', t: 'Destino', get: v => desV(v), w: true },
+  { k: 'ori', t: 'Origen', get: v => oriU(v), w: true },
+  { k: 'des', t: 'Destino', get: v => desU(v), w: true },
   { k: 'mat', t: 'Material', get: v => v.material || '', w: true },
   { k: 'alb', t: 'N° albarán', get: v => v.n_valera || '', sv: v => Number(String(v.n_valera || '').replace(/\D/g, '')) || 0, num: true, b: true },
   { k: 'm3', t: 'm³ albarán', get: v => Number(v.vol_albaran) > 0 ? nf1(v.vol_albaran) : '', sv: v => Number(v.vol_albaran) || 0, num: true },
-  { k: 'pct', t: '% carga', get: v => { const p = pctV(v); return p === null ? '' : Math.round(p) + ' %'; }, sv: v => { const p = pctV(v); return p === null ? -1 : p; }, num: true },
-  { k: 'km', t: 'Km', get: v => Number(v.km) > 0 ? nf1(v.km) : '', sv: v => Number(v.km) || 0, num: true },
   { k: 'usr', t: 'Registró', get: v => v.creado_por || v.usuario || '' },
-  { k: 'est', t: 'Estado', get: v => v.estado === 'ANULADO' ? '🚫 Anulado' : alV(v) ? '⚠ Con alerta' : '✔ Sin alerta' },
-  { k: 'foto', t: 'Albarán', get: v => (v.tiene_recibo || (v.fotos_r || []).length || v.nr) ? '🧾 Con foto' : 'Sin foto' }];
+  { k: 'fa', t: 'Albarán', get: v => nFotoR(v) ? 'Con foto' : 'Sin foto', cell: v => fotoCel(v, 'recibo', nFotoR(v)) },
+  { k: 'fv', t: 'Volqueta', get: v => nFotoC(v) ? 'Con foto' : 'Sin foto', cell: v => fotoCel(v, 'carga', nFotoC(v)) }];
 let TRV = { scope: 'rango', f: {}, sort: { k: 'fecha', d: -1 }, res: null, abierto: '', cargando: false, menu: null };
 const vCol = k => VCOLS.find(c => c.k === k);
 // ¿pasa el filtro de las demás columnas? (salta la columna «sin», para ver sus valores como en Excel)
 function vFiltOk(v, sin) { return Object.keys(TRV.f).every(k => k === sin || !TRV.f[k] || TRV.f[k].has(vTxt(vCol(k), v))); }
-function vOrden(L) {
+function vOrden(L) { // ordena con claves calculadas una sola vez (rápido aunque haya miles de viajes)
   const c = vCol(TRV.sort.k) || VCOLS[0], d = TRV.sort.d, sv = c.sv || (v => vTxt(c, v).toLowerCase());
-  return L.slice().sort((a, b) => { const x = sv(a), y = sv(b), r = (typeof x === 'number' && typeof y === 'number') ? x - y : String(x).localeCompare(String(y), 'es', { numeric: true }); return r ? r * d : (b.fecha + (b.hora_salida || '')).localeCompare(a.fecha + (a.hora_salida || '')); });
+  const K = L.map(v => [sv(v), v, v.fecha + (v.hora_salida || '')]);
+  K.sort((a, b) => { const r = (typeof a[0] === 'number' && typeof b[0] === 'number') ? a[0] - b[0] : VCOL.compare(String(a[0]), String(b[0])); return r ? r * d : (a[2] < b[2] ? 1 : a[2] > b[2] ? -1 : 0); });
+  return K.map(x => x[1]);
 }
-async function vBuscaHist() { // «Todo el historial»: busca en el servidor, sin importar las fechas elegidas
-  const q = TRQ.trim(); if (q && q.length < 2) return;
+async function vBuscaHist() { // «Todo el historial»: se trae una sola vez y la búsqueda y los filtros se hacen aquí, al instante
   TRV.cargando = true; vPinta(); const n = ++ALB.n;
-  try { const r = await api({ accion: 'admin_tr_buscar', llave: LLAVE, q: q, f: {}, todo: true }, 90000); if (n !== ALB.n) return; TRV.res = r.ok ? r : { viajes: [], total: 0, mensaje: r.mensaje }; }
+  try { const r = await api({ accion: 'admin_tr_buscar', llave: LLAVE, q: '', f: {}, todo: true }, 120000); if (n !== ALB.n) return; TRV.res = r.ok ? r : { viajes: [], total: 0, mensaje: r.mensaje }; }
   catch (e) { if (n !== ALB.n) return; TRV.res = { viajes: [], total: 0, mensaje: 'No se pudo conectar.' }; }
   TRV.cargando = false; vPinta();
 }
@@ -1857,17 +1864,17 @@ function vMenuCol(c, btn) { // menú de la columna: ordenar y marcar los valores
   const sel = TRV.f[c.k] ? new Set(TRV.f[c.k]) : new Set(vals);
   const lista = h('div', { style: 'max-height:240px;overflow:auto;border:1px solid #cfd8dc;border-radius:8px;padding:4px;background:#fff' });
   const bus = h('input', { type: 'search', placeholder: '🔍 Buscar en esta columna…', style: 'width:100%;margin:0 0 6px;padding:8px;font-size:14px' });
-  const aplica = () => { if (sel.size >= vals.length) delete TRV.f[c.k]; else TRV.f[c.k] = new Set(sel); vPinta(); marca(); };
-  const marca = () => { btn.classList.toggle('vf', !!TRV.f[c.k]); };
+  const ok = h('button', { type: 'button', style: 'margin:0 0 0 6px;width:auto;min-height:32px;padding:2px 16px;font-weight:800', onclick: () => { if (!sel.size) return; if (sel.size >= vals.length) delete TRV.f[c.k]; else TRV.f[c.k] = new Set(sel); vCierraMenu(); vPinta(); } }, 'Aceptar');
+  const aplica = () => { ok.disabled = !sel.size; ok.style.opacity = sel.size ? 1 : .45; };
   const pintaL = () => { lista.textContent = ''; const q = bus.value.trim().toLowerCase(); vals.filter(x => !q || x.toLowerCase().indexOf(q) >= 0).slice(0, 400).forEach(x => { const cb = h('input', { type: 'checkbox', style: 'width:18px;height:18px;margin:0 8px 0 0;flex:none' }); cb.checked = sel.has(x); cb.onchange = () => { cb.checked ? sel.add(x) : sel.delete(x); aplica(); };
     lista.appendChild(h('label', { style: 'display:flex;align-items:center;padding:4px 6px;font-size:14px;cursor:pointer;border-radius:6px' }, cb, h('span', { style: 'flex:1' }, x), h('span', { style: 'color:#607d8b;font-size:12px;margin-left:8px' }, String(cnt[x])))); }); if (!vals.length) lista.appendChild(h('div', { class: 'small' }, 'Sin datos')); };
-  bus.oninput = pintaL; pintaL();
+  bus.oninput = pintaL; pintaL(); aplica();
   const bt = (t, f) => h('button', { type: 'button', class: 'sec sm', style: 'margin:0 4px 6px 0;width:auto;min-height:30px;padding:2px 10px', onclick: f }, t);
   const m = h('div', { class: 'vMenu', style: 'position:absolute;z-index:60;background:#fff;border:2px solid #0a5d27;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.28);padding:10px;width:270px' },
     h('div', { style: 'font-weight:800;margin-bottom:6px' }, c.t),
     h('div', {}, bt('▲ Ordenar A→Z', () => { TRV.sort = { k: c.k, d: 1 }; vPinta(); vCierraMenu(); }), bt('▼ Z→A', () => { TRV.sort = { k: c.k, d: -1 }; vPinta(); vCierraMenu(); })),
     bus, h('div', {}, bt('Marcar todo', () => { vals.forEach(x => sel.add(x)); pintaL(); aplica(); }), bt('Quitar todo', () => { sel.clear(); pintaL(); aplica(); })), lista,
-    h('div', { style: 'margin-top:8px;text-align:right' }, bt('Cerrar', vCierraMenu)));
+    h('div', { style: 'margin-top:8px;text-align:right;display:flex;justify-content:flex-end' }, bt('Cancelar', vCierraMenu), ok));
   document.body.appendChild(m); TRV.menu = m;
   const r = btn.getBoundingClientRect(); m.style.top = (window.scrollY + r.bottom + 4) + 'px'; m.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - 290)) + 'px';
   setTimeout(() => { const f = ev => { if (TRV.menu && !TRV.menu.contains(ev.target) && ev.target !== btn) { vCierraMenu(); document.removeEventListener('mousedown', f, true); } }; document.addEventListener('mousedown', f, true); }, 0);
@@ -1889,13 +1896,13 @@ function vistaViajes(c) {
   const hist = () => TRV.scope === 'todo';
   const bus = h('input', { type: 'search', placeholder: '🔍 Buscar en todos los datos: placa, albarán, material, sitio, abscisa, empresa, fecha…', value: TRQ });
   let tb = null;
-  bus.oninput = () => { TRQ = bus.value; if (hist()) { clearTimeout(bus._t); bus._t = setTimeout(vBuscaHist, 450); } else vPinta(); };
-  bus.onkeydown = e => { if (e.key === 'Enter' && hist()) { clearTimeout(bus._t); vBuscaHist(); } };
+  bus.oninput = () => { TRQ = bus.value; clearTimeout(bus._t); bus._t = setTimeout(() => vPinta(), 160); };
+  bus.onkeydown = e => { if (e.key === 'Enter') { clearTimeout(bus._t); vPinta(); } };
   const alc = h('div', { class: 'chips', style: 'margin:0' }), info = h('div'), cuerpo = h('div');
   const pintaAlc = () => { alc.textContent = ''; [['rango', '📅 Fechas elegidas'], ['todo', '🗂 Todo el historial']].forEach(([k, t]) => alc.appendChild(h('button', { class: 'chip' + (TRV.scope === k ? ' on' : ''), title: k === 'todo' ? 'Busca en todos los viajes registrados, sin importar las fechas de arriba' : 'Solo los viajes de las fechas elegidas arriba', onclick: () => { if (TRV.scope === k) return; TRV.scope = k; TRV.f = {}; pintaAlc(); if (k === 'todo') vBuscaHist(); else vPinta(); } }, t))); };
   c.append(h('div', { class: 'filaPc' }, bus, chips([['', 'Todos'], ['alerta', '⚠️ Con alerta'], ['sinrec', 'Sin albarán']], TRFIL, k => { TRFIL = k; vPinta(); })),
-    h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 2px' }, h('span', { class: 'small', style: 'font-weight:700;color:#445' }, 'Buscar en:'), alc),
-    h('div', { class: 'bajasTr', style: 'display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px' }, h('button', { class: 'sec', onclick: csvTr }, '⬇ Excel (solo datos)'), h('button', { onclick: xlsxTr, id: 'btnXlsxTr' }, '⬇ Excel con fotos'), h('button', { class: 'sec', onclick: xlsxCambios, id: 'btnCamb' }, '⬇ Control de cambios (Excel)'), h('button', { class: 'sec', onclick: zipAlbaranes, id: 'btnZip' }, '🖼 Fotos de albaranes (ZIP)'),
+    h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 2px' }, h('span', { class: 'small', style: 'font-weight:700;color:#445' }, 'Buscar en:'), alc, h('span', { class: 'small', style: 'color:#607d8b;margin-left:auto' }, 'Toca una fila para ver el detalle, editar, ver el historial o anular.')),
+    h('div', { class: 'bajasTr', style: 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin:10px 0 4px' }, h('button', { class: 'sec', onclick: csvTr }, '⬇ Excel (solo datos)'), h('button', { onclick: xlsxTr, id: 'btnXlsxTr' }, '⬇ Excel con fotos'), h('button', { class: 'sec', onclick: xlsxCambios, id: 'btnCamb' }, '⬇ Control de cambios (Excel)'), h('button', { class: 'sec', onclick: zipAlbaranes, id: 'btnZip' }, '🖼 Fotos de albaranes (ZIP)'),
       h('span', { id: 'xlsxMsg', class: 'small', style: 'align-self:center' })), info, cuerpo);
   pintaAlc();
   vPinta = function () {
@@ -1911,18 +1918,14 @@ function vistaViajes(c) {
     const t = h('table', { class: 'vT' }), cab = h('tr');
     VCOLS.forEach(col => { const on = TRV.sort.k === col.k, fb = h('button', { type: 'button', class: 'vfb' + (TRV.f[col.k] ? ' vf' : ''), title: 'Filtrar y ordenar ' + col.t, onclick: ev => { ev.stopPropagation(); vMenuCol(col, fb); } }, '▾');
       cab.appendChild(h('th', { class: (col.num ? 'n ' : '') + (TRV.f[col.k] ? 'vfOn' : ''), title: 'Toca para ordenar', onclick: () => { TRV.sort = { k: col.k, d: on ? -TRV.sort.d : (col.num || col.k === 'fecha' ? -1 : 1) }; vPinta(); } }, col.t + (on ? (TRV.sort.d > 0 ? ' ▲' : ' ▼') : ''), fb)); });
-    cab.appendChild(h('th', {}, 'Fotos')); cab.appendChild(h('th', {}, ''));
     t.appendChild(h('thead', {}, cab));
     const tbd = h('tbody'); t.appendChild(tbd);
     const fila = (v, i) => {
       const fr = document.createDocumentFragment(), an = v.estado === 'ANULADO', ab = TRV.abierto === v.cod;
-      const tr = h('tr', { class: (an ? 'an ' : '') + (alV(v) ? 'al ' : '') + (ab ? 'ab' : '') });
-      VCOLS.forEach(col => { let x = col.get(v); if (col.k === 'est' && alV(v)) tr.appendChild(h('td', { title: alV(v) }, x)); else tr.appendChild(h('td', { class: (col.num ? 'n ' : '') + (col.w ? 'w ' : '') + (col.b ? 'b' : '') }, x === undefined || x === null ? '' : String(x))); });
-      const nc = (v.fotos_c || []).length || v.nc || 0, nr = (v.fotos_r || []).length || v.nr || 0;
-      tr.appendChild(h('td', { style: 'white-space:nowrap' }, nr ? h('button', { class: 'sec vfoto', title: 'Ver la foto del albarán', onclick: () => verFotoTr(v.cod, 'recibo', nr) }, '🧾 ' + nr) : h('span', { class: 'small' }, '—'), ' ', nc ? h('button', { class: 'sec vfoto', title: 'Ver la foto de la volqueta', onclick: () => verFotoTr(v.cod, 'carga', nc) }, '📷 ' + nc) : ''));
-      tr.appendChild(h('td', {}, h('button', { class: 'sec vfoto', title: 'Ver el detalle, editar, historial o anular', onclick: () => { TRV.abierto = ab ? '' : v.cod; vPinta(); } }, ab ? '▾ Cerrar' : '▸ Abrir')));
+      const tr = h('tr', { class: (an ? 'an ' : '') + (alV(v) ? 'al ' : '') + (ab ? 'ab' : ''), title: 'Toca la fila para ver el detalle, editar, ver el historial o anular', onclick: () => { TRV.abierto = ab ? '' : v.cod; vPinta(); } });
+      VCOLS.forEach(col => { if (col.cell) { tr.appendChild(h('td', { style: 'white-space:nowrap' }, col.cell(v))); return; } const x = col.get(v); tr.appendChild(h('td', { class: (col.num ? 'n ' : '') + (col.w ? 'w ' : '') + (col.b ? 'b' : '') }, x === undefined || x === null ? '' : String(x))); });
       fr.appendChild(tr);
-      if (ab) fr.appendChild(h('tr', { class: 'vdet' }, h('td', { colspan: VCOLS.length + 2 }, vPanel(v, i))));
+      if (ab) fr.appendChild(h('tr', { class: 'vdet' }, h('td', { colspan: VCOLS.length }, vPanel(v, i))));
       return fr;
     };
     if (!L.length) { const ni = TRQ.trim() && !hist() ? (TR.internos || []).filter(v => v.fecha >= $('desde').value && v.fecha <= $('hasta').value && pajaTr(v).indexOf(TRQ.trim().toUpperCase()) >= 0).length : 0; cuerpo.appendChild(h('div', { class: 'trok' }, ni ? 'No hay viajes a sitios externos con ese dato. Sí aparece en «Viajes internos» (abajo ↓)' : 'No hay viajes con esos datos' + (nAct ? '. Prueba quitando algún filtro de columna.' : ''))); }
