@@ -1377,7 +1377,7 @@ function fotosEdit(v, pan) {
 }
 function formEditAlb(v, i, pan) {
   pan.textContent = '';
-  const campos = [['fecha', 'Fecha del albarán'], ['n_valera', 'N° de valera / albarán'], ['placa', 'Placa'], ['empresa', 'Empresa'], ['conductor', 'Conductor'], ['material', 'Material'], ['origen', 'Origen'], ['destino', 'Destino'],
+  const campos = [['fecha', 'Fecha del albarán'], ['n_valera', 'N° de valera / albarán'], ['placa', 'Placa'], ['empresa', 'Empresa'], ['conductor', 'Conductor'], ['material', 'Material'], ['origen', 'Origen'], ['destino', 'Destino'], ['abscisa', 'Abscisa'],
     ['uf', 'UF'], ['km', 'Km'], ['vol_albaran', 'm³ del albarán'], ['hora_salida', 'Hora de salida'], ['hora_llegada', 'Hora de llegada'], ['obs', 'Observaciones']];
   const el = {}, msg = h('div', { class: 'small', style: 'color:#b3261e;margin-top:6px' });
   const caja = h('div', { style: 'border:2px solid #12202b;border-radius:8px;padding:10px;background:#fffdf3' }, h('b', {}, '✏️ Editar viaje ' + rotulo(v)));
@@ -1801,8 +1801,28 @@ function sitioStd(v) {
 }
 const oriStd = v => v.mov === 'RECIBE' ? sitioStd(v) : ladoObra(v);
 const desStd = v => v.mov === 'RECIBE' ? ladoObra(v) : sitioStd(v);
-const abscV = v => absDe(textoObra(v)) || absDe(textoSitio(v));
-const porCorregir = v => (sitioStd(v) === 'Sin clasificar' || ladoObra(v) === 'Sin UF') ? 'Escrito en la app: ' + (v.origen || '—') + '  →  ' + (v.destino || '—') : '';
+const abscV = v => String(v.abscisa || '').trim() || absDe(textoObra(v)) || absDe(textoSitio(v));
+const PROV_TR = ['CANTERA DROMOS', 'RECICLADOS INDUSTRIALES DE COLOMBIA', 'CANTERA GF'];
+let DUP_ALB = new Set();
+const clAlb = v => String(v.n_valera || '').toUpperCase().replace(/\s+/g, '').replace(/^0+(?=\d)/, '') + '|' + (v.valera_de || '') + '|' + (v.mov === 'RECIBE' ? 'R' : 'E');
+const esHist = v => /HIST[OÓ]RICO/i.test(String(v.usuario || '') + ' ' + String(v.llave || ''));
+// Puntos que NO se pueden dar por 100 % seguros: cada uno queda con su motivo para que alguien lo valide contra el albarán
+function porValidar(v) {
+  const M = [], ori = oriStd(v), des = desStd(v), rec = v.mov === 'RECIBE', reg = ((TR.geo && TR.geo.sitios) || TR.sitios || []).map(x => String(x.n || '').trim().toUpperCase());
+  if (ori === 'Sin clasificar' || des === 'Sin clasificar') M.push('No se pudo identificar ' + (ori === 'Sin clasificar' ? 'el origen' : 'el destino') + '. Escrito en la app: ' + (v.origen || '—') + ' → ' + (v.destino || '—'));
+  if (ladoObra(v) === 'Sin UF') M.push('Falta la UF (o Campamento 235)');
+  if (rec && ori !== 'Sin clasificar' && reg.indexOf(ori) < 0 && PROV_TR.indexOf(ori) < 0) M.push('Proveedor fuera de la lista: ' + ori);
+  const km = String(abscV(v)).match(/K\s?(\d{1,3})\s?\+/i); if (km && Number(km[1]) > 8) M.push('Abscisa fuera del tramo del proyecto (' + abscV(v) + ')');
+  if (!esHist(v) && v.estado !== 'CON FOTO') M.push('Sin foto del albarán');
+  if (!(Number(v.vol_albaran) > 0)) M.push('Falta el volumen del albarán');
+  if (/distinto al nominal|difieren más de 10/i.test(v.alertas || '')) M.push('Volumen del albarán no coincide con la volqueta');
+  if (/Placa parecida/i.test(v.alertas || '')) M.push('Placa parecida a otra (posible error de digitación)');
+  if (!esHist(v) && !(Number(v.km) > 0)) M.push('Sin distancia (km)');
+  if (/fuera de la lista|por validar \(origen|por validar \(destino/i.test(v.alertas || '')) M.push('Sitio escrito a mano en la app');
+  if (v.n_valera && DUP_ALB.has(clAlb(v))) M.push('N° de albarán repetido en otro viaje');
+  return M;
+}
+const porCorregir = v => porValidar(v).join('; ');
 const xlVerde = 'FF1B5E20', xlBd = { style: 'thin', color: { argb: 'FFCFD8DC' } }, xlB4 = { top: xlBd, left: xlBd, bottom: xlBd, right: xlBd };
 const xlPinta = (ce, argb) => { ce.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb } }; };
 const xlR2 = x => Math.round(x * 100) / 100;
@@ -1827,7 +1847,7 @@ function colsDet(ref, fotos) {
     ['CARGA', 'Material', 22, 't', v => v.material || ''], ['CARGA', 'Máquina que cargó', 24, 't', v => v.maquina || ''],
     ['VOLUMEN (m³)', 'm³ albarán', 12, 'n', v => Number(v.vol_albaran) > 0 ? Number(v.vol_albaran) : ''], ['VOLUMEN (m³)', 'm³ confirmado', 13, 'n', v => Number(v.cant) > 0 ? Number(v.cant) : ''], ['VOLUMEN (m³)', 'Diferencia', 11, 'n', dif], ['VOLUMEN (m³)', '% carga', 9, 'n0', v => { const p = pctV(v); return p === null ? '' : p; }],
     ['VOLQUETA', 'Placa', 9, 't', v => v.placa], ['VOLQUETA', 'Empresa', 18, 't', v => v.empresa || ''], ['VOLQUETA', 'Conductor', 18, 't', v => v.conductor || ''], ['VOLQUETA', 'Tipo', 14, 't', v => ref.vq(v).tipo || v.tipo || ''],
-    ['AVISOS', 'Foto albarán', 12, 't', v => v.estado || ''], ['AVISOS', 'Alertas', 32, 't', v => v.alertas || ''], ['AVISOS', 'Por corregir', 36, 't', porCorregir], ['AVISOS', 'Ubicación', 14, 'l', v => v]];
+    ['AVISOS', 'Foto albarán', 12, 't', v => v.estado || ''], ['AVISOS', 'Alertas', 32, 't', v => v.alertas || ''], ['AVISOS', 'Por validar', 46, 't', porCorregir], ['AVISOS', 'Ubicación', 14, 'l', v => v]];
   if (fotos) C.push(['FOTOS', 'Foto volqueta', 24, 'img', null], ['FOTOS', 'Foto albarán ', 24, 'img', null]);
   C.push(['REFERENCIA', 'Vol. nominal volqueta (m³)', 14, 'n', v => num(ref.vq(v).nominal)], ['REFERENCIA', 'Vol. comprobado' + (MARCA.s ? ' ' + MARCA.s : '') + ' (m³)', 14, 'n', v => num(ref.vq(v).capacidad)],
     ['REFERENCIA', 'Sitio latitud', 11, 'n', v => num(ref.st(v).lat)], ['REFERENCIA', 'Sitio longitud', 11, 'n', v => num(ref.st(v).lon)], ['REFERENCIA', 'Sitio recibe', 10, 't', v => ref.st(v).recibe || '']);
@@ -1855,8 +1875,8 @@ function trConsolidado(wb, L) {
   const S = L.filter(v => v.mov !== 'RECIBE'), Rb = L.filter(v => v.mov === 'RECIBE'), sum = A => A.reduce((z, v) => { z.n++; z.a += alb(v); z.c += conf(v); return z; }, { n: 0, a: 0, c: 0 });
   fila('Salen de la obra (entregados)', sum(S)); fila('Llegan a la obra (recibidos)', sum(Rb)); fila('TOTAL DEL PERIODO', sum(L));
   ws.getRow(r - 1).eachCell(ce => { ce.font = { bold: true }; xlPinta(ce, 'FFCFD8DC'); });
-  const sc = L.filter(v => sitioStd(v) === 'Sin clasificar' || ladoObra(v) === 'Sin UF').length;
-  if (sc) { ws.mergeCells(r, 1, r, N); const ce = ws.getCell(r, 1); ce.value = '⚠ ' + sc + ' viaje' + (sc === 1 ? '' : 's') + ' con origen o destino sin clasificar: se ven en «2. Detalle», columna «Por corregir».'; ce.font = { color: { argb: 'FFC62828' }, bold: true }; r++; }
+  const sc = L.filter(v => porValidar(v).length).length, sc0 = L.filter(v => sitioStd(v) === 'Sin clasificar' || ladoObra(v) === 'Sin UF').length;
+  ws.mergeCells(r, 1, r, N); { const ce = ws.getCell(r, 1); ce.value = sc ? '⚠ ' + sc + ' de ' + L.length + ' viajes tienen algún punto por validar' + (sc0 ? ' (' + sc0 + ' con origen o destino sin clasificar)' : '') + ': están en la hoja «3. Por validar».' : '✔ Todos los viajes del periodo están verificados.'; ce.font = { color: { argb: sc ? 'FFC62828' : 'FF2E7D32' }, bold: true }; r++; }
   r++;
   tabla('DE DÓNDE SALE — origen', 'FF1565C0', oriStd, null, 'Origen');
   tabla('A DÓNDE VA — destino', 'FFE65100', desStd, null, 'Destino');
@@ -1877,7 +1897,7 @@ async function trDetalle(wb, L, o) {
   ws.getRow(3).height = 22;
   const hr = ws.getRow(4); CD.forEach((c, i) => { const ce = hr.getCell(i + 1); ce.value = c[1].trim(); ce.font = { bold: true, color: { argb: 'FFFFFFFF' } }; xlPinta(ce, GRUPO_COLOR[c[0]]); ce.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; ce.border = xlB4; }); hr.height = 30;
   ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: n } };
-  const iO = CD.findIndex(c => c[1] === 'Origen') + 1, iD = iO + 1, iF = CD.findIndex(c => c[3] === 'img'), iAl = CD.findIndex(c => c[1] === 'Alertas') + 1, iPc = CD.findIndex(c => c[1] === 'Por corregir') + 1;
+  const iO = CD.findIndex(c => c[1] === 'Origen') + 1, iD = iO + 1, iF = CD.findIndex(c => c[3] === 'img'), iAl = CD.findIndex(c => c[1] === 'Alertas') + 1, iPc = CD.findIndex(c => c[1] === 'Por validar') + 1;
   for (let i = 0; i < L.length; i += 5) {
     const lote = L.slice(i, i + 5); let FT = {};
     if (fotos) { if (msg) msg.textContent = 'Descargando fotos… ' + i + ' de ' + L.length; const r = await api({ accion: 'admin_tr_fotos', llave: LLAVE, cods: lote.map(v => v.cod) }).catch(() => ({ ok: false })); FT = (r.ok && r.fotos) || {}; }
@@ -1895,9 +1915,28 @@ async function trDetalle(wb, L, o) {
   ['m³ albarán', 'm³ confirmado', 'Diferencia'].forEach(nm => { const k = CD.findIndex(c => c[1] === nm) + 1, col = ws.getColumn(k).letter; tot.getCell(k).value = { formula: 'SUBTOTAL(109,' + col + ini + ':' + col + fin + ')' }; tot.getCell(k).numFmt = '#,##0.00'; });
   tot.eachCell({ includeEmpty: true }, (ce, k) => { if (k <= n) { ce.font = { bold: true }; xlPinta(ce, 'FFCFD8DC'); ce.border = xlB4; } });
 }
+// Hoja 3: lo que no se puede asegurar al 100 %, con el motivo y una casilla para marcar cuando ya se validó
+function trPorValidar(wb, L) {
+  const P = L.map(v => ({ v: v, m: porValidar(v) })).filter(x => x.m.length), N = 11;
+  const ws = wb.addWorksheet('3. Por validar', { views: [{ state: 'frozen', xSplit: 0, ySplit: 4 }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+  ws.columns = [10, 11, 9, 18, 9, 11, 34, 34, 13, 11, 70].map(w => ({ width: w })); xlEncab(ws, N, 'PUNTOS POR VALIDAR', L);
+  const hr = ws.getRow(4); ['Validado', 'Fecha', 'Reporte', 'Registró', 'Placa', 'Movimiento', 'Origen', 'Destino', 'Abscisa', 'm³ albarán', 'Qué hay que validar'].forEach((t, i) => { const ce = hr.getCell(i + 1); ce.value = t; ce.font = { bold: true, color: { argb: 'FFFFFFFF' } }; xlPinta(ce, 'FFC62828'); ce.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; ce.border = xlB4; }); hr.height = 26;
+  ws.getCell('A3').value = P.length ? P.length + ' viajes: revisa el albarán, corrígelo en la app y marca «Validado» con una X.' : 'No hay nada pendiente: todos los viajes están verificados.'; ws.mergeCells(3, 1, 3, N); ws.getCell('A3').font = { bold: true, color: { argb: P.length ? 'FFC62828' : 'FF2E7D32' } };
+  P.forEach((x, k) => { const v = x.v, row = ws.addRow(['', fmtF(v.fecha), repNum(v) || '', v.creado_por || v.usuario || '', v.placa, v.mov === 'RECIBE' ? 'RECIBE' : 'ENTREGA', oriStd(v), desStd(v), abscV(v), Number(v.vol_albaran) > 0 ? Number(v.vol_albaran) : '', x.m.join('  ·  ')]);
+    row.alignment = { vertical: 'middle', wrapText: true }; row.height = Math.max(19, 15 * Math.ceil(x.m.join('  ·  ').length / 78));
+    row.eachCell({ includeEmpty: true }, (ce, c) => { if (c > N) return; ce.border = xlB4; if (k % 2) xlPinta(ce, 'FFF6F8F9'); }); row.getCell(10).numFmt = '#,##0.00'; row.getCell(11).font = { color: { argb: 'FFC62828' } }; row.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' }; });
+  ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: N } };
+}
+// Seguro final: ninguna llave de acceso sale en el Excel (solo nombres)
+function sinLlaves(wb, L) {
+  const K = new Set(L.map(v => String(v.llave || '').trim().toUpperCase()).filter(x => x.length > 2));
+  if (!K.size) return;
+  wb.eachSheet(ws => ws.eachRow(row => row.eachCell(ce => { if (typeof ce.value === 'string') { const t = ce.value.toUpperCase(); if (K.has(t.trim())) ce.value = '—'; else K.forEach(k => { if (t.indexOf(k) >= 0) ce.value = ce.value.replace(new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), '—'); }); } })));
+}
 async function trLibro(L, o) {
   await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
-  const wb = new ExcelJS.Workbook(); wb.created = new Date(); trConsolidado(wb, L); await trDetalle(wb, L, o); return wb;
+  const cn = {}; L.forEach(v => { if (v.n_valera) { const k = clAlb(v); cn[k] = (cn[k] || 0) + 1; } }); DUP_ALB = new Set(Object.keys(cn).filter(k => cn[k] > 1));
+  const wb = new ExcelJS.Workbook(); wb.created = new Date(); wb.creator = MARCA.s || MARCA.t; trConsolidado(wb, L); await trDetalle(wb, L, o); trPorValidar(wb, L); sinLlaves(wb, L); return wb;
 }
 const ordenTr = A => A.slice().sort((a, b) => (a.fecha + (a.hora_salida || '')).localeCompare(b.fecha + (b.hora_salida || '')));
 async function csvTr() {
@@ -2087,7 +2126,7 @@ function vistaPlan(c) {
 }
 
 /* Regla: la UF es el ORIGEN cuando se ENTREGA (sale de la obra) y el DESTINO cuando se RECIBE (llega a la obra). El texto guardado (abscisa/sitio) es solo detalle. */
-const lugarUF = (v, t) => { const base = v.uf && v.uf !== 'OTRO' ? 'UF ' + v.uf : '', x = /^UF \d$/.test(String(t || '').trim()) ? '' : String(t || '').trim(); return base ? (x ? base + ' · ' + x : base) : (x || 'Sin UF'); };
+const lugarUF = (v, t) => { const tt = String(t || '').trim(), ab = String(v.abscisa || '').trim(), camp = /^Campamento 235$/i.test(tt), base = v.uf && v.uf !== 'OTRO' ? 'UF ' + v.uf : (v.uf === 'OTRO' && camp ? 'Campamento 235' : ''), x = (/^UF \d$/.test(tt) || camp) ? '' : tt, det = ab || x; return base ? (det ? base + ' · ' + det : base) : (det || 'Sin UF'); };
 const oriV = v => v.mov === 'RECIBE' ? (v.origen || '—') : lugarUF(v, v.origen);
 const desV = v => v.mov === 'RECIBE' ? lugarUF(v, v.destino) : (v.destino || '—');
 const sitioDe = v => v.mov === 'RECIBE' ? (v.origen || '') : (v.destino || '');
