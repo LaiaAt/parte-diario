@@ -112,6 +112,8 @@ button.chipm{cursor:pointer;font:inherit}
 .conTiles .cTile .ic{font-size:30px;line-height:1.1}
 .conTiles .cTile b{font-size:16px}
 .conTiles .cTile .n{font-size:22px;font-weight:800;color:var(--pri)}
+.conTiles .cTile{cursor:default}.conTiles .cTile small{font-size:13px;font-weight:700;color:var(--mut)}
+.supT{font-size:15px;border-collapse:collapse;width:100%}.supT th{background:var(--pri);color:#fff;padding:10px 8px;text-align:right;white-space:nowrap;font-size:14px}.supT th:first-child{text-align:left}.supT td{padding:9px 8px;border-top:1px solid #e3e7ea;text-align:right}.supT td:first-child{text-align:left;font-weight:700}.supT tr.tot td{background:#eef2f5;font-weight:800}
 .conTiles .cTile.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .conTiles .cTile.on .n{color:#fff}
 .conFiltros{background:#f5f7f9;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
@@ -636,6 +638,12 @@ header>span{gap:6px!important;min-width:0}
     <div class="tw" style="margin-top:8px"><table id="tPar"></table></div>
   </div>
 
+  <div class="card" id="cDes" data-m="partes"><h2>⬇ Descargas</h2>
+    <div class="small ayu">Excel con lo registrado en los partes dentro de las fechas elegidas.</div>
+    <div class="row" style="margin:8px 0;align-items:end"><div><label>Usuario</label><select id="fDes"></select></div></div>
+    <div class="conBajar" id="desBot"></div>
+  </div>
+
   <div class="card" id="cFoto" data-m="fotos"><h2>Fotos <span id="nFoto" class="small"></span></h2>
     <div class="buscar"><input id="qFot" type="search" placeholder="🔍 Buscar en fotos (código del parte, actividad…)…"><button class="sec sm" data-limpiar>Limpiar</button></div>
     <div class="small ayu">Solo ver y descargar.</div>
@@ -647,19 +655,26 @@ header>span{gap:6px!important;min-width:0}
     <div style="margin-top:10px"><button class="sec" id="masFotos" hidden>Ver más</button></div>
   </div>
 
+  <div class="card" id="cSup" data-m="resumen"><h2>👷 Promedio por supervisor</h2>
+    <div class="small ayu">Promedio por día = registros del supervisor ÷ los días en que tiene registros dentro de las fechas elegidas.</div>
+    <div class="tw"><table class="supT" id="tSup"></table></div>
+  </div>
+
   <div class="card" id="cCon" data-m="resumen"><h2>📊 Consolidados <span id="nCon" class="small"></span></h2>
-    <div class="conAyuda ayu">Toca una caja para ver esa información del parte diario.</div>
+    <div class="conAyuda ayu">Total del periodo y promedio por día. El detalle y las descargas están en Partes.</div>
     <div class="conTiles" id="tabs"></div>
-    <div class="conFiltros">
-      <div class="conBusca"><input id="qCon" type="search" placeholder="🔍 Escribe para buscar…"><button class="sec sm" data-limpiar>Limpiar</button></div>
-      <div class="row"><div><label>👤 Usuario</label><select id="fCon"></select></div>
-        <div id="fEstW"><label id="fEstL">Estado</label><select id="fEst"></select></div>
-        <div id="fCCW"><label>💰 Centro de costos</label><select id="fCC"></select></div></div>
-      <div class="conBajar"><button class="sec sm" id="csv">⬇ <span class="pcS">Descargar </span>esta tabla (Excel)</button>
-        <button class="sm" id="xlsx">⬇ <span class="pcS">Descargar </span>todo (Excel)</button></div>
+    <div id="conDet" hidden>
+      <div class="conFiltros">
+        <div class="conBusca"><input id="qCon" type="search" placeholder="🔍 Escribe para buscar…"><button class="sec sm" data-limpiar>Limpiar</button></div>
+        <div class="row"><div><label>👤 Usuario</label><select id="fCon"></select></div>
+          <div id="fEstW"><label id="fEstL">Estado</label><select id="fEst"></select></div>
+          <div id="fCCW"><label>💰 Centro de costos</label><select id="fCC"></select></div></div>
+        <div class="conBajar"><button class="sec sm" id="csv">⬇ <span class="pcS">Descargar </span>esta tabla (Excel)</button>
+          <button class="sec sm" id="conCerrar">✕ Cerrar tabla</button></div>
+      </div>
+      <div id="totales" class="conTot"></div>
+      <div class="tw conTw"><table id="tCon" class="conTabla"></table></div>
     </div>
-    <div id="totales" class="conTot"></div>
-    <div class="tw conTw"><table id="tCon" class="conTabla"></table></div>
   </div>
 </section>
 <div class="card" id="cTr" data-m="transportes" hidden><h2>🚛 Transportes<span class="vistaAct"></span></h2>
@@ -849,7 +864,7 @@ function cambiarLlaveVoluntario() {
   setTimeout(() => { try { $('clNueva').focus(); } catch (e) {} }, 150);
 }
 const CU_VIS = CU_MODS.filter(x => x[0] !== 'TODOS');
-const CU_VIEWS = { PARTE: [['RESUMEN', 'Resumen'], ['PEDIDOS', 'Pedidos'], ['PARTES', 'Partes'], ['FOTOS', 'Fotos']], TRANSPORTES: [['RESUMEN', 'Resumen'], ['VIAJES', 'Viajes'], ['BUSQUEDAS', 'Búsquedas'], ['ALERTAS', 'Alertas'], ['VOLQUETAS', 'Volquetas'], ['DISTANCIAS', 'Origen/Destino'], ['PLANILLAS', 'Cierre y planillas']],
+const CU_VIEWS = { PARTE: [['RESUMEN', 'Resumen'], ['PEDIDOS', 'Pedidos'], ['PARTES', 'Partes'], ['FOTOS', 'Fotos']], TRANSPORTES: [['RESUMEN', 'Resumen'], ['VIAJES', 'Viajes'], ['BUSQUEDAS', 'Búsquedas'], ['ALERTAS', 'Alertas'], ['VOLQUETAS', 'Volquetas'], ['DISTANCIAS', 'Datos de viajes'], ['PLANILLAS', 'Cierre y planillas']],
   MAQUINARIA: [['RESUMEN', 'Resumen'], ['ALBARANES', 'Albaranes'], ['MAQUINAS', 'Máquinas'], ['PENDIENTES', 'Pendientes']], ACERO: [['RESUMEN', 'Resumen'], ['INVENTARIO', 'Inventario'], ['MOVIMIENTOS', 'Movimientos'], ['PEDIDOS', 'Pedidos'], ['INFORME', 'Informe']], OE: [['RESUMEN', 'Resumen'], ['REGISTROS', 'Registros'], ['AVANCE', 'Avance'], ['FORMATOS', 'Formatos']] };
 const cuVistasDe = (L, m, vacioTodo) => { const t = L || [], T = CU_VIEWS[m].map(x => x[0]); if ((vacioTodo && !t.length) || t.indexOf('TODOS') >= 0 || t.indexOf(m) >= 0) return T; return T.filter(v => t.indexOf(m + '.' + v) >= 0); };
 function cuEditor(c, u) {
@@ -995,7 +1010,7 @@ const MODS = [['resumen', '🏠 Resumen'], ['pedidos', '📋 Pedidos'], ['partes
 function selGet(k, def, ok) { try { const v = sessionStorage.getItem('adm_sel_' + k); return v && ok(v) ? v : def; } catch (e) { return def; } }
 function selSet(k, v) { try { sessionStorage.setItem('adm_sel_' + k, v); } catch (e) {} }
 let MOD = selGet('mod', 'resumen', v => v === 'acero' || v === 'maquinaria' || v === 'oe' || MODS.some(x => x[0] === v));
-const TR_TABS = [['resumen', '📊 Resumen'], ['viajes', '📋 Viajes'], ['albaran', '🔎 Búsquedas'], ['sosp', '⚠️ Alertas'], ['volquetas', '🚛 Volquetas'], ['geo', '📍 Origen/Destino'], ['planillas', '📑 Cierre y planillas']];
+const TR_TABS = [['resumen', '📊 Resumen'], ['viajes', '📋 Viajes'], ['albaran', '🔎 Búsquedas'], ['sosp', '⚠️ Alertas'], ['volquetas', '🚛 Volquetas'], ['geo', '📍 Datos de viajes'], ['planillas', '📑 Cierre y planillas']];
 function navTr() {
   const tb = $('nav3'); tb.textContent = ''; $('trTabs').hidden = true;
   { const bq = TRTAB === 'albaran' || TRTAB === 'geo'; $('cPer').hidden = bq; $('trTop').hidden = TRTAB !== 'resumen'; const t = document.querySelector('#cTr > h2'); if (t) t.hidden = bq; }
@@ -1870,6 +1885,25 @@ const PROV_TR = ['CANTERA DROMOS', 'RECICLADOS INDUSTRIALES DE COLOMBIA', 'CANTE
 let DUP_ALB = new Set();
 const clAlb = v => String(v.n_valera || '').toUpperCase().replace(/\s+/g, '').replace(/^0+(?=\d)/, '') + '|' + (v.valera_de || '') + '|' + (v.mov === 'RECIBE' ? 'R' : 'E');
 const esHist = v => /HIST[OÓ]RICO/i.test(String(v.usuario || '') + ' ' + String(v.llave || ''));
+// La distancia sale de la tabla «Distancias UF → destino» de Datos de viajes (manda sobre lo guardado en cada viaje)
+function ajustaDist() {
+  const D = {}; (TR.dist || []).forEach(x => { D[nrm(x.uf) + '|' + nrm(x.d)] = Number(x.km); });
+  const VQ = {}; (TR.volquetas || []).forEach(x => { VQ[String(x.placa).toUpperCase()] = x; });
+  [].concat(TR.viajes || [], TR.reportes_extra || [], TR.todos || []).forEach(v => {
+    if (v._km0 === undefined) { v._km0 = v.km; v._al0 = v.alertas || ''; }
+    const m = ladoObra(v).match(/^UF (\d+)$/), k = m ? D['UF' + m[1] + '|' + nrm(sitioStd(v))] : 0;
+    v.km = k > 0 ? k : v._km0;
+    const q = VQ[String(v.placa).toUpperCase()], conocida = !!(q && String(q.empresa || '').trim() && String(q.tipo || '').trim()); // placa ya cargada en el Dashboard: sus avisos de «placa nueva / parecida» guardados al registrar el viaje quedan viejos
+    const al = String(v._al0).split('; ').filter(x => x && !/^Falta la distancia \(/.test(x) && !(conocida && /^(Placa parecida a|Placa nueva por validar)/.test(x))), mk = msgKm(v); if (mk) al.push(mk);
+    v.alertas = al.join('; ');
+  });
+}
+// Falta de distancia: solo cuando UF y sitio están claros y esa pareja no está en la tabla
+function msgKm(v) {
+  if (esHist(v) || Number(v.km) > 0) return '';
+  const lo = ladoObra(v), s = sitioStd(v);
+  return /^UF \d+$/.test(lo) && s !== 'Sin clasificar' && !/^(UF \d|Campamento)/.test(s) ? 'Falta la distancia ' + lo + ' ↔ ' + s + ' (Datos de viajes)' : '';
+}
 // Puntos que NO se pueden dar por 100 % seguros: cada uno queda con su motivo para que alguien lo valide contra el albarán
 function porValidar(v) {
   const M = [], ori = oriStd(v), des = desStd(v), rec = v.mov === 'RECIBE', reg = ((TR.geo && TR.geo.sitios) || TR.sitios || []).map(x => String(x.n || '').trim().toUpperCase());
@@ -1881,7 +1915,7 @@ function porValidar(v) {
   if (!(Number(v.vol_albaran) > 0)) M.push('Falta el volumen del albarán');
   if (/difieren más de 10/i.test(v.alertas || '')) M.push('Volumen del albarán no coincide con la volqueta');
   if (/Placa parecida/i.test(v.alertas || '')) M.push('Placa parecida a otra (posible error de digitación)');
-  if (!esHist(v) && !(Number(v.km) > 0)) M.push('Sin distancia (km)');
+  { const mk = msgKm(v); if (mk) M.push(mk); }
   if (/fuera de la lista|por validar \(origen|por validar \(destino/i.test(v.alertas || '')) M.push('Sitio escrito a mano en la app');
   if (v.n_valera && DUP_ALB.has(clAlb(v))) M.push('N° de albarán repetido en otro viaje');
   return M;
@@ -1898,7 +1932,8 @@ function xlEncab(ws, n, titulo, L) {
 function refTr() {
   const VQ = {}; (TR.volquetas || []).forEach(x => { VQ[String(x.placa).toUpperCase()] = x; });
   const ST = {}; ((TR.geo && TR.geo.sitios) || TR.sitios || []).forEach(x => { ST[String(x.n).trim().toUpperCase()] = x; });
-  return { vq: v => VQ[String(v.placa).toUpperCase()] || {}, st: v => ST[String(sitioStd(v)).toUpperCase()] || {} };
+  const MQ = {}, MQT = {}; ((TR.geo && TR.geo.maquinas) || TR.maquinas || []).forEach(x => { MQ[nrm((x.movil ? x.movil + ' · ' : '') + x.tipo)] = x.cod || ''; if (!(nrm(x.tipo) in MQT)) MQT[nrm(x.tipo)] = x.cod || ''; });
+  return { vq: v => VQ[String(v.placa).toUpperCase()] || {}, st: v => ST[String(sitioStd(v)).toUpperCase()] || {}, mq: v => { const t = nrm(v.maquina); return t in MQ ? MQ[t] : (t in MQT ? MQT[t] : ''); } };
 }
 const GRUPO_COLOR = { 'VIAJE': 'FF455A64', 'DE DÓNDE  →  A DÓNDE': 'FF1565C0', 'CARGA': 'FF2E7D32', 'VOLUMEN (m³)': 'FFE65100', 'VOLQUETA': 'FF6A1B9A', 'AVISOS': 'FF8D6E63', 'FOTOS': 'FF0D3B66', 'REFERENCIA': 'FF607D8B' };
 // [grupo, título, ancho, tipo (t texto, f fecha, n número, n0 entero, l mapa, img foto), valor(v)]
@@ -1908,7 +1943,7 @@ function colsDet(ref, fotos) {
   const C = [
     ['VIAJE', 'Fecha', 11, 'f', v => v.fecha], ['VIAJE', 'Hora', 7, 't', v => v.hora_salida || ''], ['VIAJE', 'Reporte', 9, 't', v => repNum(v) || ''], ['VIAJE', 'Valera', 9, 't', v => v.n_valera || ''], ['VIAJE', 'Movimiento', 11, 't', v => v.mov === 'RECIBE' ? 'RECIBE' : 'ENTREGA'], ['VIAJE', 'Registró', 18, 't', v => v.creado_por || v.usuario || ''],
     ['DE DÓNDE  →  A DÓNDE', 'Origen', 38, 't', oriStd], ['DE DÓNDE  →  A DÓNDE', 'Destino', 38, 't', desStd], ['DE DÓNDE  →  A DÓNDE', 'Abscisa', 11, 't', abscV], ['DE DÓNDE  →  A DÓNDE', 'Km', 7, 'n', v => num(v.km)],
-    ['CARGA', 'Material', 22, 't', v => v.material || ''], ['CARGA', 'Máquina que cargó', 24, 't', v => v.maquina || ''],
+    ['CARGA', 'Material', 22, 't', v => v.material || ''], ['CARGA', 'Máquina que cargó', 24, 't', v => v.maquina || ''], ['CARGA', 'Código de máquina', 16, 't', v => ref.mq(v)],
     ['VOLUMEN (m³)', 'm³ albarán', 12, 'n', v => Number(v.vol_albaran) > 0 ? Number(v.vol_albaran) : ''], ['VOLUMEN (m³)', 'm³ confirmado', 13, 'n', v => Number(v.cant) > 0 ? Number(v.cant) : ''], ['VOLUMEN (m³)', 'Diferencia', 11, 'n', dif], ['VOLUMEN (m³)', '% carga', 9, 'n0', v => { const p = pctV(v); return p === null ? '' : p; }],
     ['VOLQUETA', 'Placa', 9, 't', v => v.placa], ['VOLQUETA', 'Empresa', 18, 't', v => empDe(v)], ['VOLQUETA', 'Conductor', 18, 't', v => v.conductor || ''], ['VOLQUETA', 'Tipo', 14, 't', v => ref.vq(v).tipo || v.tipo || ''],
     ['AVISOS', 'Foto albarán', 12, 't', v => v.estado || ''], ['AVISOS', 'Alertas', 32, 't', v => v.alertas || ''], ['AVISOS', 'Por validar', 46, 't', porCorregir], ['AVISOS', 'Ubicación', 14, 'l', v => v]];
@@ -2209,7 +2244,7 @@ const nrm = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUppe
 async function postGeo(d) {
   const r = await api(Object.assign({ accion: 'admin_tr_geo', llave: LLAVE }, d));
   if (!r.ok) { alert(r.mensaje || 'No se pudo guardar'); return null; }
-  TR.geo = r.geo; TR.dist = r.dist; TR.sitios = r.sitios; TR.ufs = r.ufs; return r;
+  TR.geo = r.geo; TR.dist = r.dist; TR.sitios = r.sitios; TR.ufs = r.ufs; ajustaDist(); return r;
 }
 let GP = {}, GEO_DOM = null;
 const nPend = () => Object.keys(GP).length + Object.keys(VDIRTY).length + Object.keys(VMEM).length + (typeof MQDIRTY === 'object' ? Object.keys(MQDIRTY).length : 0);
@@ -2369,26 +2404,30 @@ function vistaGeo(c0) {
   c.appendChild(det('g|dist', 'ogG', [h('b', { class: 'ogT' }, 'Distancias UF → destino (km)'), chip(hechas + ' de ' + total), total - hechas ? chip((total - hechas) + ' sin distancia', true) : null, pv ? chip(pv + ' por validar', true) : null], bodyD, false));
 
   // ---------- 5) Máquinas que cargan las volquetas ----------
+  // El móvil y el tipo ya están guardados en los viajes: no se borran ni se cambian (solo se asigna el móvil si estaba vacío). Lo editable es el código.
   const filaMaq = (x, nuevo) => {
-    const mo = inp(x.movil, 70, { placeholder: x.pv ? 'Asigna móvil' : 'Móvil', inputmode: 'text' }), ti = h('input', { type: 'text', value: x.tipo || '', placeholder: 'Tipo de máquina (ej. EXCAVADORA 20 TN)', style: 'width:340px;max-width:100%;font-size:15px;padding:6px' });
-    const req = () => ({ tabla: 'maquina', op: 'guardar', movil: mo.value.trim(), movil_orig: nuevo ? '' : x.movil, tipo_orig: nuevo ? '' : x.tipo, tipo: ti.value.trim() });
+    const libre = nuevo || !x.movil;
+    const mo = libre ? inp(x.movil, 70, { placeholder: x.pv ? 'Asigna móvil' : 'Móvil', inputmode: 'text' }) : h('b', { title: 'No se puede cambiar: los viajes ya lo guardaron así' }, x.movil);
+    const ti = nuevo ? h('input', { type: 'text', value: '', placeholder: 'Tipo de máquina (ej. EXCAVADORA 20 TN)', style: 'width:340px;max-width:100%;font-size:15px;padding:6px' }) : h('span', { title: 'No se puede cambiar: los viajes ya lo guardaron así' }, x.tipo);
+    const co = h('input', { type: 'text', value: x.cod || '', placeholder: 'Ej: EXC-01', style: 'width:150px;font-size:15px;padding:6px' });
+    const req = () => ({ tabla: 'maquina', op: 'guardar', movil: libre ? mo.value.trim() : x.movil, movil_orig: nuevo ? '' : x.movil, tipo_orig: nuevo ? '' : x.tipo, tipo: nuevo ? ti.value.trim() : x.tipo, cod: co.value.trim() });
     let tr0 = null;
-    const gu = () => { if (!mo.value.trim()) { mo.focus(); return; } if (!ti.value.trim()) { ti.focus(); return; } const r0 = req(); stage('mn|' + Date.now(), 'Agregar máquina ' + r0.movil + ' · ' + r0.tipo, () => r0); mo.value = ''; ti.value = ''; mo.focus(); };
-    if (!nuevo) [mo, ti].forEach(i => i.addEventListener('input', () => stage('m|' + x.movil + '|' + x.tipo, 'Máquina ' + (x.movil || '(sin móvil)') + ' · ' + x.tipo + ': ' + (x.pv ? 'validar / corregir' : 'cambios'), req, tr0)));
-    return (tr0 = h('tr', { style: nuevo ? 'background:#f1f8f1' : (x.pv ? 'background:#fff3cd' : '') }, td(mo), td(ti), td(x.pv ? h('small', {}, '⚠ Nueva: ' + (x.por || '').replace(/^POR VALIDAR · /, '')) : ''),
-      td(h('div', { style: 'display:flex;gap:4px' }, nuevo ? h('button', { style: 'padding:8px 10px;font-size:14px', onclick: gu }, '➕ Agregar') : null,
-        nuevo ? null : h('button', { class: 'sec', style: 'padding:8px 10px;font-size:14px', title: 'Retirar máquina al guardar', onclick: () => { stage('m|' + x.movil + '|' + x.tipo, 'RETIRAR máquina ' + x.movil + ' · ' + x.tipo, () => ({ tabla: 'maquina', op: 'eliminar', movil: x.movil, movil_orig: x.movil, tipo_orig: x.tipo }), tr0); tr0.style.opacity = '.45'; } }, '🗑')))));
+    const gu = () => { if (!mo.value.trim()) { mo.focus(); return; } if (!ti.value.trim()) { ti.focus(); return; } const r0 = req(); stage('mn|' + Date.now(), 'Agregar máquina ' + r0.movil + ' · ' + r0.tipo + (r0.cod ? ' · código ' + r0.cod : ''), () => r0); mo.value = ''; ti.value = ''; co.value = ''; mo.focus(); };
+    if (!nuevo) (libre ? [mo, co] : [co]).forEach(i => i.addEventListener('input', () => stage('m|' + x.movil + '|' + x.tipo, 'Máquina ' + (x.movil || '(sin móvil)') + ' · ' + x.tipo + ': ' + (x.pv ? 'validar / código' : 'código'), req, tr0)));
+    return (tr0 = h('tr', { style: nuevo ? 'background:#f1f8f1' : (x.pv ? 'background:#fff3cd' : '') }, td(mo), td(ti), td(co), td(x.pv ? h('small', {}, '⚠ Nueva: ' + (x.por || '').replace(/^POR VALIDAR · /, '')) : ''),
+      td(nuevo ? h('button', { style: 'padding:8px 10px;font-size:14px', onclick: gu }, '➕ Agregar') : '')));
   };
-  const tq = h('table', { style: 'border-collapse:collapse;font-size:14px;width:100%' }, h('tr', {}, ['Móvil', 'Tipo de máquina', 'Estado', ''].map(th)));
+  const tq = h('table', { style: 'border-collapse:collapse;font-size:14px;width:100%' }, h('tr', {}, ['Móvil', 'Tipo de máquina', 'Código de máquina', 'Estado', ''].map(th)));
   tq.appendChild(filaMaq({ movil: '', tipo: '' }, true)); (G.maquinas || []).forEach(x => tq.appendChild(filaMaq(x, false)));
-  const pvM = (G.maquinas || []).filter(x => x.pv).length;
-  c.appendChild(det('g|maq', 'ogG', [h('b', { class: 'ogT' }, 'Máquinas que cargan las volquetas'), chip(String((G.maquinas || []).length)), pvM ? chip(pvM + ' por validar', true) : null], [h('div', { class: 'small ayu' }, 'Lista «Máquina que cargó» de la app de viajes.'), h('div', { class: 'tw', style: 'max-height:none' }, tq)], false));
+  const pvM = (G.maquinas || []).filter(x => x.pv).length, sinC = (G.maquinas || []).filter(x => !x.cod).length;
+  c.appendChild(det('g|maq', 'ogG', [h('b', { class: 'ogT' }, 'Máquinas que cargan las volquetas'), chip(String((G.maquinas || []).length)), sinC ? chip(sinC + ' sin código', true) : null, pvM ? chip(pvM + ' por validar', true) : null], [h('div', { class: 'small ayu' }, 'Lista «Máquina que cargó» de la app de viajes. El móvil y el tipo no se borran ni se cambian: los viajes ya registrados los usan. El código es el que usan los Excel. Ej: EXC-01.'), h('div', { class: 'tw', style: 'max-height:none' }, tq)], false));
 }
 // El volumen aún no está confirmado: no se muestran alertas de volumen (albarán vs tolva ni capacidad distinta)
 function sinAlertasVol() {
   if (TR._lim) return; TR._lim = 1;
   const esVol = a => /volumen de tolva|Capacidad distinta/i.test(a);
   (TR.viajes || []).concat(TR.reportes_extra || []).forEach(v => { limpiaEd(v); if (v.alertas) v.alertas = String(v.alertas).split('; ').filter(x => !/^Volumen del albarán distinto al nominal/.test(x)).join('; '); /* aviso retirado: solo importa si hay volumen verificado */ if (/^sub\s*base\s*granular(\s*tipo)?\s*a$/i.test(String(v.material || '').trim())) v.material = 'SBG A'; if (v.alertas) v.alertas = String(v.alertas).split('; ').filter(a => !esVol(a)).join('; '); });
+  ajustaDist();
 }
 function pintarTr() {
   if (!LLAVE) return;
@@ -5386,9 +5425,9 @@ function rerender() { solicitudes(); partes(); fotos(true); consolidado(); }
 function pintar() {
   if (!LLAVE) return;
   prep();
-  ['fSolLlave', 'fPar', 'fCon', 'fFotoLlave'].forEach(i => llenarSel(i));
+  ['fSolLlave', 'fPar', 'fCon', 'fDes', 'fFotoLlave'].forEach(i => llenarSel(i)); pintarDescargas();
   llenarOpts('fSolTipo', 'Todos', uniq(D.SOLICITUD.map(s => s.tipo)));
-  navegacion(); kpis(); alertas(); faltan(); matriz(); solicitudes(); grafico(); partes(); fotos(); consolidado();
+  navegacion(); kpis(); promSup(); alertas(); faltan(); matriz(); solicitudes(); grafico(); partes(); fotos(); consolidado();
 }
 function efectiva(s) { return s.para === 'MAÑANA' ? sumDias(s.fecha, 1) : s.para; }
 function alertas() {
@@ -5407,7 +5446,7 @@ function alertas() {
   L.forEach(x => c.appendChild(x));
 }
 function limpiar() {
-  ['qPed', 'qPar', 'qFot', 'qCon'].forEach(i => { $(i).value = ''; }); ['fSolLlave', 'fSolTipo', 'fPar', 'fPdf', 'fCon', 'fEst', 'fCC', 'fFotoLlave', 'fFotoAct', 'fFotoTipo'].forEach(i => { $(i).value = ''; }); $('fSol').value = 'pend';
+  ['qPed', 'qPar', 'qFot', 'qCon'].forEach(i => { $(i).value = ''; }); ['fSolLlave', 'fSolTipo', 'fPar', 'fPdf', 'fCon', 'fDes', 'fEst', 'fCC', 'fFotoLlave', 'fFotoAct', 'fFotoTipo'].forEach(i => { $(i).value = ''; }); $('fSol').value = 'pend';
   ESP = ''; SORT = { k: -1, d: 1 }; rerender();
 }
 function kpis() {
@@ -5417,11 +5456,23 @@ function kpis() {
   const K = (t, v, c) => h('div', { class: 'kpi ' + (c || '') }, h('b', {}, v), t);
   const e = $('kpis'); e.textContent = '';
   e.append(K('Usuarios', us), K('Partes de hoy', hechosHoy + ' / ' + us, hechosHoy < us ? 'mal' : 'bien'), K('Sin parte hoy', us - hechosHoy, us - hechosHoy ? 'mal' : 'bien'),
-    K('Pedidos por liberar', pend, pend ? 'mal' : 'bien'), K('Partes en el rango', D.partes.length), K('Fotos en el rango', FOK ? FT.length : '…'),
-    K('Actividades por día (prom.)', promDia(D.ACTIVIDAD)), K('Personal por día (prom.)', promDia(D.PERSONAL.filter(r => r.estado !== 'AUSENTE'))), K('Máquinas por día (prom.)', promDia(D.MAQUINA)), K('Materiales por día (prom.)', promDia(D.MATERIAL)));
+    K('Pedidos por liberar', pend, pend ? 'mal' : 'bien'), K('Partes en el rango', D.partes.length), K('Fotos en el rango', FOK ? FT.length : '…'));
 }
 // Promedio por día = registros ÷ días distintos que tienen registros en el rango (no cuenta los días sin parte)
 function promDia(L) { const d = new Set((L || []).map(r => r.fecha)).size; if (!d) return '—'; const x = L.length / d; return (Math.round(x * 10) / 10).toLocaleString('es-CO', { maximumFractionDigits: 1 }); }
+// Promedio por supervisor: cada uno con sus propios días con registros
+const D_PROM = [['ACTIVIDAD', 'Actividades por día'], ['PERSONAL', 'Personal por día'], ['MAQUINA', 'Máquinas por día'], ['MATERIAL', 'Materiales por día']];
+const regsProm = k => k === 'PERSONAL' ? D.PERSONAL.filter(r => r.estado !== 'AUSENTE') : D[k];
+function promSup() {
+  const t = $('tSup'); if (!t || !D) return; t.textContent = '';
+  const por = (L, g) => (L || []).filter(r => r.llave === g);
+  const filas = D.usuarios.map(u => { const ps = D.partes.filter(p => p.llave === u.llave); return { u: u, ps: ps }; }).filter(x => x.ps.length).sort((a, b) => a.u.nombre.localeCompare(b.u.nombre, 'es'));
+  t.appendChild(h('thead', {}, h('tr', {}, ['Supervisor', 'Partes', 'Días con parte'].concat(D_PROM.map(x => x[1])).map(c => h('th', {}, c)))));
+  const b = h('tbody');
+  filas.forEach(x => b.appendChild(h('tr', {}, h('td', {}, x.u.nombre), h('td', {}, String(x.ps.length)), h('td', {}, String(new Set(x.ps.map(p => p.fecha)).size)), D_PROM.map(k => h('td', {}, promDia(por(regsProm(k[0]), x.u.llave)))))));
+  b.appendChild(h('tr', { class: 'tot' }, h('td', {}, 'Todos'), h('td', {}, String(D.partes.length)), h('td', {}, String(new Set(D.partes.map(p => p.fecha)).size)), D_PROM.map(k => h('td', {}, promDia(regsProm(k[0]))))));
+  t.appendChild(b);
+}
 function faltan() {
   const c = $('faltan'); if (!c) return; c.textContent = '';
   const hoy = D.hoy;
@@ -5834,7 +5885,9 @@ const DEF = {
   RESUMEN: { nombre: 'Resumen por ítem', cols: [['Tipo'], ['Ítem'], ['Unidad'], ['Total'], ['Días'], ['Usuarios']] }
 };
 function valor(k, r) { if (k === '_para') return paraTxt(r); if (k === '_lib') return r.liberado ? 'SI' : 'NO'; return r[k] === undefined || r[k] === null ? '' : r[k]; }
-function base(k) { const ll = $('fCon').value; return D[k].filter(r => (!ll || r.llave === ll) && coincide(r, 'qCon')); }
+let BASE_LL = null; // usuario elegido en Descargas: ignora los filtros de la tabla del Resumen
+const conLl = (ll, f) => { BASE_LL = ll; try { return f(); } finally { BASE_LL = null; } };
+function base(k) { const ll = BASE_LL !== null ? BASE_LL : $('fCon').value; return D[k].filter(r => (!ll || r.llave === ll) && (BASE_LL !== null || coincide(r, 'qCon'))); }
 function resumen() {
   const g = {};
   const add = (tipo, item, unidad, val, r) => { const kk = tipo + '|' + item + '|' + unidad; const o = g[kk] = g[kk] || { tipo: tipo, item: item, unidad: unidad, total: 0, dias: new Set(), llaves: new Set() }; o.total += val; o.dias.add(r.fecha); o.llaves.add(r.llave); };
@@ -5869,7 +5922,8 @@ function consolidado() {
   if (MOD !== 'resumen') return;
   const tb = $('tabs'); tb.textContent = '';
   const ICO = { ACTIVIDAD: '🏗️', PERSONAL: '👷', MAQUINA: '🚜', MATERIAL: '🧱', SOLICITUD: '📝', RESUMEN: '📊' };
-  Object.keys(DEF).forEach(k => tb.appendChild(h('button', { class: 'cTile' + (k === tab ? ' on' : ''), onclick: () => { tab = k; SORT = { k: -1, d: 1 }; ESP = ''; consolidado(); } }, h('span', { class: 'ic' }, ICO[k] || '📄'), h('b', {}, DEF[k].nombre), h('span', { class: 'n' }, String(k === 'RESUMEN' ? resumen().length : base(k).length)))));
+  Object.keys(DEF).forEach(k => { const pm = D_PROM.some(x => x[0] === k) ? promDia(regsProm(k)) : ''; tb.appendChild(h('div', { class: 'cTile' }, h('span', { class: 'ic' }, ICO[k] || '📄'), h('b', {}, DEF[k].nombre), h('span', { class: 'n' }, String(k === 'RESUMEN' ? resumen().length : base(k).length)), pm && pm !== '—' ? h('small', {}, pm + ' por día') : null)); });
+  $('conDet').hidden = !ESP; if (!ESP) { $('totales').textContent = ''; $('nCon').textContent = ''; return; } // la tabla solo se abre desde los avisos (varadas / ausencias); el detalle está en Partes
   const d = DEF[tab], esRes = tab === 'RESUMEN';
   $('fEstW').hidden = esRes; $('fCCW').hidden = esRes || !D[tab].some(r => r.c_costo);
   if (!esRes) { $('fEstL').textContent = d.est[0]; llenarOpts('fEst', 'Todos', uniq(D[tab].map(r => String(r[d.est[1]])))); llenarOpts('fCC', 'Todos', uniq(D[tab].map(r => r.c_costo))); }
@@ -5895,11 +5949,23 @@ function descargarCsv() {
   const out = [dt.cols.map(csvCelda).join(';')].concat(dt.rows.map(r => r.map(csvCelda).join(';')));
   bajar(new Blob(['\ufeff' + out.join('\r\n')], { type: 'text/csv;charset=utf-8' }), arch + '.csv');
 }
+const ICO_DES = { ACTIVIDAD: '🏗️', PERSONAL: '👷', MAQUINA: '🚜', MATERIAL: '🧱', SOLICITUD: '📝', RESUMEN: '📊' };
+function pintarDescargas() {
+  const b = $('desBot'); if (!b) return; b.textContent = '';
+  Object.keys(DEF).forEach(k => b.appendChild(h('button', { class: 'sec sm', onclick: () => descargarDes(k) }, '⬇ ' + ICO_DES[k] + ' ' + DEF[k].nombre)));
+  b.appendChild(h('button', { class: 'sm', id: 'xlsx', onclick: descargarXlsx }, '⬇ Todo en un Excel'));
+}
+function descargarDes(k) {
+  const ll = $('fDes').value, dt = conLl(ll, () => sinLlave(datos(k, false))), arch = 'Consolidado_' + DEF[k].nombre.replace(/\s/g, '_') + (ll ? '_' + nomArch(ll) : '') + '_' + $('desde').value + '_' + $('hasta').value;
+  if (window.XLSX) { excelHoja(DEF[k].nombre, dt.cols, dt.rows, arch + '.xlsx'); return; }
+  const out = [dt.cols.map(csvCelda).join(';')].concat(dt.rows.map(r => r.map(csvCelda).join(';')));
+  bajar(new Blob(['\ufeff' + out.join('\r\n')], { type: 'text/csv;charset=utf-8' }), arch + '.csv');
+}
 function descargarXlsx() {
   if (!window.XLSX) { $('err').textContent = 'No cargó el módulo de Excel. Revisa tu conexión e intenta de nuevo.'; return; }
-  const wb = XLSX.utils.book_new(), ll = $('fCon').value;
+  const wb = XLSX.utils.book_new(), ll = $('fDes').value;
   Object.keys(DEF).forEach(k => {
-    const dt = sinLlave(datos(k, false)), num = dt.cols.map(c => /^(Cantidad|Horas|N°|Total|Días)$/.test(c));
+    const dt = conLl(ll, () => sinLlave(datos(k, false))), num = dt.cols.map(c => /^(Cantidad|Horas|N°|Total|Días)$/.test(c));
     const aoa = [dt.cols].concat(dt.rows.map(r => r.map((v, i) => { if (num[i] && typeof v === 'string' && v !== '' && !isNaN(Number(v))) return Number(v); return typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v; })));
     const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = dt.cols.map(c => ({ wch: /Observ|Detalle|Actividad$|Ítem|Usuarios|Código|Usuario/.test(c) ? 28 : 13 }));
     XLSX.utils.book_append_sheet(wb, ws, DEF[k].nombre.slice(0, 31));
@@ -5965,7 +6031,7 @@ let qt;
 $('masFotos').onclick = () => { FSHOW += 24; fotos(); }; $('bajaFotos').onclick = bajarFotos; $('bajaZip').onclick = bajarZip;
 ['fCon', 'fEst', 'fCC'].forEach(i => $(i).onchange = consolidado);
 $('libTodos').onclick = liberarVisibles; document.querySelectorAll('[data-limpiar]').forEach(b => { b.onclick = limpiar; });
-$('todosPdf').onclick = todosPdf; $('csv').onclick = descargarCsv; $('xlsx').onclick = descargarXlsx;
+$('todosPdf').onclick = todosPdf; $('csv').onclick = descargarCsv; $('conCerrar').onclick = () => { ESP = ''; consolidado(); }; 
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('detalle').hidden = true; $('visor').hidden = true; } else if (!$('visor').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) pasoVisor(e.key === 'ArrowLeft' ? -1 : 1); });
 $('visor').onclick = e => { if (e.target === $('visor')) $('visor').hidden = true; };
 $('detalle').onclick = e => { if (e.target === $('detalle')) $('detalle').hidden = true; };

@@ -592,10 +592,13 @@ function sitioOficial(txt, rec) {
   if (/MINERSA|DROMO/.test(U)) return pr('MINERSA'); if (/DISPOAMBIENTAL|BOTADERO/.test(U)) return pr('DISPOAMBIENTAL'); if (/VILLAMAR/.test(U)) return L.find(n => /VILLAMAR/.test(sinT(n))) || ''; if (/RECICLAD|INDUSTRIA/.test(U)) return L.find(n => /RECICLAD/.test(sinT(n))) || ''; if (/VECOAGREINT/.test(U)) return pr('VECOAGREINT');
   return '';
 }
+// Nombre familiar junto al oficial, para que no se confundan (el valor que se guarda es siempre el oficial)
+const NOMBRE_FAMILIAR = { 'MINERSA': 'Dromos', 'CANTERA DROMOS': 'Dromos', 'DISPOAMBIENTAL': 'Botadero', 'RECICLADOS INDUSTRIALES DE COLOMBIA': 'Industria Nacional de Agregados Reciclados' };
+const rotuloSitio = n => { const f = NOMBRE_FAMILIAR[sinT(n)]; return f ? n + ' (' + f + ')' : n; };
 function llenarSitios(sel, rec) {
   sel.textContent = '';
   sel.appendChild(h('option', { value: '' }, rec ? '— Elige el proveedor —' : '— Elige el sitio —'));
-  const g = h('optgroup', { label: rec ? 'Proveedores' : 'Sitios de disposición' }); listaSitio(rec).forEach(n => g.appendChild(h('option', { value: n }, n))); sel.appendChild(g);
+  const g = h('optgroup', { label: rec ? 'Proveedores' : 'Sitios de disposición' }); listaSitio(rec).forEach(n => g.appendChild(h('option', { value: n }, rotuloSitio(n)))); sel.appendChild(g);
   sel.appendChild(h('option', { value: '__otro' }, '⚠ No está en la lista (queda por validar)'));
 }
 function setDestino(val, r) {
@@ -791,7 +794,7 @@ function abrirForm(v, base) {
     h('div', { style: 'height:10px' }),
     campoDestino(esRec ? val('origen') : val('destino'), esRec));
   const cCarga = h('div', { class: 'card paso' }, h('h3', {}, '5️⃣ 🔢 La carga'),
-    campoCarga(v, val('pct') !== '' ? val('pct') : (v && num(v.capacidad) > 0 && num(v.cant) > 0 ? Math.round(num(v.cant) / num(v.capacidad) * 100) : '')));
+    campoCarga(v, val('pct') !== '' ? val('pct') : (v && num(v.capacidad) > 0 && num(v.cant) > 0 ? Math.round(num(v.cant) / num(v.capacidad) * 100) : (v ? '' : 100))));
   // paso 3: otros datos (siempre visibles)
   const turno = h('select', { id: 'turno' }, h('option', { value: 'DIA' }, 'Día'), h('option', { value: 'NOCHE' }, 'Noche'));
   turno.value = v ? v.turno : ((hh >= 6 && hh < 18) ? 'DIA' : 'NOCHE');
