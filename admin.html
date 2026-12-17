@@ -1100,6 +1100,9 @@ async function xlsxVolquetas(L, KV, estV, NV) {
   } catch (e) { console.error(e); alert('No se pudo generar el Excel.'); }
   finally { if (btn) { btn.disabled = false; btn.textContent = '⬇ Excel de volquetas (' + L.length + ')'; } }
 }
+// Propietario (empresa) de la volqueta: el de la hoja Volquetas; el que quedó escrito en el viaje está vacío en muchos viajes
+const _EMP = { src: null, m: {} };
+function empDe(v) { const L = (typeof TR !== 'undefined' && TR && TR.volquetas) || []; if (_EMP.src !== L) { _EMP.src = L; _EMP.m = {}; L.forEach(x => { const e = String(x.empresa || '').trim(); if (e) _EMP.m[x.placa] = e; }); } return _EMP.m[v.placa] || String(v.empresa || '').trim(); }
 // Cantidad promedio de volquetas por día según su propietario (empresa de la hoja Volquetas; si no tiene, la del viaje)
 function trPorProp(V) {
   const EM = {}; ((TR && TR.volquetas) || []).forEach(x => { EM[x.placa] = String(x.empresa || '').trim().toUpperCase(); });
@@ -1289,7 +1292,7 @@ function cardRepetido(x) {
     const pan = h('div', {});
     caja.appendChild(h('div', { style: 'background:#fff;border:1px solid #e0b4b0;border-radius:8px;padding:8px;margin-top:8px' },
       h('div', { class: 'big' }, v.placa + ' · ' + fmtF(v.fecha) + ' ' + (v.hora_salida || '')),
-      h('div', { class: 'small' }, (v.conductor || '—') + ' · ' + (v.empresa || '') + ' · ' + (v.material || '—') + ' · ' + nf(v.vol_albaran) + ' m³ albarán · registró ' + v.usuario),
+      h('div', { class: 'small' }, (v.conductor || '—') + ' · ' + empDe(v) + ' · ' + (v.material || '—') + ' · ' + nf(v.vol_albaran) + ' m³ albarán · registró ' + v.usuario),
       h('div', { style: 'margin-top:4px' }, botonesFoto(v)),
       h('div', { class: 'acc', style: 'margin-top:6px' }, h('button', { class: 'sec', onclick: () => formEditAlb(v, 0, pan) }, '✏️ Editar número'), h('button', { class: 'sec', style: 'color:#b3261e;border-color:#b3261e', onclick: () => formAnular(v, pan) }, '🚫 Anular este viaje')), pan));
   });
@@ -1489,7 +1492,7 @@ async function xlsxBusqueda() {
     if (!rr.ok) throw new Error('x'); const r = { viajes: rr.viajes }; if (!r.viajes.length) return;
     await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
     const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Búsqueda');
-    const C = [['Fecha', 11, v => v.fecha], ['Hora', 7, v => v.hora_salida || ''], ['Reporte', 9, v => repNum(v) || ''], ['N° albarán', 11, v => v.n_valera || ''], ['Placa', 9, v => v.placa], ['Empresa', 18, v => v.empresa || ''], ['Conductor', 18, v => v.conductor || ''], ['Usuario que registró', 20, v => v.creado_por || v.usuario || ''], ['Material', 20, v => v.material || ''], ['Movimiento', 11, v => v.mov === 'RECIBE' ? 'RECIBE' : 'ENTREGA'], ['Origen', 22, v => oriV(v)], ['Destino', 22, v => desV(v)], ['m³ albarán', 11, v => Number(v.vol_albaran) > 0 ? Number(v.vol_albaran) : ''], ['m³ confirmado', 12, v => Number(v.cant) > 0 ? Number(v.cant) : ''], ['Foto albarán', 12, v => v.estado || ''], ['Alertas', 32, v => alV(v) || '']];
+    const C = [['Fecha', 11, v => v.fecha], ['Hora', 7, v => v.hora_salida || ''], ['Reporte', 9, v => repNum(v) || ''], ['N° albarán', 11, v => v.n_valera || ''], ['Placa', 9, v => v.placa], ['Empresa', 18, v => empDe(v)], ['Conductor', 18, v => v.conductor || ''], ['Usuario que registró', 20, v => v.creado_por || v.usuario || ''], ['Material', 20, v => v.material || ''], ['Movimiento', 11, v => v.mov === 'RECIBE' ? 'RECIBE' : 'ENTREGA'], ['Origen', 22, v => oriV(v)], ['Destino', 22, v => desV(v)], ['m³ albarán', 11, v => Number(v.vol_albaran) > 0 ? Number(v.vol_albaran) : ''], ['m³ confirmado', 12, v => Number(v.cant) > 0 ? Number(v.cant) : ''], ['Foto albarán', 12, v => v.estado || ''], ['Alertas', 32, v => alV(v) || '']];
     ws.columns = C.map(c => ({ header: c[0], width: c[1] }));
     r.viajes.forEach(v => ws.addRow(C.map(c => { try { return c[2](v); } catch (e) { return ''; } })));
     const hr = ws.getRow(1); hr.font = { bold: true, color: { argb: 'FFFFFFFF' } }; hr.eachCell(ce => { ce.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B5E20' } }; });
@@ -1559,7 +1562,7 @@ function vistaRes(c) {
   }
   // 2) Solo lo que aporta: cada bloque aparece únicamente si tiene al menos 2 elementos con datos reales
   const real = L => L.filter(x => x.k && x.k !== '—' && x.k !== 'Sin indicar');
-  const gd = real(G(v => sitioDe(v) || '—')), gu = real(G(ufTxt)), gm = real(G(v => v.material || '—')), ge = real(G(v => v.empresa || '—'));
+  const gd = real(G(v => sitioDe(v) || '—')), gu = real(G(ufTxt)), gm = real(G(v => v.material || '—')), ge = real(G(v => empDe(v) || '—'));
   const fila = h('div', { class: 'trRes' }), izq = h('div', { class: 'trCard trFlujo' }), der = h('div'); c.appendChild(fila); fila.appendChild(izq);
   vistaMapa(izq, null, true);
   fila.classList.add('sola'); // el gráfico ya muestra de dónde sale y adónde llega: va solo y centrado
@@ -1811,7 +1814,7 @@ function cardViaje(v) {
     al ? h('div', { class: 'alt', style: 'font-size:14px' }, '⚠️ ' + al) : null,
     h('div', { style: 'margin-top:8px' }, botonesFoto(v)),
     h('details', { style: 'margin-top:6px' }, h('summary', { style: 'font-size:13px;font-weight:600;color:var(--mut);padding:2px 0' }, 'Más datos'),
-      h('div', { class: 'small' }, ufTxt(v) + (v.km ? ' · ' + nf(v.km) + ' km' : '') + (v.empresa ? ' · ' + v.empresa : '')),
+      h('div', { class: 'small' }, ufTxt(v) + (v.km ? ' · ' + nf(v.km) + ' km' : '') + (empDe(v) ? ' · ' + empDe(v) : '')),
       tieneGps(v) ? h('div', { class: 'small' }, h('a', { href: mapaUrl(v), target: '_blank', rel: 'noopener' }, '📍 Ver origen en el mapa')) : null,
       h('div', { class: 'small' }, '🕒 Registró ' + (v.creado_por || '—') + ' · ' + fmtTs(v.creado || v.registrado) + (v.modificado && v.modificado !== v.creado ? ' · modificado ' + fmtTs(v.modificado) : ''))));
 }
@@ -1904,7 +1907,7 @@ function colsDet(ref, fotos) {
     ['DE DÓNDE  →  A DÓNDE', 'Origen', 38, 't', oriStd], ['DE DÓNDE  →  A DÓNDE', 'Destino', 38, 't', desStd], ['DE DÓNDE  →  A DÓNDE', 'Abscisa', 11, 't', abscV], ['DE DÓNDE  →  A DÓNDE', 'Km', 7, 'n', v => num(v.km)],
     ['CARGA', 'Material', 22, 't', v => v.material || ''], ['CARGA', 'Máquina que cargó', 24, 't', v => v.maquina || ''],
     ['VOLUMEN (m³)', 'm³ albarán', 12, 'n', v => Number(v.vol_albaran) > 0 ? Number(v.vol_albaran) : ''], ['VOLUMEN (m³)', 'm³ confirmado', 13, 'n', v => Number(v.cant) > 0 ? Number(v.cant) : ''], ['VOLUMEN (m³)', 'Diferencia', 11, 'n', dif], ['VOLUMEN (m³)', '% carga', 9, 'n0', v => { const p = pctV(v); return p === null ? '' : p; }],
-    ['VOLQUETA', 'Placa', 9, 't', v => v.placa], ['VOLQUETA', 'Empresa', 18, 't', v => v.empresa || ''], ['VOLQUETA', 'Conductor', 18, 't', v => v.conductor || ''], ['VOLQUETA', 'Tipo', 14, 't', v => ref.vq(v).tipo || v.tipo || ''],
+    ['VOLQUETA', 'Placa', 9, 't', v => v.placa], ['VOLQUETA', 'Empresa', 18, 't', v => empDe(v)], ['VOLQUETA', 'Conductor', 18, 't', v => v.conductor || ''], ['VOLQUETA', 'Tipo', 14, 't', v => ref.vq(v).tipo || v.tipo || ''],
     ['AVISOS', 'Foto albarán', 12, 't', v => v.estado || ''], ['AVISOS', 'Alertas', 32, 't', v => v.alertas || ''], ['AVISOS', 'Por validar', 46, 't', porCorregir], ['AVISOS', 'Ubicación', 14, 'l', v => v]];
   if (fotos) C.push(['FOTOS', 'Foto volqueta', 24, 'img', null], ['FOTOS', 'Foto albarán ', 24, 'img', null]);
   C.push(['REFERENCIA', 'Vol. nominal volqueta (m³)', 14, 'n', v => num(ref.vq(v).nominal)], ['REFERENCIA', 'Vol. comprobado' + (MARCA.s ? ' ' + MARCA.s : '') + ' (m³)', 14, 'n', v => num(ref.vq(v).capacidad)],
@@ -2386,6 +2389,7 @@ function sinAlertasVol() {
 }
 function pintarTr() {
   if (!LLAVE) return;
+  _EMP.src = null;
   sinAlertasVol();
   const V = TR.viajes, hoy = TR.hoy;
   const conAl = V.filter(v => alV(v)), sinRec = V.filter(v => !v.tiene_recibo && v.fecha < hoy), pend = TR.volquetas.filter(esPend), sinMat = (TR.todos || V).filter(v => !String(v.material || '').trim() && v.estado !== 'ANULADO');
