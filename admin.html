@@ -2336,7 +2336,7 @@ function vistaGeo(c0) {
 function sinAlertasVol() {
   if (TR._lim) return; TR._lim = 1;
   const esVol = a => /volumen de tolva|Capacidad distinta/i.test(a);
-  (TR.viajes || []).concat(TR.reportes_extra || []).forEach(v => { limpiaEd(v); if (v.alertas) v.alertas = String(v.alertas).split('; ').filter(a => !esVol(a)).join('; '); });
+  (TR.viajes || []).concat(TR.reportes_extra || []).forEach(v => { limpiaEd(v); if (/^sub\s*base\s*granular(\s*tipo)?\s*a$/i.test(String(v.material || '').trim())) v.material = 'SBG A'; if (v.alertas) v.alertas = String(v.alertas).split('; ').filter(a => !esVol(a)).join('; '); });
 }
 function pintarTr() {
   if (!LLAVE) return;
