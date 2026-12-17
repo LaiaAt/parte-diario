@@ -1573,7 +1573,7 @@ function vistaRes(c) {
     const cols = h('div', { class: 'trCols2' + (pd.length > 14 ? ' fino' : '') }, pd.map((x, i) => h('div', { class: 'trCol', title: fmtF(x.k) + ': ' + nf1(tot(x)) + ' m³ · ' + x.n + ' viajes' }, h('span', { class: 'trCv' }, pd.length <= 12 ? nf1(tot(x)) : ''), h('i', { style: 'height:' + Math.max(3, Math.round(tot(x) / mxd * 100)) + '%' }), h('span', { class: 'trCl' }, i % paso === 0 ? fmtF(x.k).slice(0, 5) : ''))));
     col2.appendChild(h('div', { class: 'trCard' }, h('div', { class: 'trCT' }, 'm³ por día', h('span', {}, nf1(qa) + ' m³ en total')), cols));
   }
-  if (gm.length >= 2) col2.appendChild(trRank('Por material', gm, { max: 6 }));
+  if (gm.length >= 2) col2.appendChild(trRank('Por material', gm, { max: 6, dia: PD.dias || 1, sub: 'm³ · m³ por día · viajes' }));
   if (ge.length >= 2) col2.appendChild(trRank('Por empresa', ge, { pct: true, max: 6, dia: PD.dias || 1, sub: 'm³ · m³ por día · viajes · % de carga' }));
   if (col2.childNodes.length) c.appendChild(col2);
   // 4) Atención: solo si hay volquetas con carga baja sostenida
