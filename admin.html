@@ -5291,8 +5291,11 @@ function kpis() {
   const K = (t, v, c) => h('div', { class: 'kpi ' + (c || '') }, h('b', {}, v), t);
   const e = $('kpis'); e.textContent = '';
   e.append(K('Usuarios', us), K('Partes de hoy', hechosHoy + ' / ' + us, hechosHoy < us ? 'mal' : 'bien'), K('Sin parte hoy', us - hechosHoy, us - hechosHoy ? 'mal' : 'bien'),
-    K('Pedidos por liberar', pend, pend ? 'mal' : 'bien'), K('Partes en el rango', D.partes.length), K('Fotos en el rango', FOK ? FT.length : '…'));
+    K('Pedidos por liberar', pend, pend ? 'mal' : 'bien'), K('Partes en el rango', D.partes.length), K('Fotos en el rango', FOK ? FT.length : '…'),
+    K('Actividades por día (prom.)', promDia(D.ACTIVIDAD)), K('Personal por día (prom.)', promDia(D.PERSONAL.filter(r => r.estado !== 'AUSENTE'))), K('Máquinas por día (prom.)', promDia(D.MAQUINA)), K('Materiales por día (prom.)', promDia(D.MATERIAL)));
 }
+// Promedio por día = registros ÷ días distintos que tienen registros en el rango (no cuenta los días sin parte)
+function promDia(L) { const d = new Set((L || []).map(r => r.fecha)).size; if (!d) return '—'; const x = L.length / d; return (Math.round(x * 10) / 10).toLocaleString('es-CO', { maximumFractionDigits: 1 }); }
 function faltan() {
   const c = $('faltan'); if (!c) return; c.textContent = '';
   const hoy = D.hoy;
