@@ -1081,9 +1081,11 @@ const nf = x => (Math.round((Number(x) || 0) * 100) / 100).toLocaleString('es-CO
 const nf1 = x => (Math.round((Number(x) || 0) * 10) / 10).toLocaleString('es-CO');
 // Promedios por día de Transportes según el filtro aplicado: se divide entre los días que tienen viajes en el rango (no cuenta días sin viajes)
 function trDia(V) {
-  const D = {}; V.forEach(v => { const d = D[v.fecha] = D[v.fecha] || { n: 0, q: 0, rec: 0, pl: new Set() }; d.n++; d.q += Number(v.vol_albaran) || 0; if (v.mov === 'RECIBE') d.rec++; d.pl.add(v.placa); });
+  const M = String((typeof MARCA !== 'undefined' && MARCA.s) || '').trim().toUpperCase(), EM = {}; ((typeof TR !== 'undefined' && TR && TR.volquetas) || []).forEach(x => { EM[x.placa] = String(x.empresa || '').trim().toUpperCase(); });
+  const prop = v => !!M && (EM[v.placa] != null && EM[v.placa] !== '' ? EM[v.placa] : String(v.empresa || '').trim().toUpperCase()) === M; // volqueta propia = su empresa es la de la marca
+  const D = {}; V.forEach(v => { const d = D[v.fecha] = D[v.fecha] || { n: 0, q: 0, rec: 0, pl: new Set(), pp: new Set() }; d.n++; d.q += Number(v.vol_albaran) || 0; if (v.mov === 'RECIBE') d.rec++; d.pl.add(v.placa); if (prop(v)) d.pp.add(v.placa); });
   const ks = Object.keys(D), n = ks.length, sum = f => ks.reduce((a, k) => a + f(D[k]), 0), pd = f => n ? nf1(sum(f) / n) : '—';
-  return { dias: n, viajes: pd(d => d.n), m3: pd(d => d.q), llegan: pd(d => d.rec), salen: pd(d => d.n - d.rec), vol: pd(d => d.pl.size) };
+  return { dias: n, viajes: pd(d => d.n), m3: pd(d => d.q), llegan: pd(d => d.rec), salen: pd(d => d.n - d.rec), vol: pd(d => d.pl.size), volP: pd(d => d.pp.size), volO: pd(d => d.pl.size - d.pp.size), marca: M ? ((MARCA.s) || '') : '' };
 }
 const esPend = x => String(x.validada).toUpperCase() === 'NO', esIn = x => /INACT/.test(String(x.estado).toUpperCase());
 const pctV = v => { if (v.pct !== '' && v.pct !== undefined && v.pct !== null && !isNaN(Number(v.pct))) return Number(v.pct); const c = Number(v.capacidad), q = Number(v.cant); return c > 0 && q > 0 ? Math.round(q / c * 100) : null; };
@@ -1510,7 +1512,7 @@ function vistaRes(c) {
   c.appendChild(h('div', { class: 'trHead' },
     T('m³ según albarán', nf1(qa), PD.m3 + ' m³ por día · ' + PD.dias + (PD.dias === 1 ? ' día' : ' días')),
     T('Viajes', String(V.length), PD.viajes + ' por día · ' + (V.length - nRec) + ' salen · ' + nRec + ' llegan'),
-    T('Volquetas', String(nVol), PD.vol + ' por día · ' + (nVol ? nf1(qa / nVol) + ' m³ c/u' : '')),
+    T('Volquetas', String(nVol), PD.vol + ' por día' + (PD.marca ? ' (' + PD.marca + ' ' + PD.volP + ' · otras ' + PD.volO + ')' : '') + ' · ' + (nVol ? nf1(qa / nVol) + ' m³ c/u' : '')),
     T('Carga promedio', pm === null ? '—' : Math.round(pm) + ' %', baja ? baja + (baja === 1 ? ' viaje bajo 70 %' : ' viajes bajo 70 %') : 'ningún viaje bajo 70 %', pm !== null && pm < 70),
     km === null ? null : T('Distancia media', nf1(km) + ' km', nf1(ks.reduce((a, v) => a + (Number(v.vol_albaran) || 0) * Number(v.km), 0)) + ' m³·km')));
   // 2) Solo lo que aporta: cada bloque aparece únicamente si tiene al menos 2 elementos con datos reales
@@ -2338,7 +2340,7 @@ function pintarTr() {
   const conAl = V.filter(v => alV(v)), sinRec = V.filter(v => !v.tiene_recibo && v.fecha < hoy), pend = TR.volquetas.filter(esPend), sinMat = (TR.todos || V).filter(v => !String(v.material || '').trim() && v.estado !== 'ANULADO');
   const top = $('trTop'); top.textContent = '';
   const K = (t, v, sub) => h('div', { class: 'kpi' }, h('b', {}, v), t, sub ? h('small', {}, sub) : null), PD = trDia(V), xd = x => x + ' por día';
-  top.appendChild(h('div', { class: 'kpis kpisC' + (TRTAB === 'resumen' ? ' trK0' : '') }, K('Viajes', V.length, xd(PD.viajes) + ' · ' + PD.dias + (PD.dias === 1 ? ' día' : ' días')), K('📥 Llegaron', V.filter(v => v.mov === 'RECIBE').length, xd(PD.llegan)), K('📤 Salieron', V.filter(v => v.mov !== 'RECIBE').length, xd(PD.salen)), K('m³ albarán', nf(V.reduce((a, v) => a + (Number(v.vol_albaran) || 0), 0)), xd(PD.m3)), K('Volquetas', new Set(V.map(v => v.placa)).size, xd(PD.vol))));
+  top.appendChild(h('div', { class: 'kpis kpisC' + (TRTAB === 'resumen' ? ' trK0' : '') }, K('Viajes', V.length, xd(PD.viajes) + ' · ' + PD.dias + (PD.dias === 1 ? ' día' : ' días')), K('📥 Llegaron', V.filter(v => v.mov === 'RECIBE').length, xd(PD.llegan)), K('📤 Salieron', V.filter(v => v.mov !== 'RECIBE').length, xd(PD.salen)), K('m³ albarán', nf(V.reduce((a, v) => a + (Number(v.vol_albaran) || 0), 0)), xd(PD.m3)), K('Volquetas', new Set(V.map(v => v.placa)).size, xd(PD.vol) + (PD.marca ? ' · ' + PD.marca + ' ' + PD.volP + ' · otras ' + PD.volO : ''))));
   // Pendientes: UNA sola tarjeta tranquila con fichas pequeñas (punto rojo = grave, ámbar = por revisar). Antes eran bloques grandes rojos y amarillos.
   const dupA = sospechosos().filter(x => x.tipo === 'Albarán repetido' && !x.rev), blq = dupsPend(), dp = (TR.dist || []).filter(x => x.pv);
   const ficha = (n, uno, varios, fn, grave, tip) => n ? h('button', { type: 'button', class: 'trChip' + (grave ? ' g' : ''), title: tip || '', onclick: fn }, h('i', {}), h('b', {}, String(n)), ' ' + (n === 1 ? uno : varios)) : null;
