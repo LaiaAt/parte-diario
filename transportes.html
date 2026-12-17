@@ -33,6 +33,7 @@ h2{font-size:20px;margin:6px 0 4px}
 label{font-size:16px;color:var(--mut);display:block;margin-bottom:3px}
 input,select{width:100%;padding:14px;font-size:20px;border:1px solid #8794a0;border-radius:6px;background:#fff;color:var(--ink)}
 input:focus,select:focus,button:focus-visible{outline:3px solid var(--hv);outline-offset:1px}
+input[readonly]{background:#eef1f4;color:#33414e}
 button{padding:16px 16px;min-height:56px;font-size:19px;font-weight:700;border:0;border-radius:6px;background:var(--ink);color:#fff;width:100%}
 button.sec{background:#fff;color:#12202b;border:2px solid #12202b}
 button.reenv{width:auto;display:inline-flex;align-items:center;gap:6px;background:#12202b;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:16px;font-weight:700}
@@ -837,10 +838,9 @@ function abrirForm(v, base) {
       if (kv > 0) { if (!ci.value || ci.dataset.auto === '1') { ci.value = kv; ci.dataset.auto = '1'; } cv.style.display = 'none'; }
       else if (v && num(v.vol_albaran) > 0) cv.style.display = 'none';
       else { if (ci.dataset.auto === '1') { ci.value = ''; ci.dataset.auto = ''; } cv.style.display = ''; } }
-    if (!vo) return;
-    // datos de la volqueta: salen solos del catálogo (no se le piden a quien registra)
-    if (!v || !$('empresa').value) $('empresa').value = vo.empresa || '';
-    if (!v || !$('tipo').value) $('tipo').value = vo.tipo || '';
+    if (!vo) { ['empresa', 'tipo'].forEach(id => { const el = $(id); if (el) { el.readOnly = false; el.title = ''; if (el.dataset.auto === '1') { el.value = ''; el.dataset.auto = ''; } } }); return; } // placa que no está en el Dashboard: se deja escribir
+    // datos de la volqueta: lo que está en el Dashboard manda (propietario y tipo); si el Dashboard no lo tiene, se deja escribir
+    [['empresa', vo.empresa], ['tipo', vo.tipo]].forEach(z => { const el = $(z[0]); if (!el) return; if (z[1]) { el.value = z[1]; el.dataset.auto = '1'; el.readOnly = true; el.title = 'Dato de la volqueta registrada'; } else { el.readOnly = false; el.title = ''; if (el.dataset.auto === '1') { el.value = ''; el.dataset.auto = ''; } } });
     if (!v || !$('capacidad').value) $('capacidad').value = vo.capacidad === undefined ? '' : vo.capacidad;
     if (!v || !$('conductor').value) $('conductor').value = vo.conductor || '';
 
