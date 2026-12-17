@@ -1116,8 +1116,7 @@ async function xlsxVolquetas(L, KV, estV, NV) {
   finally { if (btn) { btn.disabled = false; btn.textContent = '⬇ Excel de volquetas (' + L.length + ')'; } }
 }
 // Propietario (empresa) de la volqueta: el de la hoja Volquetas; el que quedó escrito en el viaje está vacío en muchos viajes
-const _EMP = { src: null, m: {} };
-function empDe(v) { const L = (typeof TR !== 'undefined' && TR && TR.volquetas) || []; if (_EMP.src !== L) { _EMP.src = L; _EMP.m = {}; L.forEach(x => { const e = String(x.empresa || '').trim(); if (e) _EMP.m[x.placa] = e; }); } return _EMP.m[v.placa] || String(v.empresa || '').trim(); }
+function empDe(v) { const L = (typeof TR !== 'undefined' && TR && TR.volquetas) || [], p = v.placa; for (let i = 0; i < L.length; i++) { if (L[i].placa === p) { const e = String(L[i].empresa || '').trim(); if (e) return e; break; } } return String(v.empresa || '').trim(); }
 // Cantidad promedio de volquetas por día según su propietario (empresa de la hoja Volquetas; si no tiene, la del viaje)
 function trPorProp(V) {
   const EM = {}; ((TR && TR.volquetas) || []).forEach(x => { EM[x.placa] = String(x.empresa || '').trim().toUpperCase(); });
@@ -1507,7 +1506,7 @@ async function xlsxBusqueda() {
     if (!rr.ok) throw new Error('x'); const r = { viajes: rr.viajes }; if (!r.viajes.length) return;
     await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
     const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Búsqueda');
-    const C = [['Fecha', 11, v => v.fecha], ['Hora', 7, v => v.hora_salida || ''], ['Reporte', 9, v => repNum(v) || ''], ['N° albarán', 11, v => v.n_valera || ''], ['Placa', 9, v => v.placa], ['Empresa', 18, v => empDe(v)], ['Conductor', 18, v => v.conductor || ''], ['Usuario que registró', 20, v => v.creado_por || v.usuario || ''], ['Material', 20, v => v.material || ''], ['Movimiento', 11, v => v.mov === 'RECIBE' ? 'RECIBE' : 'ENTREGA'], ['Origen', 22, v => oriV(v)], ['Destino', 22, v => desV(v)], ['m³ albarán', 11, v => Number(v.vol_albaran) > 0 ? Number(v.vol_albaran) : ''], ['m³ confirmado', 12, v => Number(v.cant) > 0 ? Number(v.cant) : ''], ['Foto albarán', 12, v => v.estado || ''], ['Alertas', 32, v => alV(v) || '']];
+    const C = [['Fecha', 11, v => v.fecha], ['Hora', 7, v => v.hora_salida || ''], ['Reporte', 9, v => repNum(v) || ''], ['N° albarán tercero', 13, v => v.n_valera || ''], ['N° albarán propio', 13, v => v.n_propio || ''], ['Placa', 9, v => v.placa], ['Empresa', 18, v => empDe(v)], ['Conductor', 18, v => v.conductor || ''], ['Usuario que registró', 20, v => v.creado_por || v.usuario || ''], ['Material', 20, v => v.material || ''], ['Movimiento', 11, v => v.mov === 'RECIBE' ? 'RECIBE' : 'ENTREGA'], ['Origen', 22, v => oriV(v)], ['Destino', 22, v => desV(v)], ['m³ albarán', 11, v => Number(v.vol_albaran) > 0 ? Number(v.vol_albaran) : ''], ['m³ confirmado', 12, v => Number(v.cant) > 0 ? Number(v.cant) : ''], ['Foto albarán', 12, v => v.estado || ''], ['Alertas', 32, v => alV(v) || '']];
     ws.columns = C.map(c => ({ header: c[0], width: c[1] }));
     r.viajes.forEach(v => ws.addRow(C.map(c => { try { return c[2](v); } catch (e) { return ''; } })));
     const hr = ws.getRow(1); hr.font = { bold: true, color: { argb: 'FFFFFFFF' } }; hr.eachCell(ce => { ce.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B5E20' } }; });
@@ -1863,10 +1862,20 @@ function ladoObra(v) {
   if (absEnObra(s)) return 'UF 1'; // abscisa dentro de la obra sin UF marcada
   const m = s.match(/UF\s*(\d)/i); return m ? 'UF ' + m[1] : 'Sin UF';
 }
+// Lectura interna (no cambia el dato guardado): viajes que llegaron como «CANTERA DROMOS» o «CANTERA GF» pero cuyo albarán es de otro proveedor.
+// Albarán INAR de 4 dígitos (5xxx/6xxx) = RECICLADOS INDUSTRIALES DE COLOMBIA; albarán de báscula Cantera El Pencal (5 dígitos, 4xxxx) = CANTERA GF.
+function origenPorAlbaran(v, U) {
+  if (v.mov !== 'RECIBE' || /MINERSA/.test(U) || !/DROMO|\bGF\b/.test(U)) return '';
+  const n = String(v.n_valera || '').replace(/\D/g, '');
+  if (/^[56]\d{3}$/.test(n)) return 'RECICLADOS INDUSTRIALES DE COLOMBIA';
+  if (/DROMO/.test(U) && /^4\d{4}$/.test(n)) return 'CANTERA GF';
+  return '';
+}
 function sitioStd(v) {
   const t = textoSitio(v), U = t.toUpperCase(), rec = v.mov === 'RECIBE';
   if (!t) return 'Sin clasificar';
   if (absEnObra(t)) return 'UF 1'; // abscisa dentro de la obra (K2+600 a K5+800): UF 1
+  { const pa = origenPorAlbaran(v, U); if (pa) return pa; }
   const reg = ((TR.geo && TR.geo.sitios) || TR.sitios || []).map(x => String(x.n || '').trim()).filter(Boolean);
   const ex = reg.find(n => n.toUpperCase() === U); if (ex) return ex;
   if (/MINERSA/.test(U)) return 'MINERSA';
@@ -1892,17 +1901,17 @@ function ajustaDist() {
   [].concat(TR.viajes || [], TR.reportes_extra || [], TR.todos || []).forEach(v => {
     if (v._km0 === undefined) { v._km0 = v.km; v._al0 = v.alertas || ''; }
     const m = ladoObra(v).match(/^UF (\d+)$/), k = m ? D['UF' + m[1] + '|' + nrm(sitioStd(v))] : 0;
-    v.km = k > 0 ? k : v._km0;
+    v.km = k > 0 ? k : v._km0; v._enTabla = k > 0;
     const q = VQ[String(v.placa).toUpperCase()], conocida = !!(q && String(q.empresa || '').trim() && String(q.tipo || '').trim()); // placa ya cargada en el Dashboard: sus avisos de «placa nueva / parecida» guardados al registrar el viaje quedan viejos
-    const al = String(v._al0).split('; ').filter(x => x && !/^Falta la distancia \(/.test(x) && !(conocida && /^(Placa parecida a|Placa nueva por validar)/.test(x))), mk = msgKm(v); if (mk) al.push(mk);
+    const al = String(v._al0).split('; ').filter(x => x && !/^(Falta la distancia|Distancia por validar) \(/.test(x) && !(conocida && /^(Placa parecida a|Placa nueva por validar)/.test(x))), mk = msgKm(v); if (mk) al.push(mk);
     v.alertas = al.join('; ');
   });
 }
-// Falta de distancia: solo cuando UF y sitio están claros y esa pareja no está en la tabla
+// Único aviso relacionado con distancia: la combinación origen-destino (UF + sitio) está bien definida pero no existe en la tabla de Datos de viajes. Los avisos de distancia guardados en cada viaje ya no se muestran.
 function msgKm(v) {
-  if (esHist(v) || Number(v.km) > 0) return '';
+  if (esHist(v) || (v._enTabla !== undefined ? v._enTabla : Number(v.km) > 0)) return '';
   const lo = ladoObra(v), s = sitioStd(v);
-  return /^UF \d+$/.test(lo) && s !== 'Sin clasificar' && !/^(UF \d|Campamento)/.test(s) ? 'Falta la distancia ' + lo + ' ↔ ' + s + ' (Datos de viajes)' : '';
+  return /^UF \d+$/.test(lo) && s !== 'Sin clasificar' && !/^(UF \d|Campamento)/.test(s) ? 'Combinación origen-destino no creada: ' + lo + ' ↔ ' + s + ' (créala en Datos de viajes)' : '';
 }
 // Puntos que NO se pueden dar por 100 % seguros: cada uno queda con su motivo para que alguien lo valide contra el albarán
 function porValidar(v) {
@@ -1946,7 +1955,7 @@ function colsDet(ref, fotos) {
     ['CARGA', 'Material', 22, 't', v => v.material || ''], ['CARGA', 'Máquina que cargó', 24, 't', v => v.maquina || ''], ['CARGA', 'Código de máquina', 16, 't', v => ref.mq(v)],
     ['VOLUMEN (m³)', 'm³ albarán', 12, 'n', v => Number(v.vol_albaran) > 0 ? Number(v.vol_albaran) : ''], ['VOLUMEN (m³)', 'm³ confirmado', 13, 'n', v => Number(v.cant) > 0 ? Number(v.cant) : ''], ['VOLUMEN (m³)', 'Diferencia', 11, 'n', dif], ['VOLUMEN (m³)', '% carga', 9, 'n0', v => { const p = pctV(v); return p === null ? '' : p; }],
     ['VOLQUETA', 'Placa', 9, 't', v => v.placa], ['VOLQUETA', 'Empresa', 18, 't', v => empDe(v)], ['VOLQUETA', 'Conductor', 18, 't', v => v.conductor || ''], ['VOLQUETA', 'Tipo', 14, 't', v => ref.vq(v).tipo || v.tipo || ''],
-    ['AVISOS', 'Foto albarán', 12, 't', v => v.estado || ''], ['AVISOS', 'Alertas', 32, 't', v => v.alertas || ''], ['AVISOS', 'Por validar', 46, 't', porCorregir], ['AVISOS', 'Ubicación', 14, 'l', v => v]];
+    ['AVISOS', 'Foto albarán', 12, 't', v => v.estado || ''], ['AVISOS', 'N° albarán propio', 14, 't', v => v.n_propio || ''], ['AVISOS', 'Foto albarán propio', 12, 't', v => v.tiene_propio ? 'SI' : ''], ['AVISOS', 'Alertas', 32, 't', v => v.alertas || ''], ['AVISOS', 'Por validar', 46, 't', porCorregir], ['AVISOS', 'Ubicación', 14, 'l', v => v]];
   if (fotos) C.push(['FOTOS', 'Foto volqueta', 24, 'img', null], ['FOTOS', 'Foto albarán ', 24, 'img', null]);
   C.push(['REFERENCIA', 'Vol. nominal volqueta (m³)', 14, 'n', v => num(ref.vq(v).nominal)], ['REFERENCIA', 'Vol. comprobado' + (MARCA.s ? ' ' + MARCA.s : '') + ' (m³)', 14, 'n', v => num(ref.vq(v).capacidad)],
     ['REFERENCIA', 'Sitio latitud', 11, 'n', v => num(ref.st(v).lat)], ['REFERENCIA', 'Sitio longitud', 11, 'n', v => num(ref.st(v).lon)], ['REFERENCIA', 'Sitio recibe', 10, 't', v => ref.st(v).recibe || '']);
@@ -2386,7 +2395,7 @@ function vistaGeo(c0) {
     const r = h('tr', {}, td(h('b', {}, 'UF ' + u.uf)));
     G.sitios.forEach(sx => {
       const k = 'UF' + ufId(u.uf) + '|' + nrm(sx.n), e = D[k];
-      const i = inp(e ? e.km : '', 62, { title: e ? (e.pv ? 'POR VALIDAR · ' : '') + e.fuente : 'Sin distancia', style: 'width:62px;font-size:15px;padding:6px;' + (e && e.pv ? 'background:#fff3cd' : '') });
+      const i = inp(e ? e.km : '', 62, { title: e ? (e.pv ? 'POR VALIDAR · ' : '') + e.fuente : 'Sin distancia', style: 'width:62px;font-size:15px;padding:6px;' + (e && e.pv ? 'background:#f8d7da;color:#842029;font-weight:700' : '') });
       i.addEventListener('input', () => {
         const v = i.value.trim().replace(',', '.'), antes = D[k];
         if ((antes && String(antes.km) === v) || (!antes && v === '')) { stage('d|' + k, '', null, i, true); return; }
@@ -2397,7 +2406,7 @@ function vistaGeo(c0) {
     tm.appendChild(r);
   });
   const total = ufsOrd.length * G.sitios.length, hechas = ufsOrd.reduce((a, u) => a + G.sitios.filter(s => D['UF' + ufId(u.uf) + '|' + nrm(s.n)]).length, 0), pv = G.dist.filter(x => x.pv).length;
-  const bodyD = [h('div', { class: 'small ayu' }, 'Km por la ruta más corta. Vacío = se borra · amarillo = por validar.'), h('div', { class: 'tw', style: 'max-height:none' }, tm)];
+  const bodyD = [h('div', { class: 'small ayu' }, 'Km por la ruta más corta. Vacío = se borra · rojo = por validar.'), h('div', { class: 'tw', style: 'max-height:none' }, tm)];
   const otras = G.dist.filter(x => !G.ufs.some(u => 'UF' + ufId(u.uf) === x.uf) || !G.sitios.some(s => nrm(s.n) === nrm(x.d)));
   if (otras.length) bodyD.push(h('div', { class: 'tcard warn' }, h('div', { class: 'big' }, '⚠️ Distancias con UF o destino que no está en las listas'), h('div', { class: 'small' }, 'Créalos arriba para verlos en la tabla, o bórralos aquí.'),
     otras.map(x => h('div', { style: 'margin:4px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('span', {}, x.uf + ' → ' + x.d + ': ' + x.km + ' km' + (x.pv ? ' (por validar)' : '')), h('button', { class: 'sec', onclick: ev => { stage('o|' + x.uf + '|' + x.d, 'Borrar distancia ' + x.uf + ' → ' + x.d, () => ({ tabla: 'dist', uf: x.uf.replace(/^UF/, ''), destino: x.d, op: 'eliminar' }), ev.target.parentNode); } }, 'Borrar')))));
@@ -2431,7 +2440,6 @@ function sinAlertasVol() {
 }
 function pintarTr() {
   if (!LLAVE) return;
-  _EMP.src = null;
   sinAlertasVol();
   const V = TR.viajes, hoy = TR.hoy;
   const conAl = V.filter(v => alV(v)), sinRec = V.filter(v => !v.tiene_recibo && v.fecha < hoy), pend = TR.volquetas.filter(esPend), sinMat = (TR.todos || V).filter(v => !String(v.material || '').trim() && v.estado !== 'ANULADO');
