@@ -134,7 +134,7 @@ button.chipm{cursor:pointer;font:inherit}
 /* Transportes · Resumen: pendientes en una sola tarjeta tranquila, indicadores en una fila y gráfico contenido */
 #cTr .kpis.kpisC{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:8px}
 .kpisC .kpi{padding:7px 12px;display:flex;align-items:baseline;gap:8px;background:#fff;font-size:13px;color:var(--mut)}
-.kpisC .kpi small{font-size:11px;color:var(--mut);opacity:.85;white-space:nowrap}
+.kpisC .kpi small{font-size:12px;color:#0a5c25;font-weight:800;background:#e6f4ea;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .kpisC .kpi b{display:inline;font-size:20px;color:var(--ink,#16202b)}
 .trPend{border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px 12px;margin:0 0 10px}
 .trPendF{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
@@ -163,11 +163,14 @@ button.chipm{cursor:pointer;font:inherit}
 .trTe{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .trT b{font-size:30px;line-height:1.15;color:var(--ink);font-weight:800}.trT b.mal{color:#b3261e}
 .trTs{font-size:13px;color:var(--mut)}.trTs.mal{color:#b3261e}
+.trTv{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.trTp{background:#e6f4ea;color:#0a5c25;border:1px solid #9fd1ae;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:800;white-space:nowrap}
+.trProp td,.trProp th{padding:5px 10px}.trProp td.n,.trProp th.n{text-align:right}.trProp td.pr{font-weight:800;color:#0a5c25;background:#e6f4ea}.trProp tr.tt td{font-weight:800;border-top:2px solid var(--ink)}
 .trLec{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:14px;color:#3a4652;margin:0 0 12px;padding:0 2px}.trLec b{color:var(--ink)}
 .trCard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px;min-width:0}
 .trCT{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:15px;font-weight:800;color:var(--ink);margin:0 0 8px}.trCT span{font-size:12px;font-weight:500;color:var(--mut)}
 .trRow{display:grid;grid-template-columns:minmax(110px,1.9fr) minmax(36px,.7fr) 70px 58px;gap:8px;align-items:center;padding:4px 0;font-size:14px;border-top:1px solid #f0f2f4}.trRow:first-of-type{border-top:0}
 .trRow.conP{grid-template-columns:minmax(110px,1.9fr) minmax(36px,.7fr) 70px 58px 44px}
+.trRow.conD{grid-template-columns:minmax(110px,1.9fr) minmax(36px,.7fr) 70px 98px 58px}.trRow.conD.conP{grid-template-columns:minmax(110px,1.9fr) minmax(36px,.7fr) 70px 98px 58px 44px}.trRd{text-align:right;white-space:nowrap;font-weight:800;font-size:13px;color:#0a5c25;background:#e6f4ea;border-radius:999px;padding:1px 8px}
 .trRn{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trRb{height:8px;border-radius:4px;background:#eef1f4;overflow:hidden;display:block}.trRb i{display:block;height:100%;border-radius:4px;background:#5b7a99}
 .trRv{text-align:right;font-weight:700;white-space:nowrap}.trRs{text-align:right;color:var(--mut);font-size:13px;white-space:nowrap}.trRp{text-align:right;color:#3a4652;font-size:13px}.trRp.lo{color:#b3261e;font-weight:700}
@@ -179,7 +182,7 @@ button.chipm{cursor:pointer;font:inherit}
 .trLb{display:flex;flex-wrap:wrap;gap:6px 8px}.trMaps{font-size:13px;margin:0 0 12px}
 .trFlujo .chips{margin:0 0 6px;justify-content:center}.trFlujo .chip{padding:5px 12px;font-size:13px;border-width:1px}
 @media (max-width:1100px){.trRes2{grid-template-columns:1fr}}
-@media (max-width:760px){.trHead{grid-template-columns:repeat(2,minmax(0,1fr))}.trT b{font-size:24px}.trRow{grid-template-columns:minmax(70px,1.2fr) minmax(30px,.7fr) 66px}.trRow.conP{grid-template-columns:minmax(70px,1.2fr) minmax(30px,.7fr) 66px 40px}.trRs{display:none}}
+@media (max-width:760px){.trHead{grid-template-columns:repeat(2,minmax(0,1fr))}.trRow.conD{grid-template-columns:minmax(70px,1.2fr) minmax(30px,.7fr) 66px 92px}.trRow.conD.conP{grid-template-columns:minmax(70px,1.2fr) minmax(30px,.7fr) 66px 92px 40px}.trT b{font-size:24px}.trRow{grid-template-columns:minmax(70px,1.2fr) minmax(30px,.7fr) 66px}.trRow.conP{grid-template-columns:minmax(70px,1.2fr) minmax(30px,.7fr) 66px 40px}.trRs{display:none}}
 
 #cTr .kpis2 .kpi{padding:8px 12px}#cTr .kpis2 .kpi b{font-size:22px}
 #cTr .tcard{border-width:1px}#cTr .tcard .big{font-size:16px}
@@ -1060,7 +1063,7 @@ function modulo(m) {
   if (m === 'maquinaria' && (!MQ || MQRG !== rngAct())) { MQ = null; cargarMq(); }
   if (m === 'oe' && (!OE || OERG !== rngAct())) { OE = null; cargarOe(); }
 }
-let TRP = null, TRVM = 'alb', TR = null, TRTAB = selGet('tr', 'resumen', v => TR_TABS.some(x => x[0] === v)), TRVOL = 'pend', TRFIL = '', TRQ = '', TRDIA = '', TRSOSP = '', TRMAT = '', ALB = { q: '', r: null, f: {}, n: 0, opc: null };
+let TRP = null, TRVM = 'alb', TR = null, TRTAB = selGet('tr', 'resumen', v => TR_TABS.some(x => x[0] === v)), TRVOL = 'pend', TRFIL = '', TRQ = '', TRDIA = '', TRSOSP = '', TRMAT = '', TRVSORT = { k: '', d: 1 }, ALB = { q: '', r: null, f: {}, n: 0, opc: null };
 async function cargarTr() {
   const d0 = $('desde').value, h0 = $('hasta').value, rg = d0 + '|' + h0;
   let desdeCopia = false;
@@ -1079,6 +1082,31 @@ async function cargarTr() {
 }
 const nf = x => (Math.round((Number(x) || 0) * 100) / 100).toLocaleString('es-CO');
 const nf1 = x => (Math.round((Number(x) || 0) * 10) / 10).toLocaleString('es-CO');
+// Excel de volquetas: la lista tal como se ve (filtro y orden) y una segunda hoja con el promedio de volquetas por día según propietario
+async function xlsxVolquetas(L, KV, estV, NV) {
+  const btn = $('btnXV'); if (btn) { btn.disabled = true; btn.textContent = 'Preparando…'; }
+  try {
+    await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+    const wb = new ExcelJS.Workbook(); wb.created = new Date(); wb.creator = MARCA.s || MARCA.t;
+    const est = (ws, n) => { const hr = ws.getRow(1); hr.font = { bold: true, color: { argb: 'FFFFFFFF' } }; hr.eachCell(ce => { ce.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B5E20' } }; }); ws.views = [{ state: 'frozen', ySplit: 1 }]; ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: n } }; };
+    const w1 = wb.addWorksheet('1. Volquetas'), C = [['Placa', 10, x => x.placa], ['Propietario (empresa)', 28, x => x.empresa || ''], ['Tipo', 14, x => x.tipo || ''], ['Conductor', 30, x => x.conductor || ''], ['Capacidad comprobada (m³)', 14, x => x.capacidad === '' || x.capacidad == null ? '' : Number(x.capacidad)], ['Volumen nominal (m³)', 12, x => x.nominal === '' || x.nominal == null ? '' : Number(x.nominal)], ['Viajes en el rango', 12, x => NV[x.placa] || 0], ['Estado', 13, estV]];
+    w1.columns = C.map(c => ({ header: c[0], width: c[1] })); L.forEach(x => w1.addRow(C.map(c => c[2](x)))); est(w1, C.length);
+    const PP = trPorProp(TR.viajes), w2 = wb.addWorksheet('2. Por propietario'), C2 = [['Propietario', 30], ['Volquetas por día (promedio)', 16], ['Volquetas distintas', 14], ['Viajes', 10], ['m³ albarán', 14], ['m³ por día (promedio)', 14], ['% del m³', 10]];
+    w2.columns = C2.map(c => ({ header: c[0], width: c[1] })); const tq = PP.filas.reduce((a, x) => a + x.q, 0);
+    PP.filas.forEach(x => w2.addRow([x.o, Math.round(x.prom * 10) / 10, x.vol, x.n, Math.round(x.q * 10) / 10, Math.round(x.q / (PP.dias || 1) * 10) / 10, tq ? Math.round(x.q / tq * 1000) / 10 : 0]));
+    w2.addRow(['Total', Math.round(PP.filas.reduce((a, x) => a + x.prom, 0) * 10) / 10, new Set(TR.viajes.map(v => v.placa)).size, PP.filas.reduce((a, x) => a + x.n, 0), Math.round(tq * 10) / 10, Math.round(tq / (PP.dias || 1) * 10) / 10, 100]).font = { bold: true };
+    est(w2, C2.length); w2.addRow([]); w2.addRow(['Promedio por día: se divide entre los ' + PP.dias + ' días con viajes dentro de las fechas elegidas (' + ($('desde') ? $('desde').value : '') + ' a ' + ($('hasta') ? $('hasta').value : '') + ').']);
+    const buf = await wb.xlsx.writeBuffer(); bajar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Volquetas_' + ($('hasta') ? $('hasta').value : '') + '.xlsx');
+  } catch (e) { console.error(e); alert('No se pudo generar el Excel.'); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = '⬇ Excel de volquetas (' + L.length + ')'; } }
+}
+// Cantidad promedio de volquetas por día según su propietario (empresa de la hoja Volquetas; si no tiene, la del viaje)
+function trPorProp(V) {
+  const EM = {}; ((TR && TR.volquetas) || []).forEach(x => { EM[x.placa] = String(x.empresa || '').trim().toUpperCase(); });
+  const R = {}, F = new Set(); V.forEach(v => { const o = EM[v.placa] || String(v.empresa || '').trim().toUpperCase() || 'SIN EMPRESA', r = R[o] = R[o] || { o: o, n: 0, q: 0, pl: new Set(), dd: {} }; r.n++; r.q += Number(v.vol_albaran) || 0; r.pl.add(v.placa); (r.dd[v.fecha] = r.dd[v.fecha] || new Set()).add(v.placa); F.add(v.fecha); });
+  const nd = F.size || 1;
+  return { dias: F.size, filas: Object.keys(R).map(k => { const r = R[k]; return { o: r.o, n: r.n, q: r.q, vol: r.pl.size, prom: Object.keys(r.dd).reduce((a, d) => a + r.dd[d].size, 0) / nd }; }).sort((a, b) => b.prom - a.prom) };
+}
 // Promedios por día de Transportes según el filtro aplicado: se divide entre los días que tienen viajes en el rango (no cuenta días sin viajes)
 function trDia(V) {
   const M = String((typeof MARCA !== 'undefined' && MARCA.s) || '').trim().toUpperCase(), EM = {}; ((typeof TR !== 'undefined' && TR && TR.volquetas) || []).forEach(x => { EM[x.placa] = String(x.empresa || '').trim().toUpperCase(); });
@@ -1498,7 +1526,7 @@ function tablaBarras(titulo, L, col, conPct, max) {
 function trRank(titulo, L, opt) {
   opt = opt || {}; const F = L.slice(0, opt.max || 8); if (opt.pct && !F.some(x => x.p !== null)) opt = Object.assign({}, opt, { pct: false }); const mx = Math.max.apply(null, F.map(x => x.v).concat([1]));
   return h('div', { class: 'trCard' }, h('div', { class: 'trCT' }, titulo, opt.sub ? h('span', {}, opt.sub) : null),
-    F.length ? F.map(x => h('div', { class: 'trRow' + (opt.pct ? ' conP' : '') }, h('span', { class: 'trRn', title: x.k }, x.k), h('span', { class: 'trRb' }, h('i', { style: 'width:' + Math.max(2, Math.round(x.v / mx * 100)) + '%' })), h('span', { class: 'trRv' }, nf1(x.v) + ' m³'), h('span', { class: 'trRs' }, x.n + (x.n === 1 ? ' viaje' : ' viajes')),
+    F.length ? F.map(x => h('div', { class: 'trRow' + (opt.pct ? ' conP' : '') + (opt.dia ? ' conD' : '') }, h('span', { class: 'trRn', title: x.k }, x.k), h('span', { class: 'trRb' }, h('i', { style: 'width:' + Math.max(2, Math.round(x.v / mx * 100)) + '%' })), h('span', { class: 'trRv' }, nf1(x.v) + ' m³'), opt.dia ? h('span', { class: 'trRd', title: 'm³ por día con viajes' }, nf1(x.v / opt.dia) + ' m³/día') : null, h('span', { class: 'trRs' }, x.n + (x.n === 1 ? ' viaje' : ' viajes')),
       opt.pct ? h('span', { class: 'trRp' + (x.p !== null && x.p < 70 ? ' lo' : '') }, x.p === null ? '—' : Math.round(x.p) + ' %') : null)) : h('div', { class: 'small' }, 'Sin datos'));
 }
 function vistaRes(c) {
@@ -1513,13 +1541,21 @@ function vistaRes(c) {
   const PD = trDia(V), nRec = V.filter(v => v.mov === 'RECIBE').length, nVol = new Set(V.map(v => v.placa)).size, tot = x => TRVM === 'alb' ? x.qa : x.q;
   const G = f => agrupa(V, f).map(x => ({ k: x.k, v: tot(x), n: x.n, p: pctProm(x) })).sort((a, b) => b.v - a.v), mTot = TRVM === 'alb' ? qa : q || 1;
   // 1) Cifras principales (una fila, un solo estilo)
-  const T = (et, val, sub, mal) => h('div', { class: 'trT' }, h('span', { class: 'trTe' }, et), h('b', { class: mal ? 'mal' : '' }, val), h('span', { class: 'trTs' + (mal ? ' mal' : '') }, sub));
+  const T = (et, val, sub, mal, prom) => h('div', { class: 'trT' }, h('span', { class: 'trTe' }, et), h('div', { class: 'trTv' }, h('b', { class: mal ? 'mal' : '' }, val), prom ? h('span', { class: 'trTp', title: 'Promedio por día con viajes en el filtro aplicado' }, prom) : null), h('span', { class: 'trTs' + (mal ? ' mal' : '') }, sub));
   c.appendChild(h('div', { class: 'trHead' },
-    T('m³ según albarán', nf1(qa), PD.m3 + ' m³ por día · ' + PD.dias + (PD.dias === 1 ? ' día' : ' días')),
-    T('Viajes', String(V.length), PD.viajes + ' por día · ' + (V.length - nRec) + ' salen · ' + nRec + ' llegan'),
-    T('Volquetas', String(nVol), PD.vol + ' por día' + (PD.marca ? ' (' + PD.marca + ' ' + PD.volP + ' · otras ' + PD.volO + ')' : '') + ' · ' + (nVol ? nf1(qa / nVol) + ' m³ c/u' : '')),
+    T('m³ según albarán', nf1(qa), 'en ' + V.length + (V.length === 1 ? ' viaje' : ' viajes') + ' · ' + PD.dias + (PD.dias === 1 ? ' día' : ' días'), false, PD.m3 + ' m³ por día'),
+    T('Viajes', String(V.length), (V.length - nRec) + ' salen · ' + nRec + ' llegan', false, PD.viajes + ' por día'),
+    T('Volquetas', String(nVol), (PD.marca ? PD.marca + ' ' + PD.volP + ' · otras ' + PD.volO + ' por día · ' : '') + (nVol ? nf1(qa / nVol) + ' m³ c/u' : ''), false, PD.vol + ' por día'),
     T('Carga promedio', pm === null ? '—' : Math.round(pm) + ' %', baja ? baja + (baja === 1 ? ' viaje bajo 70 %' : ' viajes bajo 70 %') : 'ningún viaje bajo 70 %', pm !== null && pm < 70),
     km === null ? null : T('Distancia media', nf1(km) + ' km', nf1(ks.reduce((a, v) => a + (Number(v.vol_albaran) || 0) * Number(v.km), 0)) + ' m³·km')));
+  { // tabla: volquetas por día según propietario
+    const PP = trPorProp(V), tq = PP.filas.reduce((a, x) => a + x.q, 0), tn = PP.filas.reduce((a, x) => a + x.n, 0), tp = PP.filas.reduce((a, x) => a + x.prom, 0);
+    c.appendChild(h('div', { class: 'trCard' }, h('div', { class: 'trCT' }, 'Volquetas por propietario', h('span', {}, 'promedio por día con viajes · ' + PP.dias + (PP.dias === 1 ? ' día' : ' días'))),
+      h('div', { class: 'tw' }, h('table', { class: 'trProp' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'Propietario'), h('th', { class: 'n' }, 'Volquetas por día'), h('th', { class: 'n' }, 'Volquetas distintas'), h('th', { class: 'n' }, 'Viajes'), h('th', { class: 'n' }, 'm³ albarán'), h('th', { class: 'n' }, 'm³ por día'), h('th', { class: 'n' }, '% del m³'))),
+        h('tbody', {}, PP.filas.map(x => h('tr', {}, h('td', {}, x.o), h('td', { class: 'n pr' }, nf1(x.prom)), h('td', { class: 'n' }, String(x.vol)), h('td', { class: 'n' }, String(x.n)), h('td', { class: 'n' }, nf1(x.q)), h('td', { class: 'n pr' }, nf1(x.q / (PP.dias || 1))), h('td', { class: 'n' }, tq ? Math.round(x.q / tq * 100) + ' %' : '—'))),
+          h('tr', { class: 'tt' }, h('td', {}, 'Total'), h('td', { class: 'n' }, nf1(tp)), h('td', { class: 'n' }, String(nVol)), h('td', { class: 'n' }, String(tn)), h('td', { class: 'n' }, nf1(tq)), h('td', { class: 'n' }, nf1(tq / (PP.dias || 1))), h('td', { class: 'n' }, tq ? '100 %' : '—')))))));
+  }
   // 2) Solo lo que aporta: cada bloque aparece únicamente si tiene al menos 2 elementos con datos reales
   const real = L => L.filter(x => x.k && x.k !== '—' && x.k !== 'Sin indicar');
   const gd = real(G(v => sitioDe(v) || '—')), gu = real(G(ufTxt)), gm = real(G(v => v.material || '—')), ge = real(G(v => v.empresa || '—'));
@@ -1534,7 +1570,7 @@ function vistaRes(c) {
     col2.appendChild(h('div', { class: 'trCard' }, h('div', { class: 'trCT' }, 'm³ por día', h('span', {}, nf1(qa) + ' m³ en total')), cols));
   }
   if (gm.length >= 2) col2.appendChild(trRank('Por material', gm, { max: 6 }));
-  if (ge.length >= 2) col2.appendChild(trRank('Por empresa', ge, { pct: true, max: 6, sub: 'm³ · viajes · % de carga' }));
+  if (ge.length >= 2) col2.appendChild(trRank('Por empresa', ge, { pct: true, max: 6, dia: PD.dias || 1, sub: 'm³ · m³ por día · viajes · % de carga' }));
   if (col2.childNodes.length) c.appendChild(col2);
   // 4) Atención: solo si hay volquetas con carga baja sostenida
   const lb = agrupa(V, v => v.placa).filter(x => pctProm(x) !== null && pctProm(x) < 70 && x.n >= 2).sort((a, b) => pctProm(a) - pctProm(b));
@@ -1686,13 +1722,18 @@ function vistaVol(c) {
   dl('dl-nvtipo', TV.map(x => x[0])); dl('dl-nvemp', uniq(TR.volquetas.map(x => x.empresa).filter(Boolean)).sort());
   tipoAuto('nv');
   c.appendChild(chips([['pend', 'Por validar'], ['act', 'Activas'], ['inact', 'Inactivas'], ['todas', 'Todas']], TRVOL, k => { TRVOL = k; pintarTr(); }));
+  const NV = {}; V.forEach(v => { NV[v.placa] = (NV[v.placa] || 0) + 1; });
+  const estV = x => esIn(x) ? 'Inactiva' : (esPend(x) ? 'Por validar' : 'Validada');
+  const KV = { placa: x => x.placa, empresa: x => x.empresa || '', tipo: x => x.tipo || '', conductor: x => x.conductor || '', viajes: x => NV[x.placa] || 0, estado: estV };
   const L = TR.volquetas.filter(x => TRVOL === 'pend' ? esPend(x) : TRVOL === 'act' ? !esIn(x) : TRVOL === 'inact' ? esIn(x) : true);
+  if (TRVSORT.k && KV[TRVSORT.k]) { const kf = KV[TRVSORT.k], d = TRVSORT.d; L.sort((x, y) => { const a = kf(x), b = kf(y); if (typeof a === 'number') return (a - b) * d || String(x.placa).localeCompare(String(y.placa)); if (!a && b) return 1; if (a && !b) return -1; return String(a).localeCompare(String(b), 'es') * d || String(x.placa).localeCompare(String(y.placa)); }); }
+  c.appendChild(h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0' }, h('button', { class: 'sec', id: 'btnXV', style: 'padding:8px 14px', onclick: () => xlsxVolquetas(L, KV, estV, NV) }, '⬇ Excel de volquetas (' + L.length + ')'), h('span', { class: 'small' }, 'Toca el título de una columna para ordenar.')));
   c.appendChild(h('div', { class: 'small ayu', style: 'margin:4px 0 8px' }, 'Tras conciliar con el proveedor, con memoria de cálculo 📎. Recalcula los viajes de la volqueta.'));
   const gb = h('button', { id: 'btnVolTodos', style: 'width:100%;padding:12px;font-size:17px;margin:6px 0', onclick: guardarVolTodos }, '💾 Guardar todos los cambios'); c.appendChild(gb); setTimeout(contarVol, 0);
-  const th = t => h('th', { style: 'text-align:left;padding:6px;white-space:nowrap;position:sticky;top:0;background:#eee' }, t), td = (...x) => h('td', { style: 'padding:4px 6px;border-top:1px solid #ddd;vertical-align:middle' }, ...x);
-  const tb = h('table', { style: 'width:100%;border-collapse:collapse;font-size:15px' }, h('tr', {}, ['Placa', 'Empresa', 'Tipo', 'Conductor', 'Comprobación' + (MARCA.s ? ' ' + MARCA.s : '') + ' (m³)', 'Viajes', 'Estado', ''].map(th)));
+  const th = (t, k) => h('th', { style: 'text-align:left;padding:6px;white-space:nowrap;position:sticky;top:0;background:#eee' + (k ? ';cursor:pointer;user-select:none' : ''), title: k ? 'Ordenar por ' + t : '', onclick: k ? () => { TRVSORT = TRVSORT.k === k ? { k: k, d: -TRVSORT.d } : { k: k, d: 1 }; pintarTr(); } : null }, t + (k && TRVSORT.k === k ? (TRVSORT.d === 1 ? ' ▲' : ' ▼') : k ? ' ↕' : '')), td = (...x) => h('td', { style: 'padding:4px 6px;border-top:1px solid #ddd;vertical-align:middle' }, ...x);
+  const tb = h('table', { style: 'width:100%;border-collapse:collapse;font-size:15px' }, h('tr', {}, [['Placa', 'placa'], ['Empresa', 'empresa'], ['Tipo', 'tipo'], ['Conductor', 'conductor'], ['Comprobación' + (MARCA.s ? ' ' + MARCA.s : '') + ' (m³)', ''], ['Viajes', 'viajes'], ['Estado', 'estado'], ['', '']].map(z => th(z[0], z[1]))));
   L.forEach(x => {
-    const n = V.filter(v => v.placa === x.placa).length, msg = h('div', { class: 'small' });
+    const n = NV[x.placa] || 0, msg = h('div', { class: 'small' });
     const dv = VDIRTY[x.placa] || {};
     const iN = h('input', { type: 'text', inputmode: 'decimal', value: dv.nominal !== undefined ? dv.nominal : (x.nominal === undefined || x.nominal === '' ? '' : x.nominal), style: 'width:72px;font-size:15px;padding:6px' });
     const iV = h('input', { type: 'text', inputmode: 'decimal', value: dv.capacidad !== undefined ? dv.capacidad : (x.capacidad === undefined || x.capacidad === '' ? '' : x.capacidad), style: 'width:72px;font-size:15px;padding:6px;font-weight:700' });
