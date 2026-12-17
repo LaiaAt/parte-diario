@@ -1871,11 +1871,15 @@ function origenPorAlbaran(v, U) {
   if (/DROMO/.test(U) && /^4\d{4}$/.test(n)) return 'CANTERA GF';
   return '';
 }
+const EQ0 = []; let _EQC = { src: null, m: {} };
+// Equivalencias de nombres (hoja Equivalencias): lo que escribieron en el viaje = un sitio. Lectura viva; no cambia el viaje guardado.
+function eqDe(t) { const L = (TR && TR.geo && TR.geo.eq) || EQ0; if (_EQC.src !== L) { _EQC = { src: L, m: {} }; L.forEach(x => { _EQC.m[nrm(x.e)] = x.a; }); } return _EQC.m[nrm(t)] || ''; }
 function sitioStd(v) {
   const t = textoSitio(v), U = t.toUpperCase(), rec = v.mov === 'RECIBE';
   if (!t) return 'Sin clasificar';
   if (absEnObra(t)) return 'UF 1'; // abscisa dentro de la obra (K2+600 a K5+800): UF 1
   { const pa = origenPorAlbaran(v, U); if (pa) return pa; }
+  { const qe = eqDe(t); if (qe) return qe; }
   const reg = ((TR.geo && TR.geo.sitios) || TR.sitios || []).map(x => String(x.n || '').trim()).filter(Boolean);
   const ex = reg.find(n => n.toUpperCase() === U); if (ex) return ex;
   if (/MINERSA/.test(U)) return 'MINERSA';
@@ -1918,6 +1922,7 @@ function porValidar(v) {
   const M = [], ori = oriStd(v), des = desStd(v), rec = v.mov === 'RECIBE', reg = ((TR.geo && TR.geo.sitios) || TR.sitios || []).map(x => String(x.n || '').trim().toUpperCase());
   if (ori === 'Sin clasificar' || des === 'Sin clasificar') M.push('No se pudo identificar ' + (ori === 'Sin clasificar' ? 'el origen' : 'el destino') + '. Escrito en la app: ' + (v.origen || '—') + ' → ' + (v.destino || '—'));
   if (ladoObra(v) === 'Sin UF') M.push('Falta la UF (o Campamento 235)');
+  if (!rec && /^UF \d/.test(ori) && /^UF \d/.test(des)) M.push('Origen y destino están dentro de la obra (' + ori + ' → ' + des + '): una entrega debe ir a un sitio externo');
   if (rec && ori !== 'Sin clasificar' && reg.indexOf(ori) < 0 && PROV_TR.indexOf(ori) < 0) M.push('Proveedor fuera de la lista: ' + ori);
   const km = String(abscV(v)).match(/K\s?(\d{1,3})\s?\+/i); if (km && Number(km[1]) > 8) M.push('Abscisa fuera del tramo del proyecto (' + abscV(v) + ')');
   if (!esHist(v) && v.estado !== 'CON FOTO') M.push('Sin foto del albarán');
@@ -2025,14 +2030,14 @@ async function trDetalle(wb, L, o) {
 }
 // Hoja 3: lo que no se puede asegurar al 100 %, con el motivo y una casilla para marcar cuando ya se validó
 function trPorValidar(wb, L) {
-  const P = L.map(v => ({ v: v, m: porValidar(v) })).filter(x => x.m.length), N = 11;
+  const P = L.map(v => ({ v: v, m: porValidar(v) })).filter(x => x.m.length), N = 12;
   const ws = wb.addWorksheet('3. Por validar', { views: [{ state: 'frozen', xSplit: 0, ySplit: 4 }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
-  ws.columns = [10, 11, 9, 18, 9, 11, 34, 34, 13, 11, 70].map(w => ({ width: w })); xlEncab(ws, N, 'PUNTOS POR VALIDAR', L);
-  const hr = ws.getRow(4); ['Validado', 'Fecha', 'Reporte', 'Registró', 'Placa', 'Movimiento', 'Origen', 'Destino', 'Abscisa', 'm³ albarán', 'Qué hay que validar'].forEach((t, i) => { const ce = hr.getCell(i + 1); ce.value = t; ce.font = { bold: true, color: { argb: 'FFFFFFFF' } }; xlPinta(ce, 'FFC62828'); ce.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; ce.border = xlB4; }); hr.height = 26;
+  ws.columns = [10, 11, 9, 18, 9, 14, 11, 34, 34, 13, 11, 70].map(w => ({ width: w })); xlEncab(ws, N, 'PUNTOS POR VALIDAR', L);
+  const hr = ws.getRow(4); ['Validado', 'Fecha', 'Reporte', 'Registró', 'Placa', 'N° albarán', 'Movimiento', 'Origen', 'Destino', 'Abscisa', 'm³ albarán', 'Qué hay que validar'].forEach((t, i) => { const ce = hr.getCell(i + 1); ce.value = t; ce.font = { bold: true, color: { argb: 'FFFFFFFF' } }; xlPinta(ce, 'FFC62828'); ce.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; ce.border = xlB4; }); hr.height = 26;
   ws.getCell('A3').value = P.length ? P.length + ' viajes: revisa el albarán, corrígelo en la app y marca «Validado» con una X.' : 'No hay nada pendiente: todos los viajes están verificados.'; ws.mergeCells(3, 1, 3, N); ws.getCell('A3').font = { bold: true, color: { argb: P.length ? 'FFC62828' : 'FF2E7D32' } };
-  P.forEach((x, k) => { const v = x.v, row = ws.addRow(['', fmtF(v.fecha), repNum(v) || '', v.creado_por || v.usuario || '', v.placa, v.mov === 'RECIBE' ? 'RECIBE' : 'ENTREGA', oriStd(v), desStd(v), abscV(v), Number(v.vol_albaran) > 0 ? Number(v.vol_albaran) : '', x.m.join('  ·  ')]);
+  P.forEach((x, k) => { const v = x.v, row = ws.addRow(['', fmtF(v.fecha), repNum(v) || '', v.creado_por || v.usuario || '', v.placa, String(v.n_valera || '') + (v.n_propio ? (v.n_valera ? ' · ' : '') + 'propio ' + v.n_propio : ''), v.mov === 'RECIBE' ? 'RECIBE' : 'ENTREGA', oriStd(v), desStd(v), abscV(v), Number(v.vol_albaran) > 0 ? Number(v.vol_albaran) : '', x.m.join('  ·  ')]);
     row.alignment = { vertical: 'middle', wrapText: true }; row.height = Math.max(19, 15 * Math.ceil(x.m.join('  ·  ').length / 78));
-    row.eachCell({ includeEmpty: true }, (ce, c) => { if (c > N) return; ce.border = xlB4; if (k % 2) xlPinta(ce, 'FFF6F8F9'); }); row.getCell(10).numFmt = '#,##0.00'; row.getCell(11).font = { color: { argb: 'FFC62828' } }; row.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' }; });
+    row.eachCell({ includeEmpty: true }, (ce, c) => { if (c > N) return; ce.border = xlB4; if (k % 2) xlPinta(ce, 'FFF6F8F9'); }); row.getCell(11).numFmt = '#,##0.00'; row.getCell(12).font = { color: { argb: 'FFC62828' } }; row.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' }; });
   ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: N } };
 }
 // Seguro final: ninguna llave de acceso sale en el Excel (solo nombres)
@@ -2347,17 +2352,20 @@ function vistaGeo(c0) {
   // ---------- 1) Por completar: nombres que aparecen en los viajes y aún no están registrados ----------
   const STOP = new Set(['DE', 'DEL', 'LA', 'EL', 'LOS', 'CANTERA', 'BOTADERO', 'PLANTA', 'ACOPIO']);
   const toks = n => nrm(n).split(/[^A-Z0-9]+/).map(t => t.replace(/S$/, '')).filter(t => t.length >= 4 && !STOP.has(t));
-  const nuevosS = NB.filter(x => !G.sitios.some(s => nrm(s.n) === nrm(x.n))), nuevasU = UU.filter(x => !G.ufs.some(u => ufId(u.uf) === x.uf));
+  const nuevosS = NB.filter(x => !G.sitios.some(s => nrm(s.n) === nrm(x.n)) && !eqDe(x.n)), nuevasU = UU.filter(x => !G.ufs.some(u => ufId(u.uf) === x.uf));
   const nPor = nuevosS.length + nuevasU.length;
   const parecido = x => { const t = toks(x.n); if (!t.length) return ''; const c = G.sitios.map(s => s.n).concat(nuevosS.filter(y => y !== x && (y.o + y.d > x.o + x.d || (y.o + y.d === x.o + x.d && y.n < x.n))).map(y => y.n)); return c.find(m => toks(m).some(u => t.indexOf(u) >= 0)) || ''; };
   const rol = x => x.o && x.d ? 'Origen y destino' : (x.o ? 'Origen' : 'Destino');
   const nv = n => n + (n === 1 ? ' viaje' : ' viajes');
   if (nPor) {
     const kids = [h('div', { class: 'small ayu' }, 'Nombres que aparecen en los viajes y aún no están registrados. Origen: de ahí sale el material. Destino: ahí llega.' + (TR.abscisas ? ' Las abscisas (ej. K04+320) no se listan: son puntos dentro de la UF.' : ''))]
-      .concat(nuevosS.map(x => { const pa = parecido(x); return det('pn|' + x.n, 'ogI', [h('b', {}, x.n), chip(rol(x)), h('span', { class: 'small' }, nv(x.o + x.d) + (x.ult ? ' · último ' + fmtF(x.ult).slice(0, 5) : '')), pa ? h('span', { class: 'ogC av' }, 'parecido a ' + pa) : null], fichaSitio({ n: x.n, lat: '', lon: '', radio: '', recibe: '', notas: '' }, 'fijo'), false); }))
+      .concat(nuevosS.map(x => { const pa = parecido(x); return det('pn|' + x.n, 'ogI', [h('b', {}, x.n), chip(rol(x)), h('span', { class: 'small' }, nv(x.o + x.d) + (x.ult ? ' · último ' + fmtF(x.ult).slice(0, 5) : '')), pa ? h('span', { class: 'ogC av' }, 'parecido a ' + pa) : null, pa ? h('button', { class: 'sec', style: 'margin:0 0 0 6px;padding:2px 10px;font-size:12px', title: 'Es el mismo sitio escrito distinto', onclick: ev => { ev.preventDefault(); ev.stopPropagation(); stage('q|' + x.n, 'Equivalencia de nombres: «' + x.n + '» = ' + pa, () => ({ tabla: 'equiv', escrito: x.n, equivale: pa, op: 'guardar' }), ev.target.closest('details')); ev.target.textContent = '✔ Marcado'; ev.target.disabled = true; } }, 'Es igual a ' + pa) : null], fichaSitio({ n: x.n, lat: '', lon: '', radio: '', recibe: '', notas: '' }, 'fijo'), false); }))
       .concat(nuevasU.map(x => det('pu|' + x.uf, 'ogI', [h('b', {}, 'UF ' + x.uf), chip('UF nueva'), h('span', { class: 'small' }, nv(x.n))], fichaUF({ uf: x.uf }, 'fijo'), false)));
     c.appendChild(det('g|nuevos', 'ogG', [h('b', { class: 'ogT' }, 'Por completar'), chip(nPor + ' sin datos', true)], kids, false));
   } else c.appendChild(h('div', { class: 'ogOk' }, '✔ Todos los orígenes y destinos de los viajes ya están registrados'));
+  { const EQL = G.eq || [];
+    if (EQL.length) c.appendChild(det('g|equiv', 'ogG', [h('b', { class: 'ogT' }, 'Equivalencias de nombres'), chip(String(EQL.length))],
+      [h('div', { class: 'small ayu' }, 'Lo escrito en el viaje se lee como el sitio indicado. El viaje guardado no cambia.')].concat(EQL.map(q => h('div', { style: 'margin:4px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('span', {}, '«' + q.e + '» = ' + q.a), h('button', { class: 'sec', style: 'padding:4px 10px;font-size:13px', onclick: ev => { stage('qd|' + q.e, 'Quitar equivalencia: «' + q.e + '» = ' + q.a, () => ({ tabla: 'equiv', escrito: q.e, equivale: q.a, op: 'eliminar' }), ev.target.parentNode); ev.target.disabled = true; } }, 'Quitar')))), true)); }
 
   // ---------- 2) Orígenes en la obra (UF) ----------
   function fichaUF(x, modo) {
@@ -2390,10 +2398,11 @@ function vistaGeo(c0) {
   c.appendChild(det('g|sitios', 'ogG', [h('b', { class: 'ogT' }, 'Destinos y orígenes externos'), chip(String(G.sitios.length)), malS ? chip(malS + ' sin ubicación', true) : null], kidsS, false));
 
   // ---------- 4) Distancias UF → sitio (km) ----------
-  const tm = h('table', { style: 'border-collapse:collapse;font-size:14px' }, h('tr', {}, th('UF ↓ / destino →'), G.sitios.map(x => th(x.n))));
+  const sitD = G.sitios.concat(G.dist.map(x => x.d).filter((d, i, a) => a.indexOf(d) === i && !G.sitios.some(s => nrm(s.n) === nrm(d)) && G.dist.some(y => y.d === d && G.ufs.some(u => 'UF' + ufId(u.uf) === y.uf))).map(d => ({ n: d, extra: true })));
+  const tm = h('table', { style: 'border-collapse:collapse;font-size:14px' }, h('tr', {}, th('UF ↓ / destino →'), sitD.map(x => th(x.extra ? x.n + ' ⚠' : x.n))));
   ufsOrd.forEach(u => {
     const r = h('tr', {}, td(h('b', {}, 'UF ' + u.uf)));
-    G.sitios.forEach(sx => {
+    sitD.forEach(sx => {
       const k = 'UF' + ufId(u.uf) + '|' + nrm(sx.n), e = D[k];
       const i = inp(e ? e.km : '', 62, { title: e ? (e.pv ? 'POR VALIDAR · ' : '') + e.fuente : 'Sin distancia', style: 'width:62px;font-size:15px;padding:6px;' + (e && e.pv ? 'background:#f8d7da;color:#842029;font-weight:700' : '') });
       i.addEventListener('input', () => {
@@ -2407,7 +2416,7 @@ function vistaGeo(c0) {
   });
   const total = ufsOrd.length * G.sitios.length, hechas = ufsOrd.reduce((a, u) => a + G.sitios.filter(s => D['UF' + ufId(u.uf) + '|' + nrm(s.n)]).length, 0), pv = G.dist.filter(x => x.pv).length;
   const bodyD = [h('div', { class: 'small ayu' }, 'Km por la ruta más corta. Vacío = se borra · rojo = por validar.'), h('div', { class: 'tw', style: 'max-height:none' }, tm)];
-  const otras = G.dist.filter(x => !G.ufs.some(u => 'UF' + ufId(u.uf) === x.uf) || !G.sitios.some(s => nrm(s.n) === nrm(x.d)));
+  const otras = G.dist.filter(x => !G.ufs.some(u => 'UF' + ufId(u.uf) === x.uf));
   if (otras.length) bodyD.push(h('div', { class: 'tcard warn' }, h('div', { class: 'big' }, '⚠️ Distancias con UF o destino que no está en las listas'), h('div', { class: 'small' }, 'Créalos arriba para verlos en la tabla, o bórralos aquí.'),
     otras.map(x => h('div', { style: 'margin:4px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('span', {}, x.uf + ' → ' + x.d + ': ' + x.km + ' km' + (x.pv ? ' (por validar)' : '')), h('button', { class: 'sec', onclick: ev => { stage('o|' + x.uf + '|' + x.d, 'Borrar distancia ' + x.uf + ' → ' + x.d, () => ({ tabla: 'dist', uf: x.uf.replace(/^UF/, ''), destino: x.d, op: 'eliminar' }), ev.target.parentNode); } }, 'Borrar')))));
   c.appendChild(det('g|dist', 'ogG', [h('b', { class: 'ogT' }, 'Distancias UF → destino (km)'), chip(hechas + ' de ' + total), total - hechas ? chip((total - hechas) + ' sin distancia', true) : null, pv ? chip(pv + ' por validar', true) : null], bodyD, false));
