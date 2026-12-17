@@ -715,7 +715,7 @@ const nrm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''
 const RX_ABS_TXT = /K\s?\d{1,3}\s?\+\s?\d{1,3}/i;
 const absM = t => { const m = String(t || '').match(/K\s?(\d{1,3})\s?\+\s?(\d{1,3})/i); return m ? Number(m[1]) * 1000 + Number(m[2]) : NaN; };
 const kmInt = (a, b) => { const x = absM(a), y = absM(b); return isNaN(x) || isNaN(y) ? null : Math.round(Math.abs(y - x)) / 1000; };
-const kmIntTxt = v => { const k = kmInt(v.abscisa, v.abs_destino); return k === null ? '' : String(k).replace('.', ',') + ' km'; };
+const kmIntTxt = v => { let k = kmInt(v.abscisa, v.abs_destino); if (k === null && Number(v.km) > 0) k = Number(v.km); return k === null ? '' : String(k).replace('.', ',') + ' km'; };
 function campoTipoViaje(valor) {
   const inp = h('input', { id: 'tipo_viaje', type: 'hidden', value: valor === 'INTERNO' ? 'INTERNO' : '' });
   const box = h('div', { class: 'chips', id: 'tipoChips' });
