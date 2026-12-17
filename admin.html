@@ -1063,7 +1063,7 @@ function modulo(m) {
   if (m === 'maquinaria' && (!MQ || MQRG !== rngAct())) { MQ = null; cargarMq(); }
   if (m === 'oe' && (!OE || OERG !== rngAct())) { OE = null; cargarOe(); }
 }
-let TRP = null, TRVM = 'alb', TR = null, TRTAB = selGet('tr', 'resumen', v => TR_TABS.some(x => x[0] === v)), TRVOL = 'pend', TRFIL = '', TRQ = '', TRDIA = '', TRSOSP = '', TRMAT = '', TRVSORT = { k: '', d: 1 }, ALB = { q: '', r: null, f: {}, n: 0, opc: null };
+let TRP = null, TRVM = 'alb', TR = null, TRTAB = selGet('tr', 'resumen', v => TR_TABS.some(x => x[0] === v)), TRVOL = 'pend', TRFIL = '', TRQ = '', TRDIA = '', TRSOSP = '', TRMAT = [], TRVSORT = { k: '', d: 1 }, ALB = { q: '', r: null, f: {}, n: 0, opc: null };
 async function cargarTr() {
   const d0 = $('desde').value, h0 = $('hasta').value, rg = d0 + '|' + h0;
   let desdeCopia = false;
@@ -1533,9 +1533,10 @@ function vistaRes(c) {
   const V0 = TR.viajes; if (!V0.length) { c.appendChild(h('div', { class: 'trok' }, 'No hay viajes en estas fechas')); return; }
   // Filtro de material movilizado: todo cálculo de esta pestaña se hace solo con el material elegido
   const matDe = v => String(v.material || '').trim() || 'Sin indicar', MT = {}; V0.forEach(v => { MT[matDe(v)] = (MT[matDe(v)] || 0) + 1; });
-  const mats = Object.keys(MT).sort((x, y) => MT[y] - MT[x]); if (TRMAT && !MT[TRMAT]) TRMAT = '';
-  if (mats.length >= 2) c.appendChild(chips([['', 'Todo el material (' + V0.length + ')']].concat(mats.map(m => [m, m + ' (' + MT[m] + ')'])), TRMAT, k => { TRMAT = k; pintarTr(); }));
-  const V = TRMAT ? V0.filter(v => matDe(v) === TRMAT) : V0;
+  const mats = Object.keys(MT).sort((x, y) => MT[y] - MT[x]); TRMAT = TRMAT.filter(m => MT[m]); // se pueden elegir varios materiales; los que ya no existen en el rango se quitan
+  if (mats.length >= 2) c.appendChild(h('div', { class: 'chips' }, h('button', { class: 'chip' + (TRMAT.length ? '' : ' on'), onclick: () => { TRMAT = []; pintarTr(); } }, 'Todo el material (' + V0.length + ')'),
+    mats.map(m => h('button', { class: 'chip' + (TRMAT.indexOf(m) >= 0 ? ' on' : ''), title: 'Toca varios para sumarlos', onclick: () => { TRMAT = TRMAT.indexOf(m) >= 0 ? TRMAT.filter(x => x !== m) : TRMAT.concat([m]); pintarTr(); } }, (TRMAT.indexOf(m) >= 0 ? '✔ ' : '') + m + ' (' + MT[m] + ')'))));
+  const V = TRMAT.length ? V0.filter(v => TRMAT.indexOf(matDe(v)) >= 0) : V0;
   const qa = V.reduce((a, v) => a + (Number(v.vol_albaran) || 0), 0), q = V.reduce((a, v) => a + (Number(v.cant) || 0), 0), ps = V.map(pctV).filter(x => x !== null), ks = V.filter(v => Number(v.km) > 0), baja = ps.filter(x => x < 70).length;
   const pm = ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : null, km = ks.length ? ks.reduce((a, v) => a + Number(v.km), 0) / ks.length : null;
   const PD = trDia(V), nRec = V.filter(v => v.mov === 'RECIBE').length, nVol = new Set(V.map(v => v.placa)).size, tot = x => TRVM === 'alb' ? x.qa : x.q;
