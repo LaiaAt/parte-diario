@@ -229,7 +229,7 @@ const guardarDatos = () => kv.set('datos', DATOS);
 const fuera = v => !!v.rechazado || v.estado === 'ANULADO'; // rechazado por la oficina: no suma ni se edita
 const cuenta = v => !fuera(v) && !v.bloqueado && !v.revision; // solo los viajes en VERDE (o sin enviar) suman en conteos, m³ y planillas
 const puedeEditar = v => !fuera(v) && (v.fecha >= sumDias(hoy(), -2) || v.registrado === hoy()); // hoy y los 2 días anteriores
-const puedeRecibo = v => fuera(v) ? false : v.tiene_recibo ? hoy() <= sumDias(v.fecha, 1) : true; // sin foto: se puede completar en cualquier fecha
+const puedeRecibo = v => (fuera(v) || v.tipo_viaje === 'INTERNO') ? false : v.tiene_recibo ? hoy() <= sumDias(v.fecha, 1) : true; // sin foto: se puede completar en cualquier fecha
 // semáforo de cada reporte: verde = OK · naranja = en revisión de la oficina · rojo = rechazado por la oficina · gris = aún sin enviar
 function semaforo(v) {
   const op = COLA.find(o => o.cod === v.cod && o.error);
@@ -405,8 +405,8 @@ function filaViaje(v, solo) {
   const sinMat = !String(v.material || '').trim() && v.estado !== 'ANULADO', sm = semaforo(v);
   return h('div', { class: 'viaje v2 s-' + sm.c },
     h('div', { class: 'h1' }, h('span', { class: 'nn' }, 'N° ' + consecDe(v)), h('span', { class: 'pl' }, v.placa),
-      h('span', { class: 'chips' }, h('span', { class: 'tag sem s-' + sm.c }, sm.t), fuera(v) ? null : v.tiene_recibo ? h('span', { class: 'tag hoy' }, '✔ Recibo') : h('span', { class: 'tag pend' }, 'Falta recibo'),  sinMat ? h('span', { class: 'tag pend', style: 'background:#b3261e' }, '⚠ Falta material') : null)),
-    h('div', { class: 'h2' }, h('span', { class: 'alb' }, v.n_valera ? '🧾 Albarán ' + v.n_valera + (v.n_propio ? ' · Propio ' + v.n_propio : '') : 'Sin N° de albarán'), h('span', { class: 'm3' }, r2(volV(v)) + ' m³')),
+      h('span', { class: 'chips' }, h('span', { class: 'tag sem s-' + sm.c }, sm.t), esInt(v) ? h('span', { class: 'tag hoy' }, '🔁 Interno') : fuera(v) ? null : v.tiene_recibo ? h('span', { class: 'tag hoy' }, '✔ Recibo') : h('span', { class: 'tag pend' }, 'Falta recibo'),  sinMat ? h('span', { class: 'tag pend', style: 'background:#b3261e' }, '⚠ Falta material') : null)),
+    h('div', { class: 'h2' }, h('span', { class: 'alb' }, esInt(v) ? '🔁 Dentro de la obra · ' + kmIntTxt(v) : v.n_valera ? '🧾 Albarán ' + v.n_valera + (v.n_propio ? ' · Propio ' + v.n_propio : '') : 'Sin N° de albarán'), h('span', { class: 'm3' }, r2(volV(v)) + ' m³')),
     h('div', { class: 'h3' }, (v.mov === 'RECIBE' ? '📥 ' : '') + (v.material || '(sin material)') + ' · ' + oriV(v) + ' → ' + desV(v) + (v.hora_salida ? ' · ' + v.hora_salida : '') + (v.turno === 'NOCHE' ? ' · 🌙' : '')),
     sm.d ? h('div', { class: 'semd s-' + sm.c }, sm.d) : null,
     sinMat && !fuera(v) ? h('div', { class: 'avm' }, puedeEditar(v) ? 'Toca ⋯ y luego ✏️ Corregir para elegir el material.' : 'Avísale al administrador.') : null,
@@ -707,15 +707,46 @@ function chipsPara(campo, id) {
 }
 /* Regla: la UF es el ORIGEN cuando se ENTREGA (sale de la obra) y el DESTINO cuando se RECIBE (llega a la obra). El texto guardado (abscisa/sitio) es solo detalle. */
 const lugarUF = (v, t) => { const tt = String(t || '').trim(), a = String(v.abscisa || '').trim(), camp = /^Campamento 235$/i.test(tt), base = v.uf && v.uf !== 'OTRO' ? 'UF ' + v.uf : (v.uf === 'OTRO' && camp ? 'Campamento 235' : ''), x = (/^UF \d$/.test(tt) || camp) ? '' : tt, det = a || x; return base ? (det ? base + ' · ' + det : base) : (det || 'Sin UF'); };
+const esInt = v => !!v && v.tipo_viaje === 'INTERNO';
 const oriV = v => v.mov === 'RECIBE' ? (v.origen || '—') : lugarUF(v, v.origen);
-const desV = v => v.mov === 'RECIBE' ? lugarUF(v, v.destino) : (v.destino || '—');
-const contra = v => (v && v.mov === 'RECIBE') ? (v.origen || '') : (v.destino || '');
+const desV = v => esInt(v) ? 'UF ' + v.uf + (v.abs_destino ? ' · ' + v.abs_destino : '') : (v.mov === 'RECIBE' ? lugarUF(v, v.destino) : (v.destino || '—'));
+const contra = v => esInt(v) ? '' : ((v && v.mov === 'RECIBE') ? (v.origen || '') : (v.destino || ''));
 const nrm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
 const RX_ABS_TXT = /K\s?\d{1,3}\s?\+\s?\d{1,3}/i;
-function campoOrigen(valor, abscisa) {
+const absM = t => { const m = String(t || '').match(/K\s?(\d{1,3})\s?\+\s?(\d{1,3})/i); return m ? Number(m[1]) * 1000 + Number(m[2]) : NaN; };
+const kmInt = (a, b) => { const x = absM(a), y = absM(b); return isNaN(x) || isNaN(y) ? null : Math.round(Math.abs(y - x)) / 1000; };
+const kmIntTxt = v => { const k = kmInt(v.abscisa, v.abs_destino); return k === null ? '' : String(k).replace('.', ',') + ' km'; };
+function campoTipoViaje(valor) {
+  const inp = h('input', { id: 'tipo_viaje', type: 'hidden', value: valor === 'INTERNO' ? 'INTERNO' : '' });
+  const box = h('div', { class: 'chips', id: 'tipoChips' });
+  [['', '🚚 FUERA DE LA OBRA\n(a un sitio o desde un proveedor)'], ['INTERNO', '🔁 DENTRO DE LA OBRA\n(de una abscisa a otra)']].forEach(([k, t]) =>
+    box.appendChild(h('button', { type: 'button', class: 'chip' + (inp.value === k ? ' on' : ''), 'data-k': k, style: 'font-size:16px;padding:14px 12px;flex:1;white-space:pre-line', onclick: () => { inp.value = k; aplicarTipo(); } }, t)));
+  return h('div', { id: 'c_tipo' }, h('label', {}, '¿Qué tipo de viaje es?'), box, inp);
+}
+function aplicarTipo() {
+  const int = $('tipo_viaje') && $('tipo_viaje').value === 'INTERNO';
+  const sh = (id, on) => { const e = $(id); if (e) e.style.display = on ? '' : 'none'; };
+  ['c_mov', 'c_destino', 'c_n_valera', 'c_n_propio', 'cAlbaran', 'cPropio'].forEach(id => sh(id, !int));
+  sh('c_absd', int);
+  if (int && $('mov')) { $('mov').value = 'ENTREGA'; if ($('movChips')) Array.from($('movChips').children).forEach(b => b.classList.toggle('on', b.dataset.k === 'ENTREGA')); }
+  if ($('tipoChips')) Array.from($('tipoChips').children).forEach(b => b.classList.toggle('on', b.dataset.k === (int ? 'INTERNO' : '')));
+  const T = (id, t) => { const e = $(id); if (e) e.textContent = t; };
+  if (int) { T('lblUF', '¿En qué UF se mueve el material?'); T('lblAbs', 'Abscisa de donde sale. Ej: K04+070'); }
+  else { const rec = $('mov') && $('mov').value === 'RECIBE'; T('lblUF', rec ? '¿A qué UF llega?' : '¿De qué UF sale?'); T('lblAbs', 'Abscisa (se escribe libre). Ej: K04+620'); }
+  infoKmInt();
+}
+function infoKmInt() {
+  const e = $('kmInt'); if (!e) return;
+  const int = $('tipo_viaje') && $('tipo_viaje').value === 'INTERNO', k = int ? kmInt($('abs') && $('abs').value, $('abs_d') && $('abs_d').value) : null;
+  e.textContent = int && k !== null ? '📏 Distancia: ' + String(k).replace('.', ',') + ' km (diferencia entre las dos abscisas)' : '';
+}
+function campoOrigen(valor, abscisa, absDest) {
   const ini = String(abscisa || '').trim() || ((String(valor || '').match(RX_ABS_TXT) || [''])[0].toUpperCase().replace(/\s/g, ''));
   const abs = h('input', { id: 'abs', type: 'text', maxlength: '40', autocomplete: 'off', autocapitalize: 'characters', placeholder: 'Ej: K04+620', value: ini, style: 'font-size:22px' });
-  return h('div', { id: 'c_origen' }, h('label', { for: 'abs', id: 'lblAbs' }, 'Abscisa (se escribe libre)'), abs);
+  const absD = h('input', { id: 'abs_d', type: 'text', maxlength: '40', autocomplete: 'off', autocapitalize: 'characters', placeholder: 'Ej: K04+420', value: String(absDest || ''), style: 'font-size:22px', oninput: infoKmInt });
+  abs.addEventListener('input', infoKmInt);
+  return h('div', { id: 'c_origen' }, h('label', { for: 'abs', id: 'lblAbs' }, 'Abscisa (se escribe libre)'), abs,
+    h('div', { id: 'c_absd', style: 'display:none;margin-top:10px' }, h('label', { for: 'abs_d' }, 'Abscisa donde se descarga. Ej: K04+420'), absD, h('div', { id: 'kmInt', class: 'sub', style: 'margin-top:6px;font-weight:700' })));
 }
 const origenFinal = () => { const u = $('uf') ? $('uf').value : ''; return /^[1-7]$/.test(u) ? 'UF ' + u : (u === 'OTRO' ? 'Campamento 235' : ''); };
 function ajustarOrigen() {
@@ -731,7 +762,7 @@ function aplicarMov() {
   T('lblDest', rec ? '¿De dónde viene? (proveedor)' : '¿Adónde va?');
   if ($('destinoSel')) { const cur = $('destino').value; llenarSitios($('destinoSel'), rec); setDestino(cur, { sel: $('destinoSel'), inp: $('destino'), wrap: $('destinoOtro'), rec: rec }); }
   if ($('movChips')) Array.from($('movChips').children).forEach(b => b.classList.toggle('on', b.dataset.k === (rec ? 'RECIBE' : 'ENTREGA')));
-  ajustarOrigen(); alertaForm();
+  ajustarOrigen(); alertaForm(); aplicarTipo();
 }
 function campoMov(valor) {
   const inp = h('input', { id: 'mov', type: 'hidden', value: valor === 'RECIBE' ? 'RECIBE' : 'ENTREGA' });
@@ -771,7 +802,7 @@ function abrirForm(v, base) {
   llenarListas();
   editandoCod = v ? v.cod : null; fotoCargaNueva = []; fotoReciboNueva = []; fotoPropioNueva = [];
   const F = $('form'); F.textContent = '';
-  const BK = ['placa', 'empresa', 'tipo', 'capacidad', 'conductor', 'material', 'centro', 'origen', 'destino', 'cant', 'uf', 'pct', 'mov', 'maquina', 'abscisa'];
+  const BK = ['placa', 'empresa', 'tipo', 'capacidad', 'conductor', 'material', 'centro', 'origen', 'destino', 'cant', 'uf', 'pct', 'mov', 'maquina', 'abscisa', 'tipo_viaje', 'abs_destino'];
   const val = (k, d) => v ? (v[k] === undefined || v[k] === null ? '' : v[k]) : (base && BK.indexOf(k) >= 0 && base[k] !== undefined && base[k] !== null ? base[k] : (d === undefined ? '' : d));
   const hh = new Date().getHours();
   const esRec = (v ? v.mov : (base && base.mov)) === 'RECIBE';
@@ -792,7 +823,7 @@ function abrirForm(v, base) {
   const cRuta = h('div', { class: 'card paso' }, h('h3', {}, '4️⃣ 📍 ¿De dónde a dónde?'),
     campoUF(val('uf')),
     h('div', { style: 'height:10px' }),
-    campoOrigen(esRec ? val('destino') : val('origen'), val('abscisa')),
+    campoOrigen(esRec ? val('destino') : val('origen'), val('abscisa'), val('abs_destino')),
     h('div', { style: 'height:10px' }),
     campoDestino(esRec ? val('origen') : val('destino'), esRec));
   const cCarga = h('div', { class: 'card paso' }, h('h3', {}, '5️⃣ 🔢 La carga'),
@@ -839,6 +870,7 @@ function abrirForm(v, base) {
   };
   const c6 = h('div', { style: 'margin-top:14px' }, h('h3', {}, '🔟 🧾 Foto del albarán propio' + (exP ? ' *' : '')),
     h('div', { class: 'bs' }, selectorFotos({ clase: 'verde', camara: '📷 Foto del albarán propio', galeria: '🖼 Elegir de la galería', alAgregar: arr => { fotoPropioNueva = fotoPropioNueva.concat(arr).slice(0, 10); pintarPrevP(); } })), cuentaP, prevP);
+  F.appendChild(h('div', { class: 'card paso' }, h('h3', {}, '🧭 Tipo de viaje'), campoTipoViaje(val('tipo_viaje'))));
   F.appendChild(filaFecha); F.appendChild(c1); F.appendChild(cMov); F.appendChild(cRuta); F.appendChild(cCarga); F.appendChild(cMaq); F.appendChild(masDatos); F.appendChild(c4); F.appendChild(h('div', { id: 'cAlbaran', class: 'card paso' }, c5)); F.appendChild(h('div', { id: 'cPropio', class: 'card paso' }, c6));
   F.appendChild(h('button', { class: 'grande', onclick: guardarViaje }, v ? '✔ GUARDAR CAMBIOS' : '✔ LISTO, GUARDAR'));
   pantalla('form'); alertaForm(); recalcCant(); aplicarMov();
@@ -889,13 +921,19 @@ async function guardarViaje() {
   if (!/^[A-Z0-9]{5,7}$/.test(placa)) M('placa', 'la placa');
   const pct = num($('pct').value), cant = num($('cant').value);
   if (g('peso') && !(num(g('peso')) >= 0)) M('peso', 'el peso');
-  const rec0 = $('mov').value === 'RECIBE', uf0 = $('uf').value;
-  if (!uf0) M('c_uf', rec0 ? 'la UF a la que llega' : 'la UF de la que sale');
-  if (!g('destino')) M($('destinoSel') && $('destinoSel').value === '__otro' ? 'destino' : 'destinoSel', rec0 ? 'de dónde viene (elige el proveedor)' : 'el destino (elige el sitio)');
+  const int0 = $('tipo_viaje') && $('tipo_viaje').value === 'INTERNO';
+  const rec0 = !int0 && $('mov').value === 'RECIBE', uf0 = $('uf').value;
+  if (!uf0) M('c_uf', int0 ? 'la UF donde se mueve el material' : (rec0 ? 'la UF a la que llega' : 'la UF de la que sale'));
+  if (int0) {
+    if (isNaN(absM(g('abs')))) M('abs', 'la abscisa de donde sale (Ej: K04+070)');
+    if (isNaN(absM(g('abs_d')))) M('abs_d', 'la abscisa donde se descarga (Ej: K04+420)');
+    else if (!isNaN(absM(g('abs'))) && absM(g('abs')) === absM(g('abs_d'))) M('abs_d', 'una abscisa de descarga distinta a la de salida');
+  }
+  if (!int0 && !g('destino')) M($('destinoSel') && $('destinoSel').value === '__otro' ? 'destino' : 'destinoSel', rec0 ? 'de dónde viene (elige el proveedor)' : 'el destino (elige el sitio)');
   if (!g('material')) M($('materialSel') && $('materialSel').value === '__otro' ? 'material' : 'materialSel', 'el material transportado (elígelo o escríbelo en «Otro»)');
-  if (!g('n_valera')) M('n_valera', 'el número del albarán del tercero');
-  if (!(num(g('vol_albaran')) > 0 && num(g('vol_albaran')) <= 60)) M('vol_albaran', 'el volumen que dice el albarán (m³)');
-  { const ya = editandoCod ? VIAJES.find(x => x.cod === editandoCod) : null;
+  if (!int0 && !g('n_valera')) M('n_valera', 'el número del albarán del tercero');
+  if (!(int0 && $('cVolAlb').style.display === 'none') && !(num(g('vol_albaran')) > 0 && num(g('vol_albaran')) <= 60)) M('vol_albaran', 'el volumen que dice el albarán (m³)');
+  if (!int0) { const ya = editandoCod ? VIAJES.find(x => x.cod === editandoCod) : null;
     if (!fotoReciboNueva.length && !(ya && ya.tiene_recibo)) M('cAlbaran', 'la foto del albarán del tercero');
     if (exigePropio(ya)) {
       if (!g('n_propio')) M('n_propio', 'el número del albarán propio');
@@ -916,7 +954,7 @@ async function guardarViaje() {
     const normA = x => { let t = String(x || '').toUpperCase().replace(/\s+/g, ''); if (/^\d+$/.test(t)) t = t.replace(/^0+(?=\d)/, ''); return t; };
     const nv = normA(g('n_valera'));
     const movN = $('mov').value === 'RECIBE' ? 'RECIBE' : 'ENTREGA'; // un albarán que se RECIBE y otro que se ENTREGA son documentos distintos: no es repetido
-    const rep = VIAJES.find(x => x.cod !== editandoCod && normA(x.n_valera) === nv && x.valera_de !== 'NUESTRA' && (x.mov === 'RECIBE' ? 'RECIBE' : 'ENTREGA') === movN);
+    const rep = !int0 && VIAJES.find(x => x.cod !== editandoCod && normA(x.n_valera) === nv && x.valera_de !== 'NUESTRA' && (x.mov === 'RECIBE' ? 'RECIBE' : 'ENTREGA') === movN);
     if (rep) {
       const nRep = consecDe(rep), dia = repDe(rep), hr = (String(rep.creado || '').match(/\d{2}:\d{2}/) || [''])[0];
       const mio = String(rep.usuario || '').toUpperCase() === String(user.nombre || '').toUpperCase();
@@ -928,12 +966,12 @@ async function guardarViaje() {
       return;
     }
   }
-  const rec = $('mov').value === 'RECIBE';
+  const rec = !int0 && $('mov').value === 'RECIBE';
   const antes = editandoCod ? VIAJES.find(x => x.cod === editandoCod) : null;
   const cod = antes ? antes.cod : nuevoCod();
   const v = Object.assign({}, antes || {}, {
     cod: cod, bloqueado: false, consec: (antes && !antes.bloqueado) ? consecDe(antes) : siguienteConsec($('fecha_vale').value || hoy(), user.nombre), llave: user.llave, usuario: user.nombre, fecha: antes ? antes.fecha : ($('fecha_vale').value || hoy()), fecha_reporte: antes ? (antes.fecha_reporte || antes.fecha) : ($('fecha_vale').value || hoy()), registrado: antes ? (antes.registrado || antes.fecha) : hoy(), turno: $('turno').value, n_valera: g('n_valera'), valera_de: antes ? (antes.valera_de || '') : '', n_propio: g('n_propio'),
-    placa: placa, empresa: g('empresa'), tipo: g('tipo'), capacidad: g('capacidad'), vol_albaran: g('vol_albaran'), conductor: g('conductor'), material: g('material'), centro: g('centro'), maquina: g('maquina'), origen: rec ? g('destino') : origenFinal(), destino: rec ? origenFinal() : g('destino'), abscisa: g('abs'), mov: rec ? 'RECIBE' : 'ENTREGA',
+    placa: placa, empresa: g('empresa'), tipo: g('tipo'), capacidad: g('capacidad'), vol_albaran: g('vol_albaran'), conductor: g('conductor'), material: g('material'), centro: g('centro'), maquina: g('maquina'), origen: rec ? g('destino') : origenFinal(), destino: int0 ? origenFinal() : (rec ? origenFinal() : g('destino')), abscisa: g('abs'), abs_destino: int0 ? g('abs_d').toUpperCase().replace(/\s/g, '') : '', tipo_viaje: int0 ? 'INTERNO' : '', km: int0 ? kmInt(g('abs'), g('abs_d')) : (antes ? antes.km : ''), mov: rec ? 'RECIBE' : 'ENTREGA',
     lat: '', lon: '', prec: '',
     uf: $('uf').value, pct: pct > 0 ? pct : '', cant: cant > 0 ? cant : '', peso: g('peso'), hora_salida: g('hora_salida'), hora_llegada: g('hora_llegada'), obs: g('obs'),
     tiene_carga: !!(antes && antes.tiene_carga) || fotoCargaNueva.length > 0, tiene_recibo: !!(antes && antes.tiene_recibo) || fotoReciboNueva.length > 0, tiene_propio: !!(antes && antes.tiene_propio) || fotoPropioNueva.length > 0, estado: (fotoReciboNueva.length > 0) ? 'CON FOTO' : (antes ? antes.estado : 'SIN FOTO'), nuevo: antes ? !!antes.nuevo : true, alertas: antes ? antes.alertas : ''

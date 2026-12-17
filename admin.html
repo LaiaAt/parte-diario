@@ -1092,7 +1092,7 @@ async function cargarTr() {
     if (!r.ok) { if (!desdeCopia) $('trBody').textContent = r.mensaje || 'No se pudo cargar'; finBanner(false); return; }
     CDB.set('admin_tr', { llave: LLAVE, t: Date.now(), r: r, d: d0, hh: h0 });
     if (desdeCopia && typeof nPend === 'function' && nPend() > 0) { finBanner(true); return; } // hay cambios sin guardar en pantalla: no se repinta
-    const y = window.scrollY; TR = r; TRRG = rg; pintarTr(); if (desdeCopia) { window.scrollTo(0, y); avisoDatos(''); } finBanner(true);
+    const y = window.scrollY; TR = sepInt(r); TRRG = rg; pintarTr(); if (desdeCopia) { window.scrollTo(0, y); avisoDatos(''); } finBanner(true);
   } catch (e) { if (desdeCopia) avisoDatos('📴 Sin señal · viajes guardados'); else $('trBody').textContent = 'No se pudo conectar.'; finBanner(false); }
 }
 const nf = x => (Math.round((Number(x) || 0) * 100) / 100).toLocaleString('es-CO');
@@ -1235,9 +1235,19 @@ function formAnular(v, pan) {
     h('div', { class: 'small', style: 'margin:6px 0' }, 'No cuenta en totales. Se puede restaurar.'), mot,
     h('div', { class: 'acc', style: 'margin-top:8px' }, ok, h('button', { class: 'sec', onclick: () => { pan.textContent = ''; } }, 'Cancelar')), msg));
 }
+// Viajes INTERNOS (entre abscisas dentro de la obra): se separan de los viajes a sitios externos para no mezclar totales, km ni avisos
+function sepInt(r) {
+  if (!r || !r.ok) return r;
+  const esI = v => v && v.tipo_viaje === 'INTERNO';
+  r.internos = ((r.todos && r.todos.length ? r.todos : r.viajes) || []).filter(esI);
+  ['viajes', 'todos', 'reportes_extra'].forEach(k => { if (Array.isArray(r[k])) r[k] = r[k].filter(v => !esI(v)); });
+  return r;
+}
+const absMi = t => { const m = String(t || '').match(/K\s?(\d{1,3})\s?\+\s?(\d{1,3})/i); return m ? Number(m[1]) * 1000 + Number(m[2]) : NaN; };
+const kmInterno = v => { const a = absMi(v.abscisa), b = absMi(v.abs_destino); return isNaN(a) || isNaN(b) ? '' : Math.round(Math.abs(b - a)) / 1000; };
 async function recargaTr() {
   banner('Actualizando…');
-  try { const r = await api({ accion: 'admin_tr', llave: LLAVE, desde: $('desde').value, hasta: $('hasta').value }); if (r.ok) { TR = r; pintarTr(); finBanner(true); } else { finBanner(false); alert(r.mensaje || 'No se pudo actualizar'); } } catch (e) { finBanner(false); alert('No se pudo conectar.'); }
+  try { const r = await api({ accion: 'admin_tr', llave: LLAVE, desde: $('desde').value, hasta: $('hasta').value }); if (r.ok) { TR = sepInt(r); pintarTr(); finBanner(true); } else { finBanner(false); alert(r.mensaje || 'No se pudo actualizar'); } } catch (e) { finBanner(false); alert('No se pudo conectar.'); }
 }
 // foto pequeña que se carga sola; al tocarla se abre en grande
 function fotoMini(cod, cual, total) {
@@ -1848,6 +1858,12 @@ function vistaViajes(c) {
     if (L.length > 300) lista.appendChild(h('div', { class: 'small' }, 'Se muestran 300 de ' + L.length + '. Usa la búsqueda o descarga el Excel.'));
   }
   pintaLista();
+  const I = (TR.internos || []).filter(v => v.fecha >= $('desde').value && v.fecha <= $('hasta').value).sort((a, b) => (b.fecha + (b.hora_salida || '')).localeCompare(a.fecha + (a.hora_salida || '')));
+  if (I.length) {
+    const t = h('table', { style: 'border-collapse:collapse;font-size:14px;width:100%' }, h('tr', {}, ['Fecha', 'Placa', 'UF', 'Sale de', 'Descarga en', 'Km', 'Material', 'Registró'].map(x => h('th', { style: 'text-align:left;padding:6px;background:#eee;white-space:nowrap' }, x))));
+    I.forEach(v => t.appendChild(h('tr', {}, [fmtF(v.fecha), v.placa, 'UF ' + v.uf, v.abscisa, v.abs_destino, kmInterno(v) === '' ? '' : String(kmInterno(v)).replace('.', ','), v.material, v.usuario].map(x => h('td', { style: 'padding:4px 6px;border-top:1px solid #ddd' }, String(x === undefined || x === null ? '' : x))))));
+    c.append(h('div', { class: 'tcard', style: 'margin-top:14px' }, h('div', { class: 'big' }, '🔁 Viajes internos (dentro de la obra) · ' + I.length), h('div', { class: 'small' }, 'Van aparte: no suman a los viajes a sitios externos. Distancia = diferencia de abscisas.'), h('div', { class: 'tw', style: 'max-height:none' }, t)));
+  }
 }
 // ===== Excel de Transportes: «1. Consolidado» (resumen general) y «2. Detalle» (todo lo registrado) =====
 // Origen y destino ESTANDARIZADOS: el lado de la obra es siempre una UF (UF 1…UF 7) o «Campamento 235» (con su abscisa aparte); el otro lado es un sitio creado en la app.
@@ -1919,6 +1935,7 @@ function msgKm(v) {
 }
 // Puntos que NO se pueden dar por 100 % seguros: cada uno queda con su motivo para que alguien lo valide contra el albarán
 function porValidar(v) {
+  if (v.tipo_viaje === 'INTERNO') return [];
   const M = [], ori = oriStd(v), des = desStd(v), rec = v.mov === 'RECIBE', reg = ((TR.geo && TR.geo.sitios) || TR.sitios || []).map(x => String(x.n || '').trim().toUpperCase());
   if (ori === 'Sin clasificar' || des === 'Sin clasificar') M.push('No se pudo identificar ' + (ori === 'Sin clasificar' ? 'el origen' : 'el destino') + '. Escrito en la app: ' + (v.origen || '—') + ' → ' + (v.destino || '—'));
   if (ladoObra(v) === 'Sin UF') M.push('Falta la UF (o Campamento 235)');
@@ -2040,6 +2057,18 @@ function trPorValidar(wb, L) {
     row.eachCell({ includeEmpty: true }, (ce, c) => { if (c > N) return; ce.border = xlB4; if (k % 2) xlPinta(ce, 'FFF6F8F9'); }); row.getCell(11).numFmt = '#,##0.00'; row.getCell(12).font = { color: { argb: 'FFC62828' } }; row.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' }; });
   ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: N } };
 }
+// Hoja 4: viajes internos (entre abscisas dentro de la obra), separados de los viajes a sitios externos
+function trInternos(wb, L) {
+  const I = (TR.internos || []).filter(v => v.fecha >= $('desde').value && v.fecha <= $('hasta').value).sort((a, b) => (a.fecha + (a.hora_salida || '')).localeCompare(b.fecha + (b.hora_salida || ''))), N = 10;
+  if (!I.length) return;
+  const ws = wb.addWorksheet('4. Internos', { views: [{ state: 'frozen', xSplit: 0, ySplit: 4 }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+  ws.columns = [11, 9, 18, 9, 8, 14, 14, 9, 30, 30].map(w => ({ width: w })); xlEncab(ws, N, 'VIAJES INTERNOS (DENTRO DE LA OBRA)', L);
+  const hr = ws.getRow(4); ['Fecha', 'Reporte', 'Registró', 'Placa', 'UF', 'Sale de (abscisa)', 'Descarga en (abscisa)', 'Km', 'Material', 'Máquina que cargó'].forEach((t, i) => { const ce = hr.getCell(i + 1); ce.value = t; ce.font = { bold: true, color: { argb: 'FFFFFFFF' } }; xlPinta(ce, 'FF1565C0'); ce.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; ce.border = xlB4; }); hr.height = 26;
+  ws.getCell('A3').value = I.length + ' viajes internos. La distancia es la diferencia entre las dos abscisas. No están sumados en las hojas 1 y 2.'; ws.mergeCells(3, 1, 3, N); ws.getCell('A3').font = { bold: true, color: { argb: 'FF1565C0' } };
+  I.forEach((v, k) => { const row = ws.addRow([fmtF(v.fecha), repNum(v) || '', v.creado_por || v.usuario || '', v.placa, 'UF ' + v.uf, v.abscisa, v.abs_destino, kmInterno(v), v.material || '', v.maquina || '']);
+    row.eachCell({ includeEmpty: true }, (ce, c) => { if (c > N) return; ce.border = xlB4; if (k % 2) xlPinta(ce, 'FFF6F8F9'); }); row.getCell(8).numFmt = '#,##0.000'; });
+  ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: N } };
+}
 // Seguro final: ninguna llave de acceso sale en el Excel (solo nombres)
 function sinLlaves(wb, L) {
   const K = new Set(L.map(v => String(v.llave || '').trim().toUpperCase()).filter(x => x.length > 2));
@@ -2049,7 +2078,7 @@ function sinLlaves(wb, L) {
 async function trLibro(L, o) {
   await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
   const cn = {}; L.forEach(v => { if (v.n_valera) { const k = clAlb(v); cn[k] = (cn[k] || 0) + 1; } }); DUP_ALB = new Set(Object.keys(cn).filter(k => cn[k] > 1));
-  const wb = new ExcelJS.Workbook(); wb.created = new Date(); wb.creator = MARCA.s || MARCA.t; trConsolidado(wb, L); await trDetalle(wb, L, o); trPorValidar(wb, L); sinLlaves(wb, L); return wb;
+  const wb = new ExcelJS.Workbook(); wb.created = new Date(); wb.creator = MARCA.s || MARCA.t; trConsolidado(wb, L); await trDetalle(wb, L, o); trPorValidar(wb, L); trInternos(wb, L); sinLlaves(wb, L); return wb;
 }
 const ordenTr = A => A.slice().sort((a, b) => (a.fecha + (a.hora_salida || '')).localeCompare(b.fecha + (b.hora_salida || '')));
 async function csvTr() {
@@ -2251,7 +2280,7 @@ async function validarDist(x) {
   if (!(km > 0 && km <= 500)) { alert('Distancia no válida'); return; }
   const r = await api({ accion: 'admin_tr_dist', llave: LLAVE, uf: x.uf, destino: x.d, km: km });
   if (!r.ok) { alert(r.mensaje || 'No se pudo guardar'); return; }
-  TR = await api({ accion: 'admin_tr', llave: LLAVE, desde: $('desde').value, hasta: $('hasta').value }); if (TR.ok) pintarTr();
+  TR = sepInt(await api({ accion: 'admin_tr', llave: LLAVE, desde: $('desde').value, hasta: $('hasta').value })); if (TR.ok) pintarTr();
 }
 /* ----- distancias, sitios (destinos/orígenes) y UF: el administrador los crea y corrige ----- */
 const nrm = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
