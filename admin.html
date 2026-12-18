@@ -610,7 +610,7 @@ header>span{gap:6px!important;min-width:0}
     <input id="clRep" type="text" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="La misma llave" maxlength="40">
     <div class="clReg">Mínimo 8 caracteres. Puede usar letras, números y símbolos. Ej: / & % ( ) # @<br>La llave de administrador se renueva cada 6 meses.</div>
     <button id="clGuardar" style="width:100%">Guardar mi nueva llave</button>
-    <button id="clCancelar" type="button" class="sec" hidden style="width:100%;margin-top:8px">Cancelar</button>
+    <button id="clCancelar" type="button" hidden style="width:100%;margin-top:8px;background:#fff;color:#12202b;border:2px solid #12202b;font-weight:800">Cancelar (no cambiar la llave)</button>
     <button id="clSalir" type="button" hidden style="width:100%;margin-top:8px;background:#fff;color:#12202b;border:2px solid #12202b;font-weight:800" onclick="salir()">Cerrar sesión (no cambiar la llave ahora)</button>
     <div id="clMsg" class="msg"></div>
   </div>
@@ -910,7 +910,7 @@ function cuMiCuenta(c) {
 }
 function cambiarLlaveVoluntario() {
   CLVOL = true; $('cuenta').hidden = true; $('clTit').textContent = 'Cambiar mi llave';
-  $('clTxt').textContent = 'Escribe tu llave nueva. Mantienes los mismos permisos: solo cambia la llave de acceso a las aplicaciones. La llave anterior deja de servir.';
+  $('clTxt').textContent = 'Escriba su llave nueva. Mantiene los mismos permisos: solo cambia la llave de acceso a las aplicaciones. La llave anterior deja de servir.';
   $('clCancelar').hidden = false; $('clSalir').hidden = true; $('cambioLlave').hidden = false; $('clNueva').value = ''; $('clRep').value = ''; $('clMsg').textContent = '';
   setTimeout(() => { try { $('clNueva').focus(); } catch (e) {} }, 150);
 }
