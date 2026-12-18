@@ -632,11 +632,33 @@ header>span{gap:6px!important;min-width:0}
   <div id="alertas" class="miss" data-m="resumen" style="margin:8px 0"></div>
   <div class="kpis" id="kpis" data-m="resumen"></div>
 
+  <div class="card" id="cCon" data-m="resumen"><h2>Consolidados <span id="nCon" class="small"></span></h2>
+    <div class="conAyuda ayu">Total del periodo y promedio por día. El detalle y las descargas están en Partes.</div>
+    <div class="conTiles" id="tabs"></div>
+    <div id="conDet" hidden>
+      <div class="conFiltros">
+        <div class="conBusca"><input id="qCon" type="search" placeholder="🔍 Escribe para buscar…"><button class="sec sm" data-limpiar>Limpiar</button></div>
+        <div class="row"><div><label>👤 Usuario</label><select id="fCon"></select></div>
+          <div id="fEstW"><label id="fEstL">Estado</label><select id="fEst"></select></div>
+          <div id="fCCW"><label>💰 Centro de costos</label><select id="fCC"></select></div></div>
+        <div class="conBajar"><button class="sec sm" id="csv">⬇ <span class="pcS">Descargar </span>esta tabla (Excel)</button>
+          <button class="sec sm" id="conCerrar">✕ Cerrar tabla</button></div>
+      </div>
+      <div id="totales" class="conTot"></div>
+      <div class="tw conTw"><table id="tCon" class="conTabla"></table></div>
+    </div>
+  </div>
+
   <div class="card" data-m="resumen"><h2>Control por usuario y día</h2>
     <div class="small ayu">✔ creado (toca = PDF) · ✖ falta (en un día vencido, toca la ✖ para autorizar a ese usuario a crearlo hoy) · 🔓 autorizado hoy · verde = hoy</div>
     <div id="matNota" class="small"></div>
     <div class="tw" style="margin-top:8px"><table class="mx" id="matriz"></table></div>
     <div id="autLista" class="autl"></div>
+  </div>
+
+  <div class="card" id="cSup" data-m="resumen"><h2>Por supervisor</h2>
+    <div class="small ayu">Promedio por día con parte. Las barras comparan entre supervisores.</div>
+    <div class="tw"><table class="supT" id="tSup"></table></div>
   </div>
 
   <div class="card" id="cPed" data-m="pedidos"><h2>Planeación y requerimientos <span id="nSol" class="small"></span></h2>
@@ -669,6 +691,7 @@ header>span{gap:6px!important;min-width:0}
   </div>
 
   <div class="card" id="cFoto" data-m="fotos"><h2>Fotos <span id="nFoto" class="small"></span></h2>
+    <div id="fotoParte" class="small" hidden style="margin:6px 0 8px;padding:8px 10px;background:#e8f5e9;border:1px solid #9fcfae;border-radius:8px"></div>
     <div class="buscar"><input id="qFot" type="search" placeholder="🔍 Buscar en fotos (código del parte, actividad…)…"><button class="sec sm" data-limpiar>Limpiar</button></div>
     <div class="small ayu">Solo ver y descargar.</div>
     <div class="row" style="margin-top:8px"><div><label>Usuario</label><select id="fFotoLlave"></select></div>
@@ -679,27 +702,7 @@ header>span{gap:6px!important;min-width:0}
     <div style="margin-top:10px"><button class="sec" id="masFotos" hidden>Ver más</button></div>
   </div>
 
-  <div class="card" id="cSup" data-m="resumen"><h2>👷 Promedio por supervisor</h2>
-    <div class="small ayu">Promedio por día = registros del supervisor ÷ los días en que tiene registros dentro de las fechas elegidas.</div>
-    <div class="tw"><table class="supT" id="tSup"></table></div>
-  </div>
 
-  <div class="card" id="cCon" data-m="resumen"><h2>📊 Consolidados <span id="nCon" class="small"></span></h2>
-    <div class="conAyuda ayu">Total del periodo y promedio por día. El detalle y las descargas están en Partes.</div>
-    <div class="conTiles" id="tabs"></div>
-    <div id="conDet" hidden>
-      <div class="conFiltros">
-        <div class="conBusca"><input id="qCon" type="search" placeholder="🔍 Escribe para buscar…"><button class="sec sm" data-limpiar>Limpiar</button></div>
-        <div class="row"><div><label>👤 Usuario</label><select id="fCon"></select></div>
-          <div id="fEstW"><label id="fEstL">Estado</label><select id="fEst"></select></div>
-          <div id="fCCW"><label>💰 Centro de costos</label><select id="fCC"></select></div></div>
-        <div class="conBajar"><button class="sec sm" id="csv">⬇ <span class="pcS">Descargar </span>esta tabla (Excel)</button>
-          <button class="sec sm" id="conCerrar">✕ Cerrar tabla</button></div>
-      </div>
-      <div id="totales" class="conTot"></div>
-      <div class="tw conTw"><table id="tCon" class="conTabla"></table></div>
-    </div>
-  </div>
 </section>
 <div class="card" id="cTr" data-m="transportes" hidden><h2>🚛 Transportes<span class="vistaAct"></span></h2>
   <div id="trTop"></div><div id="trTabs" class="trtabs"></div><div id="trBody"></div>
@@ -888,7 +891,7 @@ function cambiarLlaveVoluntario() {
   setTimeout(() => { try { $('clNueva').focus(); } catch (e) {} }, 150);
 }
 const CU_VIS = CU_MODS.filter(x => x[0] !== 'TODOS');
-const CU_VIEWS = { PARTE: [['RESUMEN', 'Resumen'], ['PEDIDOS', 'Pedidos'], ['PARTES', 'Partes'], ['FOTOS', 'Fotos']], TRANSPORTES: [['RESUMEN', 'Resumen'], ['VIAJES', 'Viajes'], ['BUSQUEDAS', 'Búsquedas'], ['ALERTAS', 'Alertas'], ['VOLQUETAS', 'Volquetas'], ['DISTANCIAS', 'Datos de viajes'], ['PLANILLAS', 'Cierre y planillas']],
+const CU_VIEWS = { PARTE: [['RESUMEN', 'Resumen'], ['PARTES', 'Partes'], ['FOTOS', 'Fotos'], ['PEDIDOS', 'Pedidos']], TRANSPORTES: [['RESUMEN', 'Resumen'], ['VIAJES', 'Viajes'], ['BUSQUEDAS', 'Búsquedas'], ['ALERTAS', 'Alertas'], ['VOLQUETAS', 'Volquetas'], ['DISTANCIAS', 'Datos de viajes'], ['PLANILLAS', 'Cierre y planillas']],
   MAQUINARIA: [['RESUMEN', 'Resumen'], ['ALBARANES', 'Albaranes'], ['MAQUINAS', 'Máquinas'], ['PENDIENTES', 'Pendientes']], ACERO: [['RESUMEN', 'Resumen'], ['INVENTARIO', 'Inventario'], ['MOVIMIENTOS', 'Movimientos'], ['PEDIDOS', 'Pedidos'], ['INFORME', 'Informe']], OE: [['RESUMEN', 'Resumen'], ['REGISTROS', 'Registros'], ['AVANCE', 'Avance'], ['FORMATOS', 'Formatos']] };
 const cuVistasDe = (L, m, vacioTodo) => { const t = L || [], T = CU_VIEWS[m].map(x => x[0]); if ((vacioTodo && !t.length) || t.indexOf('TODOS') >= 0 || t.indexOf(m) >= 0) return T; return T.filter(v => t.indexOf(m + '.' + v) >= 0); };
 function cuEditor(c, u) {
@@ -1030,7 +1033,7 @@ async function cargar(primera) {
   } finally { CARGANDO = false; }
 }
 
-const MODS = [['resumen', '🏠 Resumen'], ['pedidos', '📋 Pedidos'], ['partes', '📄 Partes'], ['fotos', '📷 Fotos'], ['transportes', '🚛 Transportes']];
+const MODS = [['resumen', '🏠 Resumen'], ['partes', '📄 Partes'], ['fotos', '📷 Fotos'], ['pedidos', '📋 Pedidos'], ['transportes', '🚛 Transportes']];
 function selGet(k, def, ok) { try { const v = sessionStorage.getItem('adm_sel_' + k); return v && ok(v) ? v : def; } catch (e) { return def; } }
 function selSet(k, v) { try { sessionStorage.setItem('adm_sel_' + k, v); } catch (e) {} }
 let MOD = selGet('mod', 'resumen', v => v === 'acero' || v === 'maquinaria' || v === 'oe' || MODS.some(x => x[0] === v));
@@ -1223,26 +1226,26 @@ async function marcarRev(x, estado) {
 function sospechosos() {
   const V = TR.todos || TR.viajes, S = [], hoy = TR.hoy; // alertas sobre el 100 % de los registros, no solo el periodo
   if (TR._sp && TR._sp.rv === TR.revisados && TR._sp.v === V && TR._sp.n === V.length) return TR._sp.s; // misma lista mientras no cambien los datos (se pedía 3-4 veces por pantalla)
-  const add = (tipo, msg, vs) => { const clave = claveSosp(tipo, vs), r = (TR.revisados || []).find(x => x.clave === clave); S.push({ tipo, msg, vs, clave, rev: r || null }); };
-  (TR.repetidos || []).forEach(g => add('Albarán repetido', (g.historico ? 'Albarán ACTUAL repetido con la serie HISTÓRICA: N° ' : 'El albarán N° ') + g.n_valera + ' (' + (g.valera_de || '—') + ') está en ' + g.viajes.length + ' viajes', g.viajes));
+  const add = (tipo, msg, vs, det) => { const clave = claveSosp(tipo, vs), r = (TR.revisados || []).find(x => x.clave === clave); S.push({ tipo, msg, det: det || msg, vs, clave, rev: r || null }); };
+  (TR.repetidos || []).forEach(g => add('Albarán repetido', (g.historico ? 'Albarán ACTUAL repetido con la serie HISTÓRICA: N° ' : 'El albarán N° ') + g.n_valera + ' (' + (g.valera_de || '—') + ') está en ' + g.viajes.length + ' viajes', g.viajes, (g.historico ? 'Mismo N° que la serie HISTÓRICA' : 'Mismo N° en ' + g.viajes.length + ' viajes')));
   const pd = {}; V.forEach(v => { const k = v.placa + '|' + v.fecha; (pd[k] = pd[k] || []).push(v); });
   Object.keys(pd).forEach(k => {
     const L = pd[k], cond = new Set(L.map(v => String(v.conductor).toUpperCase().replace(/\s+/g, ' ').trim()).filter(Boolean));
-    if (cond.size > 1) add('Volqueta con dos conductores', L[0].placa + ' el ' + fmtF(L[0].fecha) + ' con: ' + Array.from(cond).join(' / '), L);
+    if (cond.size > 1) add('Volqueta con dos conductores', L[0].placa + ' el ' + fmtF(L[0].fecha) + ' con: ' + Array.from(cond).join(' / '), L, 'Conductores distintos el mismo día: ' + Array.from(cond).join(' / '));
   });
   V.forEach(v => {
     if (/Material no corresponde|NO autorizado/.test(v.alertas)) add('Material / destino', v.alertas.split('; ').filter(a => /Material no corresponde|NO autorizado/.test(a)).join('; '), [v]);
-    if (/Placa (nueva|parecida)/.test(v.alertas)) add('Placa dudosa', v.placa + ': ' + v.alertas.split('; ').filter(a => /Placa/.test(a)).join('; '), [v]);
-    if (!String(v.material || '').trim() && v.estado !== 'ANULADO') add('Sin material', v.placa + ' · reporte ' + (repNum(v) || '—') + ' (' + fmtF(v.fecha) + ') · no se colocó el material transportado · registró ' + (v.creado_por || v.usuario || '—'), [v]);
-    if (!TR.sin_albaran && !v.tiene_recibo && v.estado !== 'ANULADO') add('Sin foto de albarán', v.placa + ' · albarán ' + (v.n_valera || '—') + ' · ' + fmtF(v.fecha) + ' ' + (v.hora_salida || '') + ' · ' + oriV(v) + ' → ' + desV(v) + ' · registró ' + (v.creado_por || v.usuario || '—'), [v]);
+    if (/Placa (nueva|parecida)/.test(v.alertas)) add('Placa dudosa', v.placa + ': ' + v.alertas.split('; ').filter(a => /Placa/.test(a)).join('; '), [v], v.alertas.split('; ').filter(a => /Placa/.test(a)).join('; '));
+    if (!String(v.material || '').trim() && v.estado !== 'ANULADO') add('Sin material', v.placa + ' · reporte ' + (repNum(v) || '—') + ' (' + fmtF(v.fecha) + ') · no se colocó el material transportado · registró ' + (v.creado_por || v.usuario || '—'), [v], 'No se colocó el material transportado');
+    if (!TR.sin_albaran && !v.tiene_recibo && v.estado !== 'ANULADO') add('Sin foto de albarán', v.placa + ' · albarán ' + (v.n_valera || '—') + ' · ' + fmtF(v.fecha) + ' ' + (v.hora_salida || '') + ' · ' + oriV(v) + ' → ' + desV(v) + ' · registró ' + (v.creado_por || v.usuario || '—'), [v], 'Falta la foto del albarán');
   });
-  (TR.sin_vol || []).forEach(v => add('Sin m³ de albarán', v.placa + ' · albarán ' + (v.n_valera || '—') + ' · ' + fmtF(v.fecha) + ' · ' + oriU(v) + ' → ' + desU(v) + ' · falta el volumen del albarán', [v]));
-  (TR.sin_albaran || []).forEach(v => add('Sin foto de albarán', v.placa + ' · albarán ' + (v.n_valera || '—') + ' · ' + fmtF(v.fecha) + ' ' + (v.hora_salida || '') + ' · ' + oriU(v) + ' → ' + desU(v) + ' · registró ' + (v.creado_por || v.usuario || '—'), [v]));
+  (TR.sin_vol || []).forEach(v => add('Sin m³ de albarán', v.placa + ' · albarán ' + (v.n_valera || '—') + ' · ' + fmtF(v.fecha) + ' · ' + oriU(v) + ' → ' + desU(v) + ' · falta el volumen del albarán', [v], 'Falta el volumen (m³) del albarán'));
+  (TR.sin_albaran || []).forEach(v => add('Sin foto de albarán', v.placa + ' · albarán ' + (v.n_valera || '—') + ' · ' + fmtF(v.fecha) + ' ' + (v.hora_salida || '') + ' · ' + oriU(v) + ' → ' + desU(v) + ' · registró ' + (v.creado_por || v.usuario || '—'), [v], 'Falta la foto del albarán'));
   const pares = {}; V.forEach(v => { if (Number(v.km) > 0) { const k = oriV(v) + '→' + desV(v); (pares[k] = pares[k] || []).push(v); } });
-  Object.keys(pares).forEach(k => { const L = pares[k]; if (L.length < 3) return; const s = L.map(v => Number(v.km)).sort((a, b) => a - b), med = s[Math.floor(s.length / 2)]; L.forEach(v => { const x = Number(v.km); if (x > med * 2 || x < med * 0.5) add('Distancia atípica', v.placa + ': ' + nf1(x) + ' km en ' + k + ' (lo normal ≈ ' + nf1(med) + ' km)', [v]); }); });
+  Object.keys(pares).forEach(k => { const L = pares[k]; if (L.length < 3) return; const s = L.map(v => Number(v.km)).sort((a, b) => a - b), med = s[Math.floor(s.length / 2)]; L.forEach(v => { const x = Number(v.km); if (x > med * 2 || x < med * 0.5) add('Distancia atípica', v.placa + ': ' + nf1(x) + ' km en ' + k + ' (lo normal ≈ ' + nf1(med) + ' km)', [v], 'Declaró ' + nf1(x) + ' km; lo normal ≈ ' + nf1(med) + ' km'); }); });
   const ufs = TR.ufs || [], sit = TR.sitios || [];
   const mUf = new Map(), mSit = new Map(); ufs.forEach(u => { const k = String(u.uf); if (!mUf.has(k)) mUf.set(k, u); }); sit.forEach(x => { const k = x.n.toUpperCase(); if (!mSit.has(k)) mSit.set(k, x); });
-  V.forEach(v => { const uf = mUf.get(String(v.uf)), si = mSit.get(String(sitioDe(v)).toUpperCase()); if (uf && si && uf.lat !== '' && si.lat !== '' && si.lat !== undefined && Number(v.km) > 0) { const est = kmLinea(uf, si) * 1.3; if (Number(v.km) > est * 1.8 + 2 || Number(v.km) < est * 0.4 - 2) add('Distancia vs UF', v.placa + ': declaró ' + nf1(v.km) + ' km; UF ' + v.uf + ' → ' + v.destino + ' ≈ ' + nf1(est) + ' km', [v]); } });
+  V.forEach(v => { const uf = mUf.get(String(v.uf)), si = mSit.get(String(sitioDe(v)).toUpperCase()); if (uf && si && uf.lat !== '' && si.lat !== '' && si.lat !== undefined && Number(v.km) > 0) { const est = kmLinea(uf, si) * 1.3; if (Number(v.km) > est * 1.8 + 2 || Number(v.km) < est * 0.4 - 2) add('Distancia vs UF', v.placa + ': declaró ' + nf1(v.km) + ' km; UF ' + v.uf + ' → ' + v.destino + ' ≈ ' + nf1(est) + ' km', [v], 'Declaró ' + nf1(v.km) + ' km; lo estimado ≈ ' + nf1(est) + ' km'); } });
   const PRI = t => t === 'Sin foto de albarán' ? 0 : t === 'Albarán repetido' ? 1 : 2;
   S.sort((a, b) => PRI(a.tipo) - PRI(b.tipo)); TR._sp = { rv: TR.revisados, v: V, n: V.length, s: S }; return S;
 }
@@ -1349,44 +1352,56 @@ function cardRepetido(x) {
   caja.appendChild(h('div', { class: 'acc', style: 'margin-top:10px' }, h('button', { class: 'sec', onclick: () => marcarRev(x, 'revisar') }, '✔ Son viajes distintos, dejar así')));
   return caja;
 }
+// Tabla de alertas: una fila por viaje, con la columna «Qué pasa» y los botones al final
+function tablaAl(c, cabs, filas) {
+  const tb = h('tbody');
+  filas.forEach(f => {
+    const tr = h('tr', { class: f.cls || '' }, f.celdas.map((x, i) => h('td', { class: (f.tdc && f.tdc[i]) || '' }, x)));
+    tb.appendChild(tr);
+    if (f.pan) { const dt = h('tr', { class: 'vdet', hidden: true }, h('td', { colspan: cabs.length }, f.pan)); new MutationObserver(() => { dt.hidden = !f.pan.childNodes.length; }).observe(f.pan, { childList: true }); tb.appendChild(dt); }
+  });
+  c.appendChild(h('div', { class: 'vTw' }, h('table', { class: 'vT' }, h('thead', {}, h('tr', {}, cabs.map(t => h('th', { style: 'cursor:default' }, t)))), tb)));
+}
+const celVal = v => [fmtF(v.fecha) + (v.hora_salida ? ' ' + v.hora_salida : ''), v.placa || '—', v.n_valera || '—', oriU(v), desU(v), v.material || '—'];
+const CAB_VAL = ['Fecha', 'Placa', 'N° albarán', 'Origen', 'Destino', 'Material'];
+const TD_VAL = ['', 'b', '', 'w', 'w', 'w'];
 function vistaSosp(c) {
   const todos = sospechosos(), sf = x => x.tipo === 'Sin foto de albarán', S = todos.filter(x => !x.rev || sf(x)), R = todos.filter(x => x.rev && !sf(x)), tipos = Array.from(new Set(S.map(x => x.tipo))).sort();
-  c.appendChild(h('div', { class: 'small ayu' }, 'Revísalos y marca «Ya lo revisé».'));
+  c.appendChild(h('div', { class: 'small ayu' }, 'Cada fila es un viaje con problema. Lee «Qué pasa» y usa los botones de la derecha.'));
   c.appendChild(chips([['', 'Pendientes (' + S.length + ')']].concat(tipos.map(t => [t, t + ' (' + S.filter(x => x.tipo === t).length + ')'])).concat([['__rev', '✔ Revisados (' + R.length + ')'], ['__anu', '🚫 Anulados (' + (TR.anulados || []).length + ')']]), TRSOSP, k => { TRSOSP = k; pintarTr(); }));
+  const btn = (t, fn, rojo) => h('button', { class: 'sec vfoto', style: rojo ? 'color:#b3261e;border-color:#b3261e' : '', onclick: e => { e.stopPropagation(); fn(); } }, t);
   if (TRSOSP === '__anu') {
-    (TR.anulados || []).forEach(v => c.appendChild(h('div', { class: 'tcard', style: 'border-left:6px solid #b3261e;background:#faf3f2' }, h('div', { class: 'big' }, '🚫 ' + v.placa + ' · albarán ' + (v.n_valera || '—') + ' · ' + fmtF(v.fecha)),
-      h('div', { class: 'small' }, rotulo(v) + ' · ' + (v.material || '—') + ' · registró ' + v.usuario), h('div', { class: 'small' }, v.anulado ? 'Anulado por ' + v.anulado.por + ' · ' + fmtTs(v.anulado.ts) + ' · Motivo: ' + v.anulado.motivo : ''),
-      h('div', { class: 'acc' }, h('button', { class: 'sec', onclick: async () => { const r = await api({ accion: 'admin_tr_anular', llave: LLAVE, cod: v.cod, restaurar: true }); if (!r.ok) { alert(r.mensaje || 'No se pudo restaurar'); return; } await recargaTr(); } }, '↩ Restaurar viaje')))));
-    if (!(TR.anulados || []).length) c.appendChild(h('div', { class: 'small' }, 'No hay viajes anulados en estas fechas.'));
+    const A = TR.anulados || [];
+    if (!A.length) { c.appendChild(h('div', { class: 'small' }, 'No hay viajes anulados en estas fechas.')); return; }
+    tablaAl(c, CAB_VAL.concat(['Registró', 'Anulado por', 'Cuándo', 'Motivo', '']), A.map(v => ({ cls: 'an', tdc: TD_VAL.concat(['', '', '', 'w', '']),
+      celdas: celVal(v).concat([v.usuario || '—', v.anulado ? v.anulado.por : '—', v.anulado ? fmtTs(v.anulado.ts) : '—', v.anulado ? v.anulado.motivo : '—',
+        btn('↩ Restaurar', async () => { const r = await api({ accion: 'admin_tr_anular', llave: LLAVE, cod: v.cod, restaurar: true }); if (!r.ok) { alert(r.mensaje || 'No se pudo restaurar'); return; } await recargaTr(); })]) })));
     return;
   }
   if (TRSOSP === '__rev') {
-    R.slice(0, 150).forEach(x => c.appendChild(h('div', { class: 'tcard', style: 'border-left:6px solid #2e7d32;background:#f3faf3' }, h('div', { class: 'big' }, '✔ ' + x.tipo), h('div', {}, x.msg),
-      h('div', { class: 'small' }, 'Revisado por ' + x.rev.por + ' · ' + fmtTs(x.rev.ts) + (x.rev.nota ? ' · ' + x.rev.nota : '')),
-      h('div', { class: 'acc' }, h('button', { class: 'sec', onclick: () => marcarRev(x, 'quitar') }, '↩ Volver a alertas')))));
-    if (!R.length) c.appendChild(h('div', { class: 'small' }, 'Todavía no has marcado ninguno como revisado.'));
+    if (!R.length) { c.appendChild(h('div', { class: 'small' }, 'Todavía no has marcado ninguno como revisado.')); return; }
+    const F = []; R.slice(0, 300).forEach(x => x.vs.forEach((v, i) => F.push({ tdc: ['b'].concat(TD_VAL, ['w', 'w', '']),
+      celdas: [x.tipo].concat(celVal(v), [x.det, i ? '' : x.rev.por + ' · ' + fmtTs(x.rev.ts) + (x.rev.nota ? ' · ' + x.rev.nota : ''), i ? '' : btn('↩ Volver a alertas', () => marcarRev(x, 'quitar'))]) })));
+    tablaAl(c, ['Alerta'].concat(CAB_VAL, ['Qué pasa', 'Revisado por', '']), F);
     return;
   }
   const L = S.filter(x => !TRSOSP || x.tipo === TRSOSP);
-  L.slice(0, 120).forEach(x => {
-    if (x.tipo === 'Albarán repetido') { c.appendChild(cardRepetido(x)); return; }
-    if (x.tipo === 'Sin foto de albarán') {
-      const v = x.vs[0], pan = h('div', {});
-      // la alerta solo se quita al cargar la foto del albarán
-      c.appendChild(h('div', { class: 'tcard', style: 'border:2px solid #b3261e;background:#fff5f4;padding:8px 12px' },
-        h('div', { style: 'display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap' },
-          h('div', { style: 'flex:1;min-width:240px' }, h('b', { style: 'color:#b3261e' }, '📄 Sin foto de albarán'), h('span', {}, ' · ' + x.msg), h('div', { class: 'small' }, rotulo(v))),
-          h('button', { style: 'flex:none;width:auto;padding:8px 14px;font-size:15px', onclick: () => formEditAlb(v, 0, pan) }, '📷 Agregar foto')), pan));
-      return;
-    }
-    const cb = h('input', { type: 'checkbox', style: 'width:26px;height:26px;margin:0' });
-    cb.onchange = () => { cb.disabled = true; marcarRev(x, 'revisar'); };
-    c.appendChild(h('div', { class: 'tcard warn' }, h('div', { class: 'big' }, '⚠️ ' + x.tipo), h('div', {}, x.msg),
-      h('label', { style: 'display:flex;gap:10px;align-items:center;margin:10px 0;font-weight:700;font-size:17px;cursor:pointer' }, cb, 'Ya lo revisé (quitar de alertas)'),
-      h('div', { class: 'acc' }, h('button', { class: 'sec', onclick: () => { TRQ = x.vs[0].n_valera || x.vs[0].placa; TRFIL = ''; TRV.scope = 'rango'; TRV.f = {}; TRTAB = 'viajes'; selSet('tr', 'viajes'); pintarTr(); } }, '🔎 Ver en Viajes'))));
+  if (!L.length) { c.appendChild(h('div', { class: 'trok' }, '✅ Sin alertas en estas fechas')); return; }
+  const F = []; let n = 0;
+  L.forEach(x => {
+    if (n > 600) return;
+    x.vs.forEach((v, i) => {
+      n++; const pan = h('div', {}), ab = () => formEditAlb(v, 0, pan), rep = x.tipo === 'Albarán repetido', fto = sf(x);
+      const acc = [];
+      if (fto) acc.push(btn('📷 Agregar foto', ab));
+      else if (rep) { acc.push(btn('✏️ Editar número', ab), btn('🚫 Anular', () => formAnular(v, pan), true)); if (i === 0) acc.push(btn('✔ Son distintos', () => marcarRev(x, 'revisar'))); }
+      else { if (i === 0) acc.push(btn('✔ Ya lo revisé', () => marcarRev(x, 'revisar'))); acc.push(btn('🔎 Ver en Viajes', () => { TRQ = v.n_valera || v.placa; TRFIL = ''; TRV.scope = 'rango'; TRV.f = {}; TRTAB = 'viajes'; selSet('tr', 'viajes'); pintarTr(); })); }
+      F.push({ cls: (i === 0 ? 'ab ' : '') + (fto || rep ? 'al' : ''), tdc: ['b'].concat(TD_VAL, ['w', 'w', 'acc']), pan,
+        celdas: [x.tipo].concat(celVal(v), [x.det, v.creado_por || v.usuario || '—', h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, acc)]) });
+    });
   });
-  if (!L.length) c.appendChild(h('div', { class: 'trok' }, '✅ Sin alertas en estas fechas'));
-  if (L.length > 120) c.appendChild(h('div', { class: 'small' }, 'Se muestran 120 de ' + L.length));
+  tablaAl(c, ['Alerta'].concat(CAB_VAL, ['Qué pasa', 'Registró', 'Acción']), F);
+  if (n > 600) c.appendChild(h('div', { class: 'small' }, 'Se muestran 600 filas; al resolver estas aparecerán las demás.'));
 }
 
 function cierraTr(cod, nuevo) {
@@ -5567,7 +5582,7 @@ function alertas() {
   L.forEach(x => c.appendChild(x));
 }
 function limpiar() {
-  ['qPed', 'qPar', 'qFot', 'qCon'].forEach(i => { $(i).value = ''; }); ['fSolLlave', 'fSolTipo', 'fPar', 'fPdf', 'fCon', 'fDes', 'fEst', 'fCC', 'fFotoLlave', 'fFotoAct', 'fFotoTipo'].forEach(i => { $(i).value = ''; }); $('fSol').value = 'pend';
+  FPID = ''; ['qPed', 'qPar', 'qFot', 'qCon'].forEach(i => { $(i).value = ''; }); ['fSolLlave', 'fSolTipo', 'fPar', 'fPdf', 'fCon', 'fDes', 'fEst', 'fCC', 'fFotoLlave', 'fFotoAct', 'fFotoTipo'].forEach(i => { $(i).value = ''; }); $('fSol').value = 'pend';
   ESP = ''; SORT = { k: -1, d: 1 }; rerender();
 }
 function kpis() {
@@ -5582,7 +5597,7 @@ function kpis() {
 // Promedio por día = registros ÷ días distintos que tienen registros en el rango (no cuenta los días sin parte)
 function promDia(L) { const d = new Set((L || []).map(r => r.fecha)).size; if (!d) return '—'; const x = L.length / d; return (Math.round(x * 10) / 10).toLocaleString('es-CO', { maximumFractionDigits: 1 }); }
 // Promedio por supervisor: cada uno con sus propios días con registros
-const D_PROM = [['ACTIVIDAD', 'Actividades por día'], ['PERSONAL', 'Personal por día'], ['MAQUINA', 'Máquinas o eq. menor por día', 'cantidad'], ['MAQUINA_H', 'Horas de máquina por día', 'horas'], ['MATERIAL', 'Materiales por día']];
+const D_PROM = [['PERSONAL', 'Personal por día'], ['MAQUINA_H', 'Horas de máquina por día'], ['ACTIVIDAD', 'Actividades por día']];
 const regsProm = k => k === 'PERSONAL' ? D.PERSONAL.filter(r => r.estado !== 'AUSENTE') : k === 'MAQUINA_H' ? D.MAQUINA.filter(r => String(r.estado).toUpperCase() !== 'NO ESTUVO') : D[k];
 // Valor numérico del promedio por día: cantidad de registros ÷ días con registros; las horas de máquina suman las horas ÷ días
 function promNum(L, k) { const d = new Set((L || []).map(r => r.fecha)).size; if (!d) return null; const t = k === 'MAQUINA_H' ? L.reduce((a, r) => a + (Number(r.horas) || 0), 0) : L.length; return Math.round(t / d * 10) / 10; }
@@ -5591,12 +5606,12 @@ function promSup() {
   const t = $('tSup'); if (!t || !D) return; t.textContent = '';
   const por = (L, g) => (L || []).filter(r => r.llave === g);
   const filas = D.usuarios.map(u => { const ps = D.partes.filter(p => p.llave === u.llave); return { u: u, ps: ps }; }).filter(x => x.ps.length).sort((a, b) => a.u.nombre.localeCompare(b.u.nombre, 'es'));
-  t.appendChild(h('thead', {}, h('tr', {}, [['Supervisor'], ['Partes'], ['Días con parte']].concat(D_PROM.map(x => [x[1], x[2]])).map(c => h('th', {}, c[0], c[1] ? h('small', {}, c[1]) : null)))));
+  t.appendChild(h('thead', {}, h('tr', {}, [['Supervisor'], ['Días con parte']].concat(D_PROM.map(x => [x[1], x[2]])).map(c => h('th', {}, c[0], c[1] ? h('small', {}, c[1]) : null)))));
   const val = filas.map(x => D_PROM.map(k => promNum(por(regsProm(k[0]), x.u.llave), k[0])));
   const mx = D_PROM.map((k, i) => Math.max.apply(null, val.map(v => v[i] || 0).concat([0.0001])));
   const b = h('tbody');
-  filas.forEach((x, fi) => b.appendChild(h('tr', {}, h('td', { class: 'nm' }, x.u.nombre), h('td', {}, String(x.ps.length)), h('td', {}, String(new Set(x.ps.map(p => p.fecha)).size)), D_PROM.map((k, i) => { const v = val[fi][i]; return h('td', { class: 'bar', style: '--w:' + (v ? Math.round(v / mx[i] * 100) : 0) + '%' }, fmtProm(v)); }))));
-  b.appendChild(h('tr', { class: 'tot' }, h('td', {}, 'Todos'), h('td', {}, String(D.partes.length)), h('td', {}, String(new Set(D.partes.map(p => p.fecha)).size)), D_PROM.map(k => h('td', {}, fmtProm(promNum(regsProm(k[0]), k[0]))))));
+  filas.forEach((x, fi) => b.appendChild(h('tr', {}, h('td', { class: 'nm' }, x.u.nombre), h('td', {}, String(new Set(x.ps.map(p => p.fecha)).size)), D_PROM.map((k, i) => { const v = val[fi][i]; return h('td', { class: 'bar', style: '--w:' + (v ? Math.round(v / mx[i] * 100) : 0) + '%' }, fmtProm(v)); }))));
+  b.appendChild(h('tr', { class: 'tot' }, h('td', {}, 'Todos'), h('td', {}, String(new Set(D.partes.map(p => p.fecha)).size)), D_PROM.map(k => h('td', {}, fmtProm(promNum(regsProm(k[0]), k[0]))))));
   t.appendChild(b);
 }
 function faltan() {
@@ -5761,7 +5776,7 @@ function partes() {
   t.appendChild(h('thead', {}, h('tr', {}, ['Fecha', 'Usuario', 'Lugar', 'PK', 'Act.', 'Pers.', 'Máq.', 'Mat.', 'Ped.', 'Fot.', ''].map(x => h('th', {}, x)))));
   const b = h('tbody');
   porTandas(b, L, p => h('tr', {}, h('td', {}, fmtF(p.fecha)), h('td', {}, p.usuario), h('td', { class: 'w' }, p.localizacion), h('td', {}, p.pk),
-    h('td', {}, p._n.ACTIVIDAD), h('td', {}, p._n.PERSONAL), h('td', {}, p._n.MAQUINA), h('td', {}, p._n.MATERIAL), h('td', {}, p._n.SOLICITUD), h('td', {}, nFotos(p.id) ? h('button', { class: 'sm sec', onclick: () => { $('qFot').value = p._cod; rerender(); ir('cFoto'); } }, '📷 ' + nFotos(p.id)) : '0'),
+    h('td', {}, p._n.ACTIVIDAD), h('td', {}, p._n.PERSONAL), h('td', {}, p._n.MAQUINA), h('td', {}, p._n.MATERIAL), h('td', {}, p._n.SOLICITUD), h('td', {}, nFotos(p.id) ? h('button', { class: 'sm sec', onclick: () => verFotosDe(p) }, '📷 ' + nFotos(p.id)) : '0'),
     h('td', {}, h('button', { class: 'sm sec', onclick: () => detalle(p) }, 'Detalle'), ' ', p.pdf ? h('button', { class: 'sm', onclick: () => bajarPdf(p) }, 'PDF') : h('button', { class: 'sm', onclick: e => crearPdf(p, e.target) }, 'Crear PDF'))));
   if (!L.length) b.appendChild(h('tr', {}, h('td', { colspan: 12 }, 'No hay partes con esos filtros')));
   t.appendChild(b);
@@ -5834,7 +5849,7 @@ function detalle(p) {
     h('div', { class: 'row' }, h('div', {}, h('h2', { style: 'margin:0' }, p._cod), h('div', { class: 'small' }, [fmtF(p.fecha), p.usuario, p.localizacion, p.pk].join(' · '))),
       p.pdf ? h('button', { onclick: () => bajarPdf(p) }, 'Descargar PDF') : h('button', { onclick: e => crearPdf(p, e.target) }, 'Crear PDF'),
       h('button', { class: 'sec', onclick: () => { try { navigator.clipboard.writeText(p._cod); } catch (e) {} } }, 'Copiar código'),
-      h('button', { class: 'sec', onclick: () => { o.hidden = true; $('qFot').value = p._cod; rerender(); ir('cFoto'); } }, 'Ver fotos'),
+      h('button', { class: 'sec', onclick: () => { o.hidden = true; verFotosDe(p); } }, 'Ver fotos'),
       h('button', { class: 'sec', onclick: () => { o.hidden = true; } }, 'Cerrar')),
     tabla('Actividades', ['N°', 'Actividad', 'Unidad', 'Cantidad', 'Obs.'], del('ACTIVIDAD').map(r => [r.an || r.n, r.descripcion, r.unidad, r.cantidad, r.obs])),
     tabla('Personal', ['C. costo', 'Nombre', 'Cargo', 'Inicio', 'Fin', 'Horas', 'Estado'], del('PERSONAL').map(r => [r.c_costo, r.nombre, r.cargo, r.inicio, r.fin, r.horas, r.estado])),
@@ -5845,7 +5860,8 @@ function detalle(p) {
 }
 
 /* ---- fotos (solo lectura) ---- */
-let VIS = -1, FT = [], FSHOW = 24, FV = [], FOK = false;
+let VIS = -1, FT = [], FSHOW = 24, FV = [], FOK = false, FPID = ''; // FPID: parte elegido desde «Partes» para ver solo sus fotos
+function verFotosDe(p) { FPID = p.id; $('qFot').value = ''; FSHOW = 24; rerender(); ir('cFoto'); }
 const IMG = new Map(), COLA = []; let activos = 0;
 // Fotos ya descargadas, guardadas en este navegador (las fotos no cambian): la segunda vez salen al instante en vez de pedirlas al servidor (4-8 s cada una).
 // Solo sirven con la misma llave que las bajó, se borran al cerrar sesión y se podan a las 500 más recientes.
@@ -5882,7 +5898,7 @@ function prepFotos() {
 }
 function fotosBase() {
   const ll = $('fFotoLlave').value, ti = $('fFotoTipo').value;
-  return FT.filter(f => (!ll || f.llave === ll) && (!ti || f.tipo === ti) && coincide(f, 'qFot'));
+  return FT.filter(f => (!FPID || f.id === FPID) && (!ll || f.llave === ll) && (!ti || f.tipo === ti) && coincide(f, 'qFot'));
 }
 function fotosVisibles() {
   const ac = $('fFotoAct').value;
@@ -5993,6 +6009,8 @@ function fotos(reset) {
   prepFotos();
   FV = fotosVisibles();
   $('nFoto').textContent = '(' + FV.length + ' de ' + FT.length + ')';
+  { const fp = $('fotoParte'), pp = FPID && (D.partes || []).find(x => x.id === FPID); fp.textContent = ''; fp.hidden = !FPID; if (FPID) { fp.appendChild(h('b', {}, 'Fotos del parte ' + (pp ? COD(pp.fecha, pp.llave, pp.n, pp.rev) : '')));
+    fp.appendChild(h('button', { class: 'sec sm', style: 'margin-left:10px', onclick: () => { FPID = ''; rerender(); } }, 'Ver todas las fotos')); } }
   const g = $('gal'); g.textContent = '';
   FV.slice(0, FSHOW).forEach(f => {
     const img = h('img', { alt: '' });
@@ -6058,9 +6076,9 @@ function consolidado() {
   const ICO = { ACTIVIDAD: '🏗️', PERSONAL: '👷', MAQUINA: '🚜', MATERIAL: '🧱', SOLICITUD: '📝', RESUMEN: '📊' };
   const ACC = { ACTIVIDAD: '#e08a00', PERSONAL: '#1f6fb2', MAQUINA: '#0a7a32', MATERIAL: '#c2562b', SOLICITUD: '#7a4fb5', RESUMEN: '#5b6672' };
   Object.keys(DEF).forEach(k => {
-    const pm = D_PROM.some(x => x[0] === k) ? promDia(regsProm(k)) : '', n = k === 'RESUMEN' ? resumen().length : base(k).length;
+    const pm = (k === 'ACTIVIDAD' || k === 'PERSONAL') ? promDia(regsProm(k)) : '', n = k === 'RESUMEN' ? resumen().length : base(k).length;
     const hrs = k === 'MAQUINA' ? regsProm('MAQUINA_H').reduce((a, r) => a + (Number(r.horas) || 0), 0) : 0;
-    tb.appendChild(h('div', { class: 'cTile', style: '--ac:' + (ACC[k] || '#0a7a32') }, h('span', { class: 'ic' }, ICO[k] || '📄'), h('b', {}, k === 'MAQUINA' ? 'Máquinas o eq. menor' : DEF[k].nombre), h('span', { class: 'n' }, n.toLocaleString('es-CO')), pm && pm !== '—' ? h('small', {}, pm + ' por día') : null, k === 'MAQUINA' ? h('small', { class: 'h2' }, 'cantidad · ' + Math.round(hrs).toLocaleString('es-CO') + ' h en total') : null));
+    tb.appendChild(h('div', { class: 'cTile', style: '--ac:' + (ACC[k] || '#0a7a32') }, h('span', { class: 'ic' }, ICO[k] || '📄'), h('b', {}, k === 'MAQUINA' ? 'Máquinas o eq. menor' : DEF[k].nombre), h('span', { class: 'n' }, k === 'MAQUINA' ? Math.round(hrs).toLocaleString('es-CO') + ' h' : n.toLocaleString('es-CO')), pm && pm !== '—' ? h('small', {}, pm + ' por día') : null, k === 'MAQUINA' ? h('small', {}, fmtProm(promNum(regsProm('MAQUINA_H'), 'MAQUINA_H')) + ' h por día') : null));
   });
   $('conDet').hidden = !ESP; if (!ESP) { $('totales').textContent = ''; $('nCon').textContent = ''; return; } // la tabla solo se abre desde los avisos (varadas / ausencias); el detalle está en Partes
   const d = DEF[tab], esRes = tab === 'RESUMEN';

@@ -125,6 +125,18 @@ details.mas summary{font-size:19px;font-weight:700;cursor:pointer;padding:6px 0}
 #form label{font-size:18px;font-weight:700}#form input,#form select{font-size:20px;padding:14px}#form .card h3{font-size:22px}#form .grande{font-size:24px;padding:20px}
 .dosbtn{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}.dosbtn button{margin:0!important;padding:14px 4px!important;font-size:18px!important}
 .viaje .fila1{flex-wrap:nowrap}.viaje .fila1>button{flex:1 1 0;min-width:0;margin:0}.viaje .fila1>.mas3{flex:0 0 60px;font-size:26px;font-weight:800;padding:0}
+#form .top{display:flex;align-items:center;gap:12px;margin-bottom:12px}#form .top button{width:auto;min-height:48px;padding:10px 16px;font-size:17px;background:#12202b;color:#fff;border:0}#form .top h3{margin:0;font-size:20px}
+#form .sec{padding:14px;border-radius:10px;margin-bottom:12px}#form .sec>*+*{margin-top:14px}
+#form .st{font-size:14px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--hv);margin-bottom:2px}
+#form label{font-size:16px;margin-bottom:5px}
+#form .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+#form .fb+.fb{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+#form .fh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;font-size:17px}
+#form .fs{color:var(--mut);font-size:14px;font-weight:600;text-align:right}
+#form .bs2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#form .bs2>span{display:contents}#form .bs2 button{min-height:50px;padding:10px;font-size:17px}
+#form .sub{margin:6px 0 0;font-size:14px}
+#form .barraG{position:sticky;bottom:0;padding:12px 0 14px;background:linear-gradient(rgba(238,240,242,0),var(--paper) 28%);z-index:5}
+#form .barraG .grande{font-size:21px;padding:16px;min-height:62px}
 </style>
 <script src="marca.js"></script>
 </head>
@@ -137,7 +149,7 @@ details.mas summary{font-size:19px;font-weight:700;cursor:pointer;padding:6px 0}
   <div id="bgpill" hidden role="status"><span class="rueda"></span><span>Actualizando datos…</span></div>
   <section id="login" class="card" hidden>
     <img class="marca" data-marca="logo" alt="">
-    <label for="llave" style="font-size:20px;color:var(--ink)">🔑 Escribe tu llave</label>
+    <label for="llave" style="font-size:20px;color:var(--ink)">Tu llave</label>
     <input id="llave" type="text" autocapitalize="characters" autocomplete="off">
     <div class="row"><button id="btnIngresar" class="grande">Entrar</button></div>
     <p><small>La primera vez necesitas señal. Después funciona sin internet.</small></p>
@@ -320,11 +332,11 @@ const listaPend = () => VIAJES.filter(v => cuenta(v) && v.fecha < hoy() && !v.ti
 function abrirPend() {
   diaActual = null; enPend = true; aviso('');
   const P = $('pendientes'); P.textContent = '';
-  P.appendChild(h('button', { class: 'sec', style: 'font-size:20px;padding:14px;background:#12202b;color:#fff;border:0;margin-bottom:12px', onclick: abrirInicio }, '← VOLVER AL INICIO'));
-  P.appendChild(h('h3', {}, '⚠️ Pendientes: albaranes sin foto'));
+  P.appendChild(h('button', { class: 'sec', style: 'font-size:20px;padding:14px;background:#12202b;color:#fff;border:0;margin-bottom:12px', onclick: abrirInicio }, '← Volver'));
+  P.appendChild(h('h3', {}, 'Pendientes: albaranes sin foto'));
   const L = listaPend();
-  if (!L.length) P.appendChild(h('div', { class: 'card' }, '✅ No tienes pendientes.'));
-  else P.appendChild(h('div', { style: 'background:#fde8e8;border:3px solid #b00000;border-radius:8px;padding:10px 12px;margin-bottom:8px;font-weight:800;color:#7a0000;font-size:18px' }, 'OJO: tienes ' + L.length + ' registro(s) sin foto del albarán. Sube la foto de cada uno para liberarlo.'));
+  if (!L.length) P.appendChild(h('div', { class: 'card' }, 'No tienes pendientes.'));
+  else P.appendChild(h('div', { style: 'background:#fde8e8;border:3px solid #b00000;border-radius:8px;padding:10px 12px;margin-bottom:8px;font-weight:800;color:#7a0000;font-size:18px' }, 'Faltan ' + L.length + ' foto(s) de albarán. Súbelas para cerrar cada viaje.'));
   L.forEach(v => { P.appendChild(h('small', { style: 'font-weight:700' }, fmtF(v.fecha))); P.appendChild(filaViaje(v, true)); });
   pantalla('pendientes');
 }
@@ -332,31 +344,31 @@ function pintarInicio() {
   const B = $('inicio'); B.textContent = '';
   const hoyV = VIAJES.filter(v => repDe(v) === hoy()).sort((a, b) => consecDe(a) - consecDe(b) || a.cod.localeCompare(b.cod));
   const hoyC = hoyV.filter(cuenta), vol = hoyC.reduce((s, v) => s + volV(v), 0);
-  B.appendChild(h('div', { style: 'margin:0 0 12px' }, h('div', { style: 'font-size:24px;font-weight:800' }, '👋 Hola, ' + user.nombre), h('small', {}, fmtF(hoy()))));
+  B.appendChild(h('div', { style: 'margin:0 0 12px' }, h('div', { style: 'font-size:24px;font-weight:800' }, 'Hola, ' + user.nombre), h('small', {}, fmtF(hoy()))));
   const nLleg = hoyC.filter(v => v.mov === 'RECIBE').length, nSal = hoyC.length - nLleg;
   avisosOficina(B);
-  B.appendChild(h('div', { style: 'display:flex;gap:8px;margin-bottom:12px' }, tile('📥', nLleg, 'Llegaron a la obra', '#0d3b66'), tile('📤', nSal, 'Salieron de la obra', '#1b5e20')));
+  B.appendChild(h('div', { style: 'display:flex;gap:8px;margin-bottom:12px' }, tile('', nLleg, 'Llegaron', '#0d3b66'), tile('', nSal, 'Salieron', '#1b5e20')));
   B.appendChild(h('div', { class: 'gr', style: 'margin-bottom:14px' },
-    h('button', { class: 'grande', onclick: () => abrirForm(null) }, '➕ NUEVO VIAJE'),
-    listaPend().length ? h('button', { style: 'background:#b00000;color:#fff;border:0;font-size:20px;font-weight:800', onclick: abrirPend }, '⚠️ PENDIENTES (' + listaPend().length + ')') : null,
-    ultimoViaje() ? h('button', { class: 'sec', onclick: () => abrirForm(null, ultimoViaje()) }, '🔁 Repetir el último viaje (' + ultimoViaje().placa + ')') : null));
+    h('button', { class: 'grande', onclick: () => abrirForm(null) }, 'Nuevo viaje'),
+    listaPend().length ? h('button', { style: 'background:#b00000;color:#fff;border:0;font-size:20px;font-weight:800', onclick: abrirPend }, 'Pendientes (' + listaPend().length + ')') : null,
+    ultimoViaje() ? h('button', { class: 'sec', onclick: () => abrirForm(null, ultimoViaje()) }, 'Repetir último viaje (' + ultimoViaje().placa + ')') : null));
   // recibos pendientes de ayer
   B.appendChild(h('h3', { style: 'margin-top:14px' }, 'Viajes de hoy' + (hoyC.length ? ' · ' + hoyC.length + ' · ' + r2(vol) + ' m³' : '')));
-  if (!hoyV.length) B.appendChild(h('div', { class: 'card' }, 'Aún no hay viajes hoy. Toca el botón verde para empezar.'));
+  if (!hoyV.length) B.appendChild(h('div', { class: 'card' }, 'Aún no hay viajes hoy.'));
   hoyV.slice().reverse().forEach(v => B.appendChild(filaViaje(v)));
-  if (hoyV.length) B.appendChild(h('button', { class: 'sec', style: 'margin-bottom:14px', onclick: () => planilla(hoy()) }, '📄 Planilla de hoy'));
-  if (VIAJES.some(v => v.fecha !== hoy())) B.appendChild(h('button', { class: 'sec', style: 'margin-bottom:6px', onclick: abrirAnteriores }, '📅 Días anteriores'));
+  if (hoyV.length) B.appendChild(h('button', { class: 'sec', style: 'margin-bottom:14px', onclick: () => planilla(hoy()) }, 'Planilla de hoy'));
+  if (VIAJES.some(v => v.fecha !== hoy())) B.appendChild(h('button', { class: 'sec', style: 'margin-bottom:6px', onclick: abrirAnteriores }, 'Días anteriores'));
 }
 
-const tile = (ico, n, t, col) => h('div', { style: 'flex:1;background:#fff;border:2px solid ' + col + ';border-radius:8px;text-align:center;padding:10px 4px' }, h('div', { style: 'font-size:30px;font-weight:800;color:' + col }, ico + ' ' + n), h('div', { style: 'font-size:16px;font-weight:700;color:#12202b' }, t));
+const tile = (ico, n, t, col) => h('div', { style: 'flex:1;background:#fff;border:2px solid ' + col + ';border-radius:8px;text-align:center;padding:10px 4px' }, h('div', { style: 'font-size:32px;font-weight:800;color:' + col }, (ico ? ico + ' ' : '') + n), h('div', { style: 'font-size:16px;font-weight:700;color:#12202b' }, t));
 function resumenDia(vs) {
   const c = vs.filter(cuenta), nE = c.filter(v => v.mov === 'RECIBE').length, nS = c.length - nE;
-  return h('div', { style: 'display:flex;gap:8px;margin-bottom:12px' }, tile('📥', nE, 'Entraron', '#0d3b66'), tile('📤', nS, 'Salieron', '#1b5e20'), tile('🚛', c.length, 'Total viajes', '#12202b'));
+  return h('div', { style: 'display:flex;gap:8px;margin-bottom:12px' }, tile('', nE, 'Entraron', '#0d3b66'), tile('', nS, 'Salieron', '#1b5e20'), tile('', c.length, 'Total', '#12202b'));
 }
 function abrirAnteriores() {
   diaActual = null; enPend = false; aviso('');
   const A = $('anteriores'); A.textContent = '';
-  A.appendChild(h('button', { class: 'sec', style: 'font-size:20px;padding:14px;background:#12202b;color:#fff;border:0;margin-bottom:12px', onclick: abrirInicio }, '← VOLVER AL INICIO'));
+  A.appendChild(h('button', { class: 'sec', style: 'font-size:20px;padding:14px;background:#12202b;color:#fff;border:0;margin-bottom:12px', onclick: abrirInicio }, '← Volver'));
   A.appendChild(h('h3', {}, 'Días anteriores'));
   const dias = {}; VIAJES.forEach(v => { if (repDe(v) !== hoy()) (dias[repDe(v)] = dias[repDe(v)] || []).push(v); });
   const ks = Object.keys(dias).sort().reverse();
@@ -365,7 +377,7 @@ function abrirAnteriores() {
   ks.forEach(f => {
     const vs = dias[f], v2 = vs.reduce((s, v) => s + volV(v), 0);
     card.appendChild(h('div', { class: 'li' }, h('div', {}, h('b', {}, fmtF(f)), h('small', {}, vs.length + ' viaje(s) · ' + r2(v2) + ' m³')),
-      h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, h('button', { onclick: () => abrirDia(f) }, 'Abrir'), h('button', { class: 'sec', onclick: () => planilla(f) }, '📄 Planilla'))));
+      h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, h('button', { onclick: () => abrirDia(f) }, 'Abrir'), h('button', { class: 'sec', onclick: () => planilla(f) }, 'Planilla'))));
   });
   if (ks.length) A.appendChild(card);
   pantalla('anteriores');
@@ -375,10 +387,10 @@ function abrirDia(f) {
   diaActual = f; enPend = false; aviso('');
   const D = $('dia'); D.textContent = '';
   const vs = VIAJES.filter(v => repDe(v) === f).sort((a, b) => consecDe(a) - consecDe(b) || a.cod.localeCompare(b.cod));
-  D.appendChild(h('div', { class: 'gr', style: 'margin-bottom:12px' }, h('button', { class: 'sec', style: 'font-size:20px;padding:14px;background:#12202b;color:#fff;border:0;box-shadow:0 2px 6px rgba(0,0,0,.35)', onclick: abrirAnteriores }, '← VOLVER A DÍAS ANTERIORES'),
+  D.appendChild(h('div', { class: 'gr', style: 'margin-bottom:12px' }, h('button', { class: 'sec', style: 'font-size:20px;padding:14px;background:#12202b;color:#fff;border:0;box-shadow:0 2px 6px rgba(0,0,0,.35)', onclick: abrirAnteriores }, '← Volver'),
     h('h3', { style: 'margin:6px 0 0' }, fmtF(f) + (f === hoy() ? ' (hoy)' : '')),
-    h('small', {}, VIAJES.some(v => repDe(v) === f && !v.tiene_recibo) ? 'Este día ya cerró. Aún puedes subir la foto del recibo.' : 'Este día ya cerró.'),
-    h('button', { class: 'verde', onclick: () => planilla(f) }, '📄 Planilla del día')));
+    h('small', {}, VIAJES.some(v => repDe(v) === f && !v.tiene_recibo) ? 'Día cerrado. Aún puedes subir fotos de albarán.' : 'Día cerrado.'),
+    h('button', { class: 'verde', onclick: () => planilla(f) }, 'Planilla del día')));
   if (vs.length) D.appendChild(resumenDia(vs));
   if (!vs.length) D.appendChild(h('div', { class: 'card' }, 'No hay viajes este día.'));
   vs.slice().reverse().forEach(v => D.appendChild(filaViaje(v)));
@@ -394,22 +406,22 @@ function filaViaje(v, solo) {
   if (v.tiene_recibo) bs.appendChild(h('button', { class: 'sec', onclick: () => verFoto(v, 'recibo') }, '🧾\nAlbarán'));
   if (v.tiene_carga) bs.appendChild(h('button', { class: 'sec', onclick: () => verFoto(v, 'carga') }, '🚛\nVolqueta'));
   if (puedeEditar(v)) {
-    mas.appendChild(h('button', { class: 'sec', onclick: () => abrirForm(v) }, '✏️ Corregir')); if (v.fecha === hoy() || v.registrado === hoy()) mas.appendChild(h('button', { class: 'rojo', onclick: () => eliminar(v) }, '🗑 Borrar viaje'));
+    mas.appendChild(h('button', { class: 'sec', onclick: () => abrirForm(v) }, 'Corregir')); if (v.fecha === hoy() || v.registrado === hoy()) mas.appendChild(h('button', { class: 'rojo', onclick: () => eliminar(v) }, 'Borrar viaje'));
     const bm = h('button', { class: 'sec mas3', onclick: () => { mas.hidden = !mas.hidden; bm.textContent = mas.hidden ? '⋯' : '▲'; } }, '⋯');
     bs.appendChild(bm);
   }
   if (solo) return h('div', { class: 'viaje falta' },
     h('div', { class: 't' }, h('span', { style: 'background:#12202b;color:#fff;border-radius:6px;padding:1px 8px;margin-right:6px' }, 'N° ' + consecDe(v)), v.placa),
-    v.n_valera ? h('div', { style: 'font-size:20px;font-weight:800;margin:4px 0 8px' }, '🧾 Albarán N° ' + v.n_valera) : null,
-    h('div', { class: 'dosbtn' }, selectorFotos({ camara: '📷 Foto del albarán', galeria: '🖼 Galería', clase: 'verde', alAgregar: f => fotoRecibo(v, f) })));
+    v.n_valera ? h('div', { style: 'font-size:20px;font-weight:800;margin:4px 0 8px' }, 'Albarán N° ' + v.n_valera) : null,
+    h('div', { class: 'dosbtn' }, selectorFotos({ camara: 'Foto del albarán', galeria: 'Galería', clase: 'verde', alAgregar: f => fotoRecibo(v, f) })));
   const sinMat = !String(v.material || '').trim() && v.estado !== 'ANULADO', sm = semaforo(v);
   return h('div', { class: 'viaje v2 s-' + sm.c },
     h('div', { class: 'h1' }, h('span', { class: 'nn' }, 'N° ' + consecDe(v)), h('span', { class: 'pl' }, v.placa),
-      h('span', { class: 'chips' }, h('span', { class: 'tag sem s-' + sm.c }, sm.t), esInt(v) ? h('span', { class: 'tag hoy' }, '🔁 Interno') : fuera(v) ? null : v.tiene_recibo ? h('span', { class: 'tag hoy' }, '✔ Recibo') : h('span', { class: 'tag pend' }, 'Falta recibo'),  sinMat ? h('span', { class: 'tag pend', style: 'background:#b3261e' }, '⚠ Falta material') : null)),
-    h('div', { class: 'h2' }, h('span', { class: 'alb' }, esInt(v) ? '🔁 Dentro de la obra · ' + kmIntTxt(v) : v.n_valera ? '🧾 Albarán ' + v.n_valera + (v.n_propio ? ' · Propio ' + v.n_propio : '') : 'Sin N° de albarán'), h('span', { class: 'm3' }, r2(volV(v)) + ' m³')),
-    h('div', { class: 'h3' }, (v.mov === 'RECIBE' ? '📥 ' : '') + (v.material || '(sin material)') + ' · ' + oriV(v) + ' → ' + desV(v) + (v.hora_salida ? ' · ' + v.hora_salida : '') + (v.turno === 'NOCHE' ? ' · 🌙' : '')),
+      h('span', { class: 'chips' }, h('span', { class: 'tag sem s-' + sm.c }, sm.t), esInt(v) ? h('span', { class: 'tag hoy' }, 'Interno') : fuera(v) ? null : v.tiene_recibo ? h('span', { class: 'tag hoy' }, '✔ Recibo') : h('span', { class: 'tag pend' }, 'Falta recibo'),  sinMat ? h('span', { class: 'tag pend', style: 'background:#b3261e' }, '⚠ Falta material') : null)),
+    h('div', { class: 'h2' }, h('span', { class: 'alb' }, esInt(v) ? 'Dentro de la obra · ' + kmIntTxt(v) : v.n_valera ? 'Albarán ' + v.n_valera + (v.n_propio ? ' · Propio ' + v.n_propio : '') : 'Sin N° de albarán'), h('span', { class: 'm3' }, r2(volV(v)) + ' m³')),
+    h('div', { class: 'h3' }, (v.mov === 'RECIBE' ? 'Llega · ' : '') + (v.material || '(sin material)') + ' · ' + oriV(v) + ' → ' + desV(v) + (v.hora_salida ? ' · ' + v.hora_salida : '') + (v.turno === 'NOCHE' ? ' · Noche' : '')),
     sm.d ? h('div', { class: 'semd s-' + sm.c }, sm.d) : null,
-    sinMat && !fuera(v) ? h('div', { class: 'avm' }, puedeEditar(v) ? 'Toca ⋯ y luego ✏️ Corregir para elegir el material.' : 'Avísale al administrador.') : null,
+    sinMat && !fuera(v) ? h('div', { class: 'avm' }, puedeEditar(v) ? 'Toca ⋯ y Corregir para poner el material.' : 'Avísale al administrador.') : null,
     bs, mas,
     alertasCampo(v.alertas) ? h('small', { style: 'color:#b36b00;display:block;margin-top:6px' }, '⚠ ' + alertasCampo(v.alertas)) : null,
     op ? h('div', { style: 'color:#b3261e;margin-top:6px;font-size:14px' }, sm.c === 'naranja' ? '' : '⚠ ' + op.error,
@@ -551,7 +563,7 @@ function setMaterial(val, r) {
   else { sel.value = ''; inp.value = ''; wrap.hidden = true; }
 }
 function campoMaterial(valor) {
-  const sel = h('select', { id: 'materialSel' }, h('option', { value: '' }, '— Elige el material —'), listaMateriales().map(m => h('option', { value: m }, m)), h('option', { value: '__otro' }, '✏️ Otro (escribir)'));
+  const sel = h('select', { id: 'materialSel' }, h('option', { value: '' }, 'Elegir material'), listaMateriales().map(m => h('option', { value: m }, m)), h('option', { value: '__otro' }, 'Otro (escribir)'));
   const inp = h('input', { id: 'material', type: 'text', autocomplete: 'off', placeholder: 'Escribe el material', value: valor });
   const otro = h('div', { id: 'materialOtro', style: 'margin-top:8px', hidden: true }, inp);
   sel.onchange = () => { if (sel.value === '__otro') { inp.value = ''; otro.hidden = false; inp.focus(); } else { inp.value = sel.value; otro.hidden = true; } alertaForm(); };
@@ -599,9 +611,9 @@ const NOMBRE_FAMILIAR = { 'MINERSA': 'Dromos', 'CANTERA DROMOS': 'Dromos', 'DISP
 const rotuloSitio = n => { const f = NOMBRE_FAMILIAR[sinT(n)]; return f ? n + ' (' + f + ')' : n; };
 function llenarSitios(sel, rec) {
   sel.textContent = '';
-  sel.appendChild(h('option', { value: '' }, rec ? '— Elige el proveedor —' : '— Elige el sitio —'));
+  sel.appendChild(h('option', { value: '' }, rec ? 'Elegir proveedor' : 'Elegir sitio'));
   const g = h('optgroup', { label: rec ? 'Proveedores' : 'Sitios de disposición' }); listaSitio(rec).forEach(n => g.appendChild(h('option', { value: n }, rotuloSitio(n)))); sel.appendChild(g);
-  sel.appendChild(h('option', { value: '__otro' }, '⚠ No está en la lista (queda por validar)'));
+  sel.appendChild(h('option', { value: '__otro' }, 'Otro (no está en la lista)'));
 }
 function setDestino(val, r) {
   const sel = r ? r.sel : $('destinoSel'), inp = r ? r.inp : $('destino'), wrap = r ? r.wrap : $('destinoOtro'), rec = !!(r && r.rec !== undefined ? r.rec : ($('mov') && $('mov').value === 'RECIBE'));
@@ -616,7 +628,7 @@ function campoDestino(valor, rec) {
   const otro = h('div', { id: 'destinoOtro', style: 'margin-top:8px', hidden: true }, inp);
   sel.onchange = () => { if (sel.value === '__otro') { inp.value = ''; otro.hidden = false; inp.focus(); } else { inp.value = sel.value; otro.hidden = true; } alertaForm(); };
   inp.oninput = alertaForm;
-  const w = h('div', { id: 'c_destino' }, h('label', { for: 'destinoSel', id: 'lblDest' }, rec ? '¿De dónde viene? (proveedor)' : 'Va a (destino)'), sel, otro,
+  const w = h('div', { id: 'c_destino' }, h('label', { for: 'destinoSel', id: 'lblDest' }, rec ? 'Viene de' : 'Va a'), sel, otro,
     h('div', { id: 'alertaSitio', style: 'color:#b00020;font-weight:700;margin-top:8px', hidden: true }));
   setDestino(valor, { sel: sel, inp: inp, wrap: otro, rec: !!rec });
   return w;
@@ -624,20 +636,20 @@ function campoDestino(valor, rec) {
 function alertaForm() {
   const a = $('alertaSitio'); if (!a) return;
   const t = ($('mov') && $('mov').value === 'RECIBE') ? '' : alertaSitio($('material') && $('material').value, $('destino') && $('destino').value);
-  a.hidden = !t; a.textContent = t ? '⚠ ' + t + ' Revisa antes de guardar.' : '';
+  a.hidden = !t; a.textContent = t ? 'Ojo: ' + t + ' Revisa antes de guardar.' : '';
 }
 function confirmarFoto(data) {
   return new Promise(res => {
     const ov = h('div', { style: 'position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px' },
       h('img', { src: data, style: 'max-width:96vw;max-height:62vh;border-radius:8px' }),
-      h('button', { class: 'verde grande', style: 'width:min(92vw,420px)', onclick: () => { ov.remove(); res('ok'); } }, '✔ USAR ESTA FOTO'),
-      h('button', { class: 'sec', style: 'width:min(92vw,420px)', onclick: () => { ov.remove(); res('retry'); } }, '🔄 Reintentar (tomar otra)'),
-      h('button', { class: 'rojo', style: 'width:min(92vw,420px)', onclick: () => { ov.remove(); res('no'); } }, '✕ Descartar'));
+      h('button', { class: 'verde grande', style: 'width:min(92vw,420px)', onclick: () => { ov.remove(); res('ok'); } }, 'Usar esta foto'),
+      h('button', { class: 'sec', style: 'width:min(92vw,420px)', onclick: () => { ov.remove(); res('retry'); } }, 'Tomar otra'),
+      h('button', { class: 'rojo', style: 'width:min(92vw,420px)', onclick: () => { ov.remove(); res('no'); } }, 'Descartar'));
     document.body.appendChild(ov);
   });
 }
 function selectorFotos(o) {
-  const mk = (texto, cam) => {
+  const mk = (texto, cam, clase) => {
     const inp = h('input', { type: 'file', accept: 'image/*', hidden: true });
     if (cam) inp.setAttribute('capture', 'environment'); else inp.multiple = true;
     inp.onchange = async () => {
@@ -654,10 +666,10 @@ function selectorFotos(o) {
       }
       o.alAgregar(out);
     };
-    return h('span', { style: 'display:contents' }, inp, h('button', { class: o.clase || 'sec', type: 'button', onclick: () => inp.click() }, texto));
+    return h('span', { style: 'display:contents' }, inp, h('button', { class: clase || o.clase || 'sec', type: 'button', onclick: () => inp.click() }, texto));
   };
   const fr = document.createDocumentFragment();
-  fr.appendChild(mk(o.camara || '📷 Tomar foto', true)); fr.appendChild(mk(o.galeria || '🖼 Elegir de la galería', false));
+  fr.appendChild(mk(o.camara || 'Tomar foto', true, o.clase)); fr.appendChild(mk(o.galeria || 'Galería', false, o.claseG || o.clase));
   return fr;
 }
 // Lista que se abre al tocar la celda (en vez de sugerencias sobre el teclado). Siempre permite escribir otro valor.
@@ -719,9 +731,9 @@ const kmIntTxt = v => { let k = kmInt(v.abscisa, v.abs_destino); if (k === null 
 function campoTipoViaje(valor) {
   const inp = h('input', { id: 'tipo_viaje', type: 'hidden', value: valor === 'INTERNO' ? 'INTERNO' : '' });
   const box = h('div', { class: 'chips', id: 'tipoChips' });
-  [['', '🚚 FUERA DE LA OBRA\n(a un sitio o desde un proveedor)'], ['INTERNO', '🔁 DENTRO DE LA OBRA\n(de una abscisa a otra)']].forEach(([k, t]) =>
+  [['', 'Fuera de la obra'], ['INTERNO', 'Dentro de la obra']].forEach(([k, t]) =>
     box.appendChild(h('button', { type: 'button', class: 'chip' + (inp.value === k ? ' on' : ''), 'data-k': k, style: 'font-size:16px;padding:14px 12px;flex:1;white-space:pre-line', onclick: () => { inp.value = k; aplicarTipo(); } }, t)));
-  return h('div', { id: 'c_tipo' }, h('label', {}, '¿Qué tipo de viaje es?'), box, inp);
+  return h('div', { id: 'c_tipo' }, h('label', {}, 'Tipo de viaje'), box, inp);
 }
 function aplicarTipo() {
   const int = $('tipo_viaje') && $('tipo_viaje').value === 'INTERNO';
@@ -731,35 +743,35 @@ function aplicarTipo() {
   if (int && $('mov')) { $('mov').value = 'ENTREGA'; if ($('movChips')) Array.from($('movChips').children).forEach(b => b.classList.toggle('on', b.dataset.k === 'ENTREGA')); }
   if ($('tipoChips')) Array.from($('tipoChips').children).forEach(b => b.classList.toggle('on', b.dataset.k === (int ? 'INTERNO' : '')));
   const T = (id, t) => { const e = $(id); if (e) e.textContent = t; };
-  if (int) { T('lblUF', '¿En qué UF se mueve el material?'); T('lblAbs', 'Abscisa de donde sale. Ej: K04+070'); }
-  else { const rec = $('mov') && $('mov').value === 'RECIBE'; T('lblUF', rec ? '¿A qué UF llega?' : '¿De qué UF sale?'); T('lblAbs', 'Abscisa (se escribe libre). Ej: K04+620'); }
+  if (int) { T('lblUF', 'UF donde se mueve'); T('lblAbs', 'Abscisa de salida. Ej: K04+070'); }
+  else { const rec = $('mov') && $('mov').value === 'RECIBE'; T('lblUF', rec ? 'UF a la que llega' : 'UF de la que sale'); T('lblAbs', 'Abscisa. Ej: K04+620'); }
   infoKmInt();
 }
 function infoKmInt() {
   const e = $('kmInt'); if (!e) return;
   const int = $('tipo_viaje') && $('tipo_viaje').value === 'INTERNO', k = int ? kmInt($('abs') && $('abs').value, $('abs_d') && $('abs_d').value) : null;
-  e.textContent = int && k !== null ? '📏 Distancia: ' + String(k).replace('.', ',') + ' km (diferencia entre las dos abscisas)' : '';
+  e.textContent = int && k !== null ? 'Distancia: ' + String(k).replace('.', ',') + ' km' : '';
 }
 function campoOrigen(valor, abscisa, absDest) {
   const ini = String(abscisa || '').trim() || ((String(valor || '').match(RX_ABS_TXT) || [''])[0].toUpperCase().replace(/\s/g, ''));
   const abs = h('input', { id: 'abs', type: 'text', maxlength: '40', autocomplete: 'off', autocapitalize: 'characters', placeholder: 'Ej: K04+620', value: ini, style: 'font-size:22px' });
   const absD = h('input', { id: 'abs_d', type: 'text', maxlength: '40', autocomplete: 'off', autocapitalize: 'characters', placeholder: 'Ej: K04+420', value: String(absDest || ''), style: 'font-size:22px', oninput: infoKmInt });
   abs.addEventListener('input', infoKmInt);
-  return h('div', { id: 'c_origen' }, h('label', { for: 'abs', id: 'lblAbs' }, 'Abscisa (se escribe libre)'), abs,
-    h('div', { id: 'c_absd', style: 'display:none;margin-top:10px' }, h('label', { for: 'abs_d' }, 'Abscisa donde se descarga. Ej: K04+420'), absD, h('div', { id: 'kmInt', class: 'sub', style: 'margin-top:6px;font-weight:700' })));
+  return h('div', { id: 'c_origen' }, h('label', { for: 'abs', id: 'lblAbs' }, 'Abscisa. Ej: K04+620'), abs,
+    h('div', { id: 'c_absd', style: 'display:none;margin-top:10px' }, h('label', { for: 'abs_d' }, 'Abscisa de descarga. Ej: K04+420'), absD, h('div', { id: 'kmInt', class: 'sub', style: 'margin-top:6px;font-weight:700' })));
 }
 const origenFinal = () => { const u = $('uf') ? $('uf').value : ''; return /^[1-7]$/.test(u) ? 'UF ' + u : (u === 'OTRO' ? 'Campamento 235' : ''); };
 function ajustarOrigen() {
   const T = (id, t) => { const e = $(id); if (e) e.textContent = t; };
-  T('lblAbs', 'Abscisa (se escribe libre). Ej: K04+620');
+  T('lblAbs', 'Abscisa. Ej: K04+620');
 }
 const kmTabla = (uf, dest) => { const f = (DATOS.dist || []).find(x => nrm(x.uf) === 'UF' + String(uf) && nrm(x.d) === nrm(dest)); return f ? Number(f.km) : null; };
 function aplicarMov() {
   const rec = $('mov') && $('mov').value === 'RECIBE';
   const T = (id, t) => { const e = $(id); if (e) e.textContent = t; };
-  T('lblUF', rec ? '¿A qué UF llega?' : '¿De qué UF sale?');
-  T('lblAbs', 'Abscisa (se escribe libre). Ej: K04+620');
-  T('lblDest', rec ? '¿De dónde viene? (proveedor)' : '¿Adónde va?');
+  T('lblUF', rec ? 'UF a la que llega' : 'UF de la que sale');
+  T('lblAbs', 'Abscisa. Ej: K04+620');
+  T('lblDest', rec ? 'Viene de' : 'Va a');
   if ($('destinoSel')) { const cur = $('destino').value; llenarSitios($('destinoSel'), rec); setDestino(cur, { sel: $('destinoSel'), inp: $('destino'), wrap: $('destinoOtro'), rec: rec }); }
   if ($('movChips')) Array.from($('movChips').children).forEach(b => b.classList.toggle('on', b.dataset.k === (rec ? 'RECIBE' : 'ENTREGA')));
   ajustarOrigen(); alertaForm(); aplicarTipo();
@@ -767,9 +779,9 @@ function aplicarMov() {
 function campoMov(valor) {
   const inp = h('input', { id: 'mov', type: 'hidden', value: valor === 'RECIBE' ? 'RECIBE' : 'ENTREGA' });
   const box = h('div', { class: 'chips', id: 'movChips' });
-  [['ENTREGA', '📤 ENTREGA (sale de la obra)'], ['RECIBE', '📥 RECIBE (llega a la obra)']].forEach(([k, t]) =>
+  [['ENTREGA', 'Sale de la obra'], ['RECIBE', 'Llega a la obra']].forEach(([k, t]) =>
     box.appendChild(h('button', { type: 'button', class: 'chip' + (inp.value === k ? ' on' : ''), 'data-k': k, style: 'font-size:16px;padding:14px 12px;flex:1', onclick: () => { inp.value = k; aplicarMov(); } }, t)));
-  return h('div', { id: 'c_mov' }, h('label', {}, '¿El viaje entrega o recibe material?'), box, inp);
+  return h('div', { id: 'c_mov' }, h('label', {}, 'Movimiento'), box, inp);
 }
 function campoUF(valor) {
   const inp = h('input', { id: 'uf', type: 'hidden', value: valor || '' });
@@ -796,7 +808,7 @@ function campoCarga(v, valor) {
   otro.oninput = () => { inp.value = otro.value; marcar(); recalcCant(); };
   if (valor && [25, 50, 75, 90, 100].indexOf(Number(valor)) < 0) otro.value = valor;
   setTimeout(marcar, 0);
-  return h('div', { id: 'c_pct' }, h('label', {}, '¿Qué tan llena va la tolva? (opcional)'), box, inp, h('input', { id: 'cant', type: 'hidden' }), h('div', { id: 'cantInfo', class: 'sub', style: 'margin-top:6px;font-weight:700' }));
+  return h('div', { id: 'c_pct' }, h('label', {}, 'Tolva llena (%)'), box, inp, h('input', { id: 'cant', type: 'hidden' }), h('div', { id: 'cantInfo', class: 'sub', style: 'margin-top:6px;font-weight:700' }));
 }
 function abrirForm(v, base) {
   llenarListas();
@@ -807,72 +819,48 @@ function abrirForm(v, base) {
   const hh = new Date().getHours();
   const esRec = (v ? v.mov : (base && base.mov)) === 'RECIBE';
   const campo = (id, etiqueta, valor, o) => { o = o || {}; return h('div', { id: 'c_' + id }, h('label', { for: id }, etiqueta), h('input', { id: id, class: o.cls || '', type: o.type || 'text', inputmode: o.inputmode, list: o.list, autocomplete: 'off', autocapitalize: o.cap, value: valor, placeholder: o.ph })); };
-  F.appendChild(h('div', { class: 'gr', style: 'margin-bottom:12px' }, h('button', { class: 'sec', style: 'font-size:20px;padding:14px;background:#12202b;color:#fff;border:0;box-shadow:0 2px 6px rgba(0,0,0,.35)', onclick: volver }, '← VOLVER'), h('h3', { style: 'margin:6px 0 0' }, v ? '✏️ Corregir viaje · N° ' + consecDe(v) : '➕ Nuevo viaje · N° ' + siguienteConsec(hoy(), user.nombre))));
-  // paso 1
+  F.appendChild(h('div', { class: 'top' }, h('button', { class: 'sec', onclick: volver }, '← Volver'), h('h3', {}, v ? 'Corregir viaje · N° ' + consecDe(v) : 'Nuevo viaje · N° ' + siguienteConsec(hoy(), user.nombre))));
+  // ---- Una sola pantalla: secciones cortas, etiquetas de pocas palabras ----
+  const sec = (t, ...k) => h('div', { class: 'card sec' }, h('div', { class: 'st' }, t), k);
+  const r2c = (...k) => h('div', { class: 'r2' }, k);
   const res = h('div', { id: 'resVol', class: 'resumen', hidden: true, style: 'display:none' });
   const dat = h('div', { id: 'datosVol', hidden: true, style: 'display:none' },
     h('div', { class: 'row' }, campo('empresa', 'Empresa', val('empresa')), campo('tipo', 'Tipo de volqueta', val('tipo'))),
     h('div', { class: 'row' }, h('div', { style: 'display:none' }, campo('capacidad', 'Comprobación' + (MARCA.s ? ' ' + MARCA.s : '') + ' en tolva (m³)', val('capacidad'), { inputmode: 'decimal' })), campo('conductor', 'Conductor', val('conductor'))));
-  const c1 = h('div', { class: 'card paso' }, h('h3', {}, '2️⃣ 🚛 ¿Cuál volqueta es?'),
-    campo('placa', 'Placa', val('placa'), { cap: 'characters', cls: 'placa', ph: 'Elegir…' }), res, dat);
-  // paso 2
-  const cMov = h('div', { class: 'card paso' }, h('h3', {}, '3️⃣ 📦 ¿Qué lleva?'),
-    campoMov(v ? v.mov : (base && base.mov)),
-    h('div', { style: 'height:10px' }),
-    campoMaterial(val('material')));
-  const cRuta = h('div', { class: 'card paso' }, h('h3', {}, '4️⃣ 📍 ¿De dónde a dónde?'),
-    campoUF(val('uf')),
-    h('div', { style: 'height:10px' }),
-    campoOrigen(esRec ? val('destino') : val('origen'), val('abscisa'), val('abs_destino')),
-    h('div', { style: 'height:10px' }),
-    campoDestino(esRec ? val('origen') : val('destino'), esRec));
-  const cCarga = h('div', { class: 'card paso' }, h('h3', {}, '5️⃣ 🔢 La carga'),
-    campoCarga(v, val('pct') !== '' ? val('pct') : (v && num(v.capacidad) > 0 && num(v.cant) > 0 ? Math.round(num(v.cant) / num(v.capacidad) * 100) : (v ? '' : 100))));
-  // paso 3: otros datos (siempre visibles)
   const turno = h('select', { id: 'turno' }, h('option', { value: 'DIA' }, 'Día'), h('option', { value: 'NOCHE' }, 'Noche'));
   turno.value = v ? v.turno : ((hh >= 6 && hh < 18) ? 'DIA' : 'NOCHE');
   const exP = exigePropio(v);
-  const filaFecha = h('div', { class: 'card', style: 'padding:10px 14px' }, h('label', { for: 'fecha_vale', style: 'font-size:18px;font-weight:700' }, '1️⃣ 📅 Fecha del vale'), h('input', { id: 'fecha_vale', type: 'date', value: v ? v.fecha : hoy(), max: hoy(), min: sumDias(hoy(), -15), disabled: !!v }), h('small', {}, 'Es la de hoy. Cámbiala si el vale es de un día anterior (hasta 15 días atrás).'));
-  const cMaq = h('div', { class: 'card paso' }, h('h3', {}, '6️⃣ 🏗️ Máquina que cargó'),
-    campo('maquina', '¿Con qué máquina se cargó la volqueta?', val('maquina'), { ph: 'Elegir…' }), h('small', { class: 'sub' }, 'Si no está en la lista, toca «Escribir otra máquina». Queda guardada y el administrador la valida.'));
-  const masDatos = h('div', { class: 'card paso' }, h('h3', {}, '7️⃣ 🧾 Datos del vale'),
-    campo('n_valera', 'N° del albarán del tercero *', val('n_valera'), { inputmode: 'numeric' }),
-    h('div', { style: 'margin-top:10px' }, campo('n_propio', 'N° del albarán propio' + (exP ? ' *' : ''), val('n_propio'), { inputmode: 'numeric', ph: exP ? '' : 'Obligatorio desde el 21 de diciembre' })),
-    h('div', { id: 'cVolAlb', style: 'margin-top:10px' }, campo('vol_albaran', 'Volqueta nueva: volumen que dice el albarán (m³) *', val('vol_albaran'), { inputmode: 'decimal', ph: 'Ej. 15' }), h('small', { class: 'sub' }, 'Solo se pide la primera vez que aparece la volqueta.')),
-    h('div', { style: 'margin-top:10px' }, h('label', {}, 'Turno'), turno),
-    h('div', { style: 'margin-top:10px' }, campo('centro', 'Centro de costos', val('centro')), chipsPara('centro', 'centro')),
+  const cFecha = h('div', {}, h('label', { for: 'fecha_vale' }, 'Fecha'), h('input', { id: 'fecha_vale', type: 'date', value: v ? v.fecha : hoy(), max: hoy(), min: sumDias(hoy(), -15), disabled: !!v }));
+  const cTurno = h('div', {}, h('label', { for: 'turno' }, 'Turno'), turno);
+  const sViaje = sec('Viaje', campoTipoViaje(val('tipo_viaje')), r2c(cFecha, cTurno));
+  const sVolq = sec('Volqueta', campo('placa', 'Placa', val('placa'), { cap: 'characters', cls: 'placa', ph: 'Elegir…' }), res, dat,
+    campo('maquina', 'Máquina que cargó', val('maquina'), { ph: 'Elegir…' }));
+  const sRuta = sec('Material y ruta', campoMov(v ? v.mov : (base && base.mov)), campoMaterial(val('material')), campoUF(val('uf')),
+    campoOrigen(esRec ? val('destino') : val('origen'), val('abscisa'), val('abs_destino')), campoDestino(esRec ? val('origen') : val('destino'), esRec));
+  const sCarga = sec('Carga y albaranes',
+    campoCarga(v, val('pct') !== '' ? val('pct') : (v && num(v.capacidad) > 0 && num(v.cant) > 0 ? Math.round(num(v.cant) / num(v.capacidad) * 100) : (v ? '' : 100))),
+    r2c(campo('n_valera', 'Albarán tercero *', val('n_valera'), { inputmode: 'numeric' }), campo('n_propio', 'Albarán propio' + (exP ? ' *' : ''), val('n_propio'), { inputmode: 'numeric', ph: exP ? '' : 'Desde 21/12' })),
+    h('div', { id: 'cVolAlb' }, campo('vol_albaran', 'Volumen del albarán (m³) *', val('vol_albaran'), { inputmode: 'decimal', ph: 'Ej: 15' }), h('small', { class: 'sub' }, 'Solo se pide la primera vez de esta volqueta.')),
+    h('div', {}, campo('centro', 'Centro de costos', val('centro')), chipsPara('centro', 'centro')),
     h('div', { style: 'display:none' }, campo('hora_salida', 'Hora de salida', val('hora_salida', hm()), { type: 'time' }), campo('hora_llegada', 'Hora de llegada', val('hora_llegada'), { type: 'time' }), campo('peso', 'Peso (ton)', val('peso'), { inputmode: 'decimal' }), campo('obs', 'Observaciones', val('obs'))));
-  // paso 4: fotos
-  const prev = h('div', { id: 'prevCarga', class: 'fotos', style: 'margin-top:10px' });
-  const cuenta = h('p', { class: 'sub', style: 'margin:8px 0 0' }, v && v.tiene_carga ? '✔ Ya tiene fotos. Las que agregues se suman.' : 'Puedes tomar la foto o elegir varias de tu galería.');
-  const pintarPrev = () => {
-    prev.textContent = '';
-    fotoCargaNueva.forEach((d, i) => prev.appendChild(h('div', {}, h('img', { src: d }), h('button', { type: 'button', class: 'rojo x', onclick: () => { fotoCargaNueva.splice(i, 1); pintarPrev(); } }, '✕'))));
-    if (fotoCargaNueva.length) cuenta.textContent = fotoCargaNueva.length + ' foto(s) lista(s) para guardar.';
+  // fotos: cada una con su estado y dos botones (cámara / galería)
+  const mkFoto = (id, titulo, textoYa, textoIni, getArr, setArr, prevId, o) => {
+    const estado = h('span', { class: 'fs' }, textoYa || textoIni), prev = h('div', { id: prevId, class: 'fotos', style: 'margin-top:8px' });
+    const pintar = () => {
+      prev.textContent = '';
+      getArr().forEach((d, i) => prev.appendChild(h('div', {}, h('img', { src: d }), h('button', { type: 'button', class: 'rojo x', onclick: () => { getArr().splice(i, 1); pintar(); } }, '✕'))));
+      estado.textContent = getArr().length ? getArr().length + ' lista(s) para guardar' : (textoYa || textoIni);
+    };
+    const bloque = h('div', { id: id, class: 'fb' }, h('div', { class: 'fh' }, h('b', {}, titulo), estado),
+      h('div', { class: 'bs2' }, selectorFotos({ clase: 'verde', claseG: 'sec', camara: 'Cámara', galeria: 'Galería', alAgregar: arr => { setArr(getArr().concat(arr).slice(0, 10)); pintar(); } })), prev);
+    return bloque;
   };
-  const c4 = h('div', { id: 'cVolqueta', class: 'card paso' }, h('h3', {}, '8️⃣ 📷 Foto de la volqueta'),
-    h('div', { class: 'bs' }, selectorFotos({ clase: 'verde', camara: '📷 Tomar foto', galeria: '🖼 Elegir de la galería', alAgregar: arr => { fotoCargaNueva = fotoCargaNueva.concat(arr).slice(0, 10); pintarPrev(); } })), cuenta, prev);
-  const prevR = h('div', { id: 'prevRecibo', class: 'fotos', style: 'margin-top:10px' });
-  const cuentaR = h('p', { class: 'sub', style: 'margin:8px 0 0' }, v && v.tiene_recibo ? '✔ Ya tiene recibo. Las que agregues se suman.' : 'Si ya tienes el recibo sellado, súbelo aquí. Si no, lo subes después desde la lista.');
-  const pintarPrevR = () => {
-    prevR.textContent = '';
-    fotoReciboNueva.forEach((d, i) => prevR.appendChild(h('div', {}, h('img', { src: d }), h('button', { type: 'button', class: 'rojo x', onclick: () => { fotoReciboNueva.splice(i, 1); pintarPrevR(); } }, '✕'))));
-    if (fotoReciboNueva.length) cuentaR.textContent = fotoReciboNueva.length + ' foto(s) del recibo lista(s) para guardar.';
-  };
-  const c5 = h('div', { style: 'margin-top:14px' }, h('h3', {}, '9️⃣ 🧾 Foto del albarán del tercero *'),
-    h('div', { class: 'bs' }, selectorFotos({ clase: 'verde', camara: '📷 Foto del albarán', galeria: '🖼 Elegir de la galería', alAgregar: arr => { fotoReciboNueva = fotoReciboNueva.concat(arr).slice(0, 10); pintarPrevR(); } })), cuentaR, prevR);
-  const prevP = h('div', { id: 'prevPropio', class: 'fotos', style: 'margin-top:10px' });
-  const cuentaP = h('p', { class: 'sub', style: 'margin:8px 0 0' }, v && v.tiene_propio ? '✔ Ya tiene foto del albarán propio. Las que agregues se suman.' : (exP ? 'Es obligatoria.' : 'Obligatoria desde el 21 de diciembre.'));
-  const pintarPrevP = () => {
-    prevP.textContent = '';
-    fotoPropioNueva.forEach((d, i) => prevP.appendChild(h('div', {}, h('img', { src: d }), h('button', { type: 'button', class: 'rojo x', onclick: () => { fotoPropioNueva.splice(i, 1); pintarPrevP(); } }, '✕'))));
-    if (fotoPropioNueva.length) cuentaP.textContent = fotoPropioNueva.length + ' foto(s) del albarán propio lista(s) para guardar.';
-  };
-  const c6 = h('div', { style: 'margin-top:14px' }, h('h3', {}, '🔟 🧾 Foto del albarán propio' + (exP ? ' *' : '')),
-    h('div', { class: 'bs' }, selectorFotos({ clase: 'verde', camara: '📷 Foto del albarán propio', galeria: '🖼 Elegir de la galería', alAgregar: arr => { fotoPropioNueva = fotoPropioNueva.concat(arr).slice(0, 10); pintarPrevP(); } })), cuentaP, prevP);
-  F.appendChild(h('div', { class: 'card paso' }, h('h3', {}, '🧭 Tipo de viaje'), campoTipoViaje(val('tipo_viaje'))));
-  F.appendChild(filaFecha); F.appendChild(c1); F.appendChild(cMov); F.appendChild(cRuta); F.appendChild(cCarga); F.appendChild(cMaq); F.appendChild(masDatos); F.appendChild(c4); F.appendChild(h('div', { id: 'cAlbaran', class: 'card paso' }, c5)); F.appendChild(h('div', { id: 'cPropio', class: 'card paso' }, c6));
-  F.appendChild(h('button', { class: 'grande', onclick: guardarViaje }, v ? '✔ GUARDAR CAMBIOS' : '✔ LISTO, GUARDAR'));
+  const bVolq = mkFoto('cVolqueta', 'Foto de la volqueta', v && v.tiene_carga ? 'Ya tiene fotos' : '', '', () => fotoCargaNueva, a => { fotoCargaNueva = a; }, 'prevCarga');
+  const bAlb = mkFoto('cAlbaran', 'Foto del albarán del tercero *', v && v.tiene_recibo ? 'Ya tiene foto' : '', 'Puedes subirla luego', () => fotoReciboNueva, a => { fotoReciboNueva = a; }, 'prevRecibo');
+  const bPro = mkFoto('cPropio', 'Foto del albarán propio' + (exP ? ' *' : ''), v && v.tiene_propio ? 'Ya tiene foto' : '', exP ? 'Obligatoria' : 'Obligatoria desde el 21/12', () => fotoPropioNueva, a => { fotoPropioNueva = a; }, 'prevPropio');
+  const sFotos = sec('Fotos', bVolq, bAlb, bPro);
+  [sViaje, sVolq, sRuta, sCarga, sFotos].forEach(x => F.appendChild(x));
+  F.appendChild(h('div', { class: 'barraG' }, h('button', { class: 'grande', onclick: guardarViaje }, v ? 'Guardar cambios' : 'Guardar viaje')));
   pantalla('form'); alertaForm(); recalcCant(); aplicarMov();
   const pl = $('placa');
   const alPlaca = () => {
@@ -896,8 +884,8 @@ function abrirForm(v, base) {
       if (u0 && !(base && base.placa === p)) {
         const lugar = (u0.mov === 'RECIBE' ? 'de ' + (u0.origen || '?') : 'a ' + (u0.destino || '?'));
         b = h('div', { id: 'sugUlt', style: 'margin-top:10px;padding:10px;border:2px solid #1b6e3c;border-radius:10px;background:#eaf6ee;color:#12361f;font-weight:600' },
-          h('div', {}, 'Último viaje de esta placa (' + String(u0.fecha || '').split('-').reverse().join('/') + '): ' + (u0.material || '') + ' · ' + lugar),
-          h('button', { class: 'sec', style: 'margin-top:8px;width:100%', onclick: () => abrirForm(null, u0) }, '🔁 Usar estos datos (corrige lo que cambió)'));
+          h('div', {}, 'Último viaje (' + String(u0.fecha || '').split('-').reverse().join('/') + '): ' + (u0.material || '') + ' · ' + lugar),
+          h('button', { class: 'sec', style: 'margin-top:8px;width:100%', onclick: () => abrirForm(null, u0) }, 'Usar estos datos'));
         $('c_placa').appendChild(b);
       }
     }
@@ -1001,14 +989,14 @@ async function guardarViaje() {
 }
 function mostrarListo(v) {
   const L = $('listo'); L.textContent = '';
-  L.appendChild(h('div', { class: 'card', style: 'text-align:center' }, h('p', { class: 'hecho' }, '✅'), h('h2', {}, '¡Viaje guardado!'), h('p', { style: 'font-size:22px;font-weight:800;background:#fff3cd;border:2px solid #12202b;border-radius:8px;padding:8px;margin:6px 0' }, '✍️ Escribe el N° ' + consecDe(v) + ' en el albarán'),
+  L.appendChild(h('div', { class: 'card', style: 'text-align:center' }, h('p', { class: 'hecho' }, '✔'), h('h2', {}, 'Viaje guardado'), h('p', { style: 'font-size:22px;font-weight:800;background:#fff3cd;border:2px solid #12202b;border-radius:8px;padding:8px;margin:6px 0' }, 'Escribe el N° ' + consecDe(v) + ' en el albarán'),
     h('p', {}, v.placa + ' · ' + v.material + ' · ' + r2(volV(v)) + ' m³'), h('p', { id: 'estadoEnvio' }, 'Guardado en el teléfono.')));
   const bs = h('div', { class: 'gr' });
-  bs.appendChild(h('button', { class: 'verde', onclick: () => compartirVale(v) }, '📄 Ver o enviar el vale'));
-  if (puedeRecibo(v)) { bs.appendChild(h('p', { class: 'sub', style: 'margin:8px 0 0' }, 'Cuando llegue al destino, sube la foto del recibo sellado:')); const fr = h('div', { class: 'bs' }); fr.appendChild(selectorFotos({ camara: '📷 Foto del recibo', galeria: '🖼 Desde galería', alAgregar: f => fotoRecibo(v, f, true).then(() => mostrarListo(v)) })); bs.appendChild(fr); }
-  bs.appendChild(h('button', { class: 'sec', onclick: () => abrirForm(null, v) }, '🔁 Otro viaje igual a este'));
-  bs.appendChild(h('button', { class: 'sec', onclick: () => abrirForm(null) }, '➕ Otro viaje nuevo'));
-  bs.appendChild(h('button', { class: 'sec', style: 'font-size:20px;padding:14px;background:#12202b;color:#fff;border:0;box-shadow:0 2px 6px rgba(0,0,0,.35)', onclick: abrirInicio }, '🏠 VOLVER AL INICIO'));
+  bs.appendChild(h('button', { class: 'verde', onclick: () => compartirVale(v) }, 'Ver o enviar el vale'));
+  if (puedeRecibo(v)) { bs.appendChild(h('p', { class: 'sub', style: 'margin:8px 0 0' }, 'Cuando llegue, sube la foto del albarán sellado:')); const fr = h('div', { class: 'bs' }); fr.appendChild(selectorFotos({ camara: 'Foto del albarán', galeria: 'Galería', alAgregar: f => fotoRecibo(v, f, true).then(() => mostrarListo(v)) })); bs.appendChild(fr); }
+  bs.appendChild(h('button', { class: 'sec', onclick: () => abrirForm(null, v) }, 'Otro viaje igual a este'));
+  bs.appendChild(h('button', { class: 'sec', onclick: () => abrirForm(null) }, 'Otro viaje nuevo'));
+  bs.appendChild(h('button', { class: 'sec', style: 'font-size:20px;padding:14px;background:#12202b;color:#fff;border:0;box-shadow:0 2px 6px rgba(0,0,0,.35)', onclick: abrirInicio }, 'Volver al inicio'));
   L.appendChild(bs);
   pantalla('listo');
 }
