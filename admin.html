@@ -1105,7 +1105,7 @@ function modulo(m) {
   if (m === 'maquinaria' && (!MQ || MQRG !== rngAct())) { MQ = null; cargarMq(); }
   if (m === 'oe' && (!OE || OERG !== rngAct())) { OE = null; cargarOe(); }
 }
-let TRP = null, TRVM = 'alb', TR = null, TRTAB = selGet('tr', 'resumen', v => TR_TABS.some(x => x[0] === v)), TRVOL = 'pend', TRFIL = '', TRQ = '', TRDIA = '', TRSOSP = '', TRMAT = [], TRPROP = [], TRVSORT = { k: '', d: 1 }, TRPSORT = { k: '', d: 1 }, ALB = { q: '', r: null, f: {}, n: 0, opc: null };
+let TRP = null, TRVM = 'alb', TR = null, TRTAB = selGet('tr', 'resumen', v => TR_TABS.some(x => x[0] === v)), TRVOL = 'pend', TRFIL = '', TRQ = '', TRDIA = '*', TRSOSP = '', TRMAT = [], TRPROP = [], TRVSORT = { k: '', d: 1 }, TRPSORT = { k: '', d: 1 }, ALB = { q: '', r: null, f: {}, n: 0, opc: null };
 async function cargarTr() {
   const d0 = $('desde').value, h0 = $('hasta').value, rg = d0 + '|' + h0;
   let desdeCopia = false;
@@ -1119,7 +1119,7 @@ async function cargarTr() {
     if (!r.ok) { if (!desdeCopia) $('trBody').textContent = r.mensaje || 'No se pudo cargar'; finBanner(false); return; }
     CDB.set('admin_tr', { llave: LLAVE, t: Date.now(), r: r, d: d0, hh: h0 });
     if (desdeCopia && typeof nPend === 'function' && nPend() > 0) { finBanner(true); return; } // hay cambios sin guardar en pantalla: no se repinta
-    const y = window.scrollY; TR = sepInt(r); TRRG = rg; pintarTr(); if (desdeCopia) { window.scrollTo(0, y); avisoDatos(''); } finBanner(true);
+    const y = window.scrollY; if (TRRG !== rg) TRDIA = '*'; TR = sepInt(r); TRRG = rg; pintarTr(); if (desdeCopia) { window.scrollTo(0, y); avisoDatos(''); } finBanner(true);
   } catch (e) { if (desdeCopia) avisoDatos('📴 Sin señal · viajes guardados'); else $('trBody').textContent = 'No se pudo conectar.'; finBanner(false); }
 }
 const nf = x => (Math.round((Number(x) || 0) * 100) / 100).toLocaleString('es-CO');
@@ -1587,15 +1587,14 @@ function vistaRes(c) {
 /* ----- flujo: de dónde sale el material y adónde llega (gráfico propio, sin internet extra) ----- */
 function vistaMapa(c, der, solo) {
   const dias = Array.from(new Set(TR.viajes.map(v => v.fecha))).sort().reverse();
-  if (TRDIA !== '*' && (!TRDIA || dias.indexOf(TRDIA) < 0)) TRDIA = dias[0] || '';
+  if (TRDIA !== '*' && dias.indexOf(TRDIA) < 0) TRDIA = '*'; // por defecto siempre «Todo el periodo»
   if (solo) c.appendChild(h('div', { class: 'trCT' }, 'Flujo del material', h('span', {}, 'sale de ⬅ · ➡ llega a · más ancho = más m³')));
   c.appendChild(chips(dias.slice(0, 8).map(d => [d, fmtF(d).slice(0, 5)]).concat([['*', 'Todo el periodo']]), TRDIA, k => { TRDIA = k; pintarTr(); }));
   const V = TR.viajes.filter(v => TRDIA === '*' || v.fecha === TRDIA);
-  const ufTxt = v => v.uf && v.uf !== 'OTRO' ? 'UF ' + v.uf : absEnObra(v.mov === 'RECIBE' ? v.destino : v.origen) ? 'UF 1' : (v.mov === 'RECIBE' ? (v.destino || 'Sin destino') : (v.origen || 'Otro origen'));
-  const sitTxt = v => (sitioDe(v) || 'Sin indicar').trim() || 'Sin indicar';
+  const ufTxt = ladoObra, sitTxt = sitioStd; // mismos criterios estándar del resto del Dashboard (equivalencias, UF, proveedores)
   const L = {}, R = {}, E = {};
   V.forEach(v => {
-    const rec = v.mov === 'RECIBE', a = rec ? sitTxt(v) : ufTxt(v), b = rec ? ufTxt(v) : sitTxt(v), wa = Number(v.vol_albaran) || 0, wc = Number(v.cant) || 0, w = TRVM === 'alb' ? wa : wc, k = a + '\u0001' + b;
+    const rec = v.mov === 'RECIBE', a = oriStd(v), b = desStd(v), wa = Number(v.vol_albaran) || 0, wc = Number(v.cant) || 0, w = TRVM === 'alb' ? wa : wc, k = a + '\u0001' + b;
     L[a] = L[a] || { n: a, v: 0, va: 0, vc: 0, t: 0, uf: /^UF \d/.test(a) }; R[b] = R[b] || { n: b, v: 0, va: 0, vc: 0, t: 0, uf: /^UF \d/.test(b) }; E[k] = E[k] || { a: a, b: b, v: 0, va: 0, vc: 0, t: 0 };
     [L[a], R[b], E[k]].forEach(x => { x.v += w; x.va += wa; x.vc += wc; x.t++; });
   });
