@@ -92,7 +92,7 @@ button.env{background:#f59e0b;color:#1b1b1b;border:2px solid #b45309;font-weight
 <script src="marca.js"></script>
 </head>
 <body>
-<header><img class="logo" data-marca="logo" alt=""><h1>Parte diario de obra</h1><span style="display:flex;align-items:center;gap:8px"><span id="red"></span><button type="button" id="recargar" class="ib" title="Recargar" aria-label="Recargar" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button type="button" id="salirTop" class="ib" hidden title="Cerrar sesión" aria-label="Cerrar sesión" onclick="salir()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></span></header>
+<header><img class="logo" data-marca="logo" alt=""><h1>Parte diario de obra</h1><span style="display:flex;align-items:center;gap:8px"><span id="red"></span><button type="button" id="aDash" class="sec" hidden style="width:auto;min-height:34px;padding:2px 12px;font-weight:800" onclick="irDashboard()">Dashboard</button><button type="button" id="recargar" class="ib" title="Recargar" aria-label="Recargar" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button type="button" id="salirTop" class="ib" hidden title="Cerrar sesión" aria-label="Cerrar sesión" onclick="salir()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></span></header>
 <div id="envio" hidden role="alert" aria-live="assertive"><div class="caja"><div class="rueda"></div><b>Enviando tu parte a la oficina</b><div class="barra"><i id="envBar"></i></div><div id="envPct">0%</div><small id="envTxt">Preparando…</small><strong>⚠ No cierres la aplicación ni apagues la pantalla hasta que termine.</strong></div></div>
 <div id="cargando" hidden role="alert" aria-live="assertive"><div class="caja"><div class="rueda"></div><b id="cargTxt">Cargando datos…</b><small>Espera un momento</small></div></div>
 <div id="bgpill" hidden role="status"><span class="rueda"></span><span>Actualizando datos…</span></div>
@@ -105,6 +105,13 @@ button.env{background:#f59e0b;color:#1b1b1b;border:2px solid #b45309;font-weight
     <input id="llave" type="text" autocapitalize="characters" autocomplete="off">
     <div class="row"><button id="btnIngresar">Entrar</button></div>
     <p><small>La primera vez necesitas señal. Después funciona sin internet.</small></p>
+  </section>
+
+  <section id="elige" class="card" hidden>
+    <b id="eligeN"></b>
+    <p><small>Tu llave tiene los dos accesos.</small></p>
+    <div class="row"><button id="eligeParte">Crear parte diario</button></div>
+    <div class="row"><button id="eligeDash" class="sec">Ir al Dashboard</button></div>
   </section>
 
   <section id="app" hidden>
@@ -303,7 +310,7 @@ async function guardarIngreso(x) {
   await kv.set('bib_' + x.llave, x.biblioteca || []);
 }
 try { if (navigator.onLine) fetch(API, { method: 'POST', body: JSON.stringify({ accion: 'ping' }) }).catch(() => {}); } catch (e) {} // despierta el servidor mientras se escribe la llave
-async function ingresar() {
+async function ingresar(directo) {
   const l = $('llave').value.trim();
   if (!l) { aviso('Escribe tu llave.', 'err'); return; }
   if (!navigator.onLine) { aviso('La primera vez necesitas señal.', 'err'); return; }
@@ -313,9 +320,10 @@ async function ingresar() {
     if (!r.ok && r.admin) { aviso('Eres administrador: te llevo al dashboard…', 'ok'); setTimeout(() => { location.href = 'admin.html'; }, 900); return; }
     if (!r.ok) { aviso(r.mensaje || 'Llave no válida', 'err'); return; }
     if (!user || user.llave !== r.llave) await kv.del('borrador');
-    user = { llave: r.llave, nombre: r.nombre, codigo: r.codigo || '' };
+    user = { llave: r.llave, nombre: r.nombre, codigo: r.codigo || '', tambien_admin: !!r.tambien_admin };
     await kv.set('user', user);
     aviso('');
+    if (r.tambien_admin && directo !== true) { $('login').hidden = true; $('eligeN').textContent = 'Hola, ' + (r.nombre || ''); $('elige').hidden = false; $('eligeParte').onclick = async () => { $('elige').hidden = true; await abrir(null); }; $('eligeDash').onclick = irDashboard; return; }
     await abrir(null); // entra ya; los datos del día se cargan en segundo plano
   } catch (e) { aviso('No se pudo conectar. Intenta de nuevo.', 'err'); }
 }
@@ -323,7 +331,7 @@ async function ingresar() {
 async function cerrarSesion(msg) {
   await kv.del('user'); await kv.del('borrador');
   user = null; P = null;
-  ['app', 'listo', 'barra', 'biblio'].forEach(i => $(i).hidden = true);
+  ['app', 'listo', 'barra', 'biblio', 'elige'].forEach(i => $(i).hidden = true); $('aDash').hidden = true;
   $('login').hidden = false; $('llave').value = '';
   aviso(msg || 'Llave no válida. Ingresa de nuevo.', 'err');
 }
@@ -333,7 +341,7 @@ async function salir() {
   if (cola.length && !confirm('Hay ' + cola.length + ' parte(s) sin enviar. Se enviarán cuando haya señal. ¿Cerrar sesión?')) return;
   await kv.del('user'); await kv.del('borrador');
   user = null; P = null;
-  ['app', 'listo', 'barra', 'biblio'].forEach(i => $(i).hidden = true);
+  ['app', 'listo', 'barra', 'biblio', 'elige'].forEach(i => $(i).hidden = true); $('aDash').hidden = true;
   $('login').hidden = false; $('llave').value = '';
 }
 
@@ -381,9 +389,10 @@ function vigilarCarga() {
   }, 12000);
 }
 let ult = null;
+function irDashboard() { try { localStorage.setItem('adm', user.llave); } catch (e) {} location.href = 'admin.html'; }
 async function abrir(r) {
-  vigilarCarga();
-  ['login', 'listo', 'app', 'barra'].forEach(i => $(i).hidden = true);
+  vigilarCarga(); $('aDash').hidden = !(user && user.tambien_admin);
+  ['login', 'elige', 'listo', 'app', 'barra'].forEach(i => $(i).hidden = true);
   $('biblio').hidden = false;
   $('biblio').textContent = '';
   $('biblio').appendChild(h('div', { class: 'card' }, h('b', {}, 'Hola, ' + (user.nombre || '')), h('br'), h('small', {}, 'Cargando…')));
@@ -1093,7 +1102,14 @@ function copia(o) { return JSON.parse(JSON.stringify(o)); }
 function unidadMala(parte) { return (parte.actividades || []).find(a => !PD.unidadValida(a.unidad)); }
 function conPdf(parte) { const mal = unidadMala(parte); if (mal) throw new Error('Unidad no válida: ' + mal.unidad); return PD.generarParteDoc(parte, { codigo: user.codigo, encargado: user.nombre, residente: 'INGENIERO RESIDENTE AUXILIAR', control: 'CONTROL DE GESTION' }, window.jspdf.jsPDF); }
 
+let guardandoAhora = false;
+// Al dar Guardar, la pantalla queda bloqueada con la barra de carga desde el primer momento (también mientras se prepara el PDF) y hasta que termina el envío.
 async function guardar() {
+  if (guardandoAhora) return; guardandoAhora = true;
+  try { await guardarInt(); }
+  finally { guardandoAhora = false; if (!sincronizando) { envioUI(false); window.removeEventListener('beforeunload', bloquearSalida); } }
+}
+async function guardarInt() {
   verErr = true;
   const pr = validar();
   if (pr.length) { aviso('Falta arreglar ' + pr.length + ' cosa(s).', 'err'); paso = pr[0].paso; mostrar(); return; }
@@ -1103,6 +1119,7 @@ async function guardar() {
   const pend = ((await kv.get('cola')) || []).find(x => x.id === idPrev);
   const cambioF = !!P.fechaOrig && P.fechaOrig !== parte.fecha;
   if (cambioF && !navigator.onLine) { aviso('Para cambiar la fecha del parte necesitas señal.', 'err'); return; }
+  envioUI(true, 0.03, 'Preparando tu parte…'); window.addEventListener('beforeunload', bloquearSalida);
   parte.rev = cambioF ? 1 : pend ? (pend.parte.rev || 1) : ((P.rev || 0) + 1);
   P.rev = parte.rev; editando = true;
   parte.actividades.forEach(a => { a.cantidad = PD.cantidadActividad(a); });
@@ -1123,7 +1140,7 @@ async function guardar() {
   aviso('');
   mostrarListo(parte, !!blob, entrada.ts);
   await sincronizar(true, true); // se envía solo, con barra de progreso
-  if (cambioF) await quitarFechaVieja(parte, id);
+  if (cambioF) { envioUI(true, 0.95, 'Cambiando la fecha del parte…'); await quitarFechaVieja(parte, id); }
   pintarEstado();
 }
 // al cambiar la fecha de un parte ya enviado: se borra el de la fecha equivocada
@@ -1292,7 +1309,7 @@ window.addEventListener('online', () => { estadoRed(); sincronizar(false); });
 window.addEventListener('offline', estadoRed);
 estadoRed();
 if ('serviceWorker' in navigator) { const hab = !!navigator.serviceWorker.controller; let rec = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hab || rec) return; rec = true; /* versión nueva: no se recarga sola mientras se usa; aviso para actualizar con un toque */ if (!document.getElementById('nuevaVer')) { const d = document.createElement('button'); d.id = 'nuevaVer'; d.textContent = '🔄 Hay una versión nueva de Parte diario · toca aquí para actualizar'; d.style.cssText = 'position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:99999;background:#0a7a32;color:#fff;border:0;border-radius:24px;padding:12px 20px;font-weight:800;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;width:max-content;max-width:92vw'; d.onclick = () => location.reload(); document.body.appendChild(d); } }); navigator.serviceWorker.register('sw.js').then(reg => { const buscar = () => { try { reg.update(); } catch (e) {} }; setInterval(buscar, 900000); document.addEventListener('visibilitychange', () => { if (!document.hidden) buscar(); }); window.addEventListener('focus', buscar); buscar(); }).catch(() => {}); }
-(async () => { try { user = await kv.get('user'); } catch (e) { user = null; } if (user) abrir(null); })();
+(async () => { let hl = ''; try { hl = localStorage.getItem('pd_desde_admin') || ''; localStorage.removeItem('pd_desde_admin'); } catch (e) {} if (hl) { $('llave').value = hl; try { user = await kv.get('user'); } catch (e) { user = null; } await ingresar(true); return; } try { user = await kv.get('user'); } catch (e) { user = null; } if (user) abrir(null); })();
 setTimeout(() => { try { if (['login','app','biblio','listo'].every(i => $(i).hidden)) $('login').hidden = false; } catch (e) {} }, 8000);
 setInterval(() => { const b = document.getElementById('salirTop'), l = document.getElementById('login'); if (b && l) b.hidden = !l.hidden; }, 400);
 </script>

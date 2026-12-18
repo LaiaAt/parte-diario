@@ -582,7 +582,7 @@ header>span{gap:6px!important;min-width:0}
 <script src="marca.js"></script>
 </head>
 <body>
-<header><b><button type="button" id="menuBtn" class="ib mnb" hidden aria-label="Abrir menú" onclick="abrirCajon()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><img class="logo" data-marca="logo" alt=""><span class="tit titL" data-marca="t"></span><span class="tit titC" data-marca="s"></span></b><span style="display:flex;align-items:center;gap:10px"><span id="quien"></span><button type="button" id="cuentaBtn" class="ib" hidden title="Mi cuenta" aria-label="Mi cuenta" onclick="if (!$('panel').hidden) abrirCuenta()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button><button type="button" id="recargar" class="ib" title="Recargar" aria-label="Recargar" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button type="button" id="salirTop" class="ib" hidden title="Cerrar sesión" aria-label="Cerrar sesión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></span></header>
+<header><b><button type="button" id="menuBtn" class="ib mnb" hidden aria-label="Abrir menú" onclick="abrirCajon()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><img class="logo" data-marca="logo" alt=""><span class="tit titL" data-marca="t"></span><span class="tit titC" data-marca="s"></span></b><span style="display:flex;align-items:center;gap:10px"><button type="button" id="aParte" class="sec" hidden style="width:auto;min-height:34px;padding:2px 12px;font-weight:800" onclick="irParte()">Parte diario</button><span id="quien"></span><button type="button" id="cuentaBtn" class="ib" hidden title="Mi cuenta" aria-label="Mi cuenta" onclick="if (!$('panel').hidden) abrirCuenta()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button><button type="button" id="recargar" class="ib" title="Recargar" aria-label="Recargar" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button type="button" id="salirTop" class="ib" hidden title="Cerrar sesión" aria-label="Cerrar sesión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></span></header>
 <div id="cajon" class="cjOv" hidden onclick="if (event.target === this) cerrarCajon()"><nav class="cjP" aria-label="Menú del Dashboard"><div class="cjTop"><div><b>Menú</b><small id="cajonQuien"></small></div><button type="button" class="cjX" onclick="cerrarCajon()">✕ Cerrar</button></div><div id="cajonBody" class="cjB"></div></nav></div>
 <div id="nav" class="bar" hidden></div>
 <div id="nav2" class="bar" hidden style="margin-top:-4px"></div>
@@ -788,6 +788,8 @@ async function api(d, ms) {
   try { const tx = await (await fetch(API, { method: 'POST', body: JSON.stringify(d), signal: ctrl.signal })).text(); const ms1 = Math.round(performance.now() - t0); (window.PERF_API = window.PERF_API || []).push({ accion: d && d.accion, ms: ms1, kb: Math.round(tx.length / 1024) }); if (window.PERF_API.length > 60) window.PERF_API.shift(); return JSON.parse(tx); }
   finally { clearTimeout(t); if (av) av.fin(); }
 }
+function mostrarParte() { try { $('aParte').hidden = !(D && D.reporta); } catch (e) {} }
+function irParte() { try { localStorage.setItem('pd_desde_admin', LLAVE); } catch (e) {} location.href = 'index.html'; }
 function salir() { try { const cl = $('cambioLlave'); if (cl) cl.hidden = true; } catch (e) {} try { FDB.clear(); } catch (e) {} CDB.del('admin'); CDB.del('admin_tr'); CDB.del('admin_mq'); CDB.del('admin_oe'); CDB.del('admin_oe_formatos'); OEFM = null; TR = null; MQ = null; OE = null; IMG.forEach(v => URL.revokeObjectURL(v.url)); IMG.clear(); FT = []; try { localStorage.removeItem('adm'); sessionStorage.removeItem('adm'); } catch (e) {} LLAVE = ''; D = null; { const ar = $('arbolAdm'); if (ar) { ar.textContent = ''; ar.hidden = true; } } $('salirTop').hidden = true; { const mb = $('menuBtn'); if (mb) mb.hidden = true; const cb2 = $('cuentaBtn'); if (cb2) cb2.hidden = true; } cerrarCajon(); $('panel').hidden = true; $('nav').hidden = true; $('nav2').hidden = true; $('login').hidden = false; $('quien').textContent = ''; $('llave').value = ''; try { $('llave').setAttribute('autocomplete', 'off'); } catch (e) {}
   document.querySelectorAll('[data-m]').forEach(x => { x.hidden = true; }); ['trTop', 'trTabs', 'trBody'].forEach(i => { const e = $(i); if (e) e.textContent = ''; });
   const af = $('acFrame'); if (af) af.remove(); ACINI = false; const bn = $('bannerCarga'); if (bn) bn.hidden = true; ['nav', 'nav2', 'nav3', 'nav4'].forEach(i => { const e = $(i); if (e) { e.textContent = ''; e.hidden = true; } }); $('detalle').hidden = true; $('visor').hidden = true; }
@@ -877,7 +879,7 @@ function cuMiCuenta(c) {
   c.appendChild(h('div', { class: 'cuF' },
     fila('Nombre de usuario', h('div', {}, h('div', { class: 'cuNom' }, inp, h('button', { type: 'button', onclick: () => { if (inp.value.trim() && inp.value.trim() !== y.nombre) cuGuardarNombre('', inp.value, msg); } }, 'Guardar nombre')), msg)),
     fila('Código único', h('span', {}, h('b', { style: 'font-size:16px;color:#223' }, y.cod || '—'), h('span', { class: 'small ayu' }, '  lo crea el sistema y no cambia aunque cambie la llave'))),
-    fila('Rol', y.rol), fila('Estado', y.estado), fila('Equipo de', y.equipo || '—'), fila('Responsabilidad', y.resp || '—'),
+    fila('Rol', y.rol), fila('Estado', y.estado), y.admin && y.reporta ? fila('Parte diario', 'También reporta con esta llave') : null, fila('Equipo de', y.equipo || '—'), fila('Responsabilidad', y.resp || '—'),
     fila('Puede ver', cuChips(y.mod, 'Todo')),
     fila('Puede editar', cuChips(y.edita, 'Solo ver')),
     fila('Mi llave', h('div', {}, h('div', { style: 'font-weight:700;color:' + (d !== null && d < 30 ? '#b36b00' : '#0a7a32') }, cuVence(y)), h('div', { style: 'margin-top:6px' }, h('button', { type: 'button', onclick: cambiarLlaveVoluntario }, '🔑 Cambiar mi llave')))),
@@ -899,7 +901,7 @@ function cuEditor(c, u) {
   const nom = h('input', { type: 'text', value: u.nombre, maxlength: '60', style: 'width:100%;margin:0 0 8px' });
   const est = h('select', { style: 'width:auto;margin:0 0 8px' }, ['ACTIVO', 'INACTIVO'].map(x => h('option', { value: x, selected: x === u.estado ? 'selected' : null }, x)));
   const caja = on => { const i = h('input', { type: 'checkbox' }); i.checked = !!on; return i; };
-  const cv = {}, ce = {}, adm = !!u.admin;
+  const cv = {}, ce = {}, adm = !!u.admin, repCk = caja(u.reporta);
   CU_VIS.forEach(([m]) => { const V = cuVistasDe(u.mod, m, true), E = adm ? cuVistasDe(u.edita, m, false) : []; cv[m] = { m: caja(V.length), v: {} }; ce[m] = { m: caja(E.length), v: {} };
     CU_VIEWS[m].forEach(([k]) => { cv[m].v[k] = caja(V.indexOf(k) >= 0); ce[m].v[k] = caja(E.indexOf(k) >= 0); }); });
   const resumen = h('div', { class: 'cuRes' });
@@ -933,7 +935,7 @@ function cuEditor(c, u) {
       if (nom.value.trim() !== u.nombre) { prog(15, 'Guardando el nombre…'); const ok = await cuGuardarNombre(u.cod, nom.value, msg); if (!ok) { fin(); barra.hidden = true; return; } }
       pct = 35; prog(pct, 'Aplicando los permisos…');
       tm = setInterval(() => { if (pct < 90) { pct += 3; prog(pct, 'Aplicando los permisos…'); } }, 400);
-      const campos = { estado: est.value, mod: ver }; if (adm) campos.edita = ed;
+      const campos = { estado: est.value, mod: ver }; if (adm) { campos.edita = ed; if (!u.super) campos.reporta = repCk.checked; }
       const r = await api({ accion: 'admin_cuenta_permisos', llave: LLAVE, cod: u.cod, campos: campos }, 60000);
       if (!r || !r.ok) { fin(); barra.hidden = true; msg.textContent = (r && r.mensaje) || 'No se pudo guardar.'; return; }
       clearInterval(tm); tm = null; prog(100, '✔ Cambios aplicados');
@@ -951,7 +953,8 @@ function cuEditor(c, u) {
   const bt = (t, f) => h('button', { type: 'button', class: 'sec', style: 'width:auto;min-height:32px;padding:0 12px', onclick: f }, t);
   refrescar();
   c.appendChild(h('div', { class: 'cuEd' }, h('b', {}, 'Editar ' + u.cod + ' · ' + u.rol), h('div', { style: 'margin:8px 0 2px;font-weight:700;font-size:13px' }, 'Nombre de usuario'), nom,
-    h('div', { style: 'font-weight:700;font-size:13px' }, 'Estado ', est), mx,
+    h('div', { style: 'font-weight:700;font-size:13px' }, 'Estado ', est),
+    adm && !u.super ? h('label', { style: 'display:flex;gap:8px;align-items:flex-start;margin:8px 0 4px;font-size:13px;font-weight:700' }, repCk, h('span', {}, 'También reporta el parte diario con esta llave', h('span', { class: 'small', style: 'display:block;font-weight:400' }, 'Al entrar elige entre Dashboard y Parte diario. Cuenta en el control diario de partes.'))) : null, mx,
     h('div', { style: 'display:flex;gap:8px;margin:6px 0;flex-wrap:wrap' }, bt(adm ? 'Ver todo' : 'Todas las apps', () => todo(true, false)), adm ? bt('Ver y editar todo', () => todo(true, true)) : null, bt('Quitar todo', () => todo(false, false))),
     resumen,
     h('div', { class: 'small', style: 'margin-top:6px' }, (adm ? 'Marcar una app marca todas sus vistas. Editar incluye ver. Sin editar marcado, solo mira. ' : '') + 'Un usuario INACTIVO no entra a ninguna aplicación. La llave no se toca desde aquí.'),
@@ -991,7 +994,7 @@ async function entrar() {
     $('loginmsg').textContent = 'Cargando datos…';
     const c0 = await CDB.get('admin'); // datos guardados de la última vez: se muestran ya y se actualizan por detrás
     if (c0 && c0.llave === l && c0.r && c0.r.ok) {
-      D = c0.r; DT = c0.t; try { filtrarVistas(); } catch (e) {} $('quien').textContent = D.nombre; revisarCambioLlave(); $('login').hidden = true; $('panel').hidden = false; $('salirTop').hidden = false; $('loginmsg').textContent = ''; $('entrar').disabled = false;
+      D = c0.r; DT = c0.t; try { filtrarVistas(); } catch (e) {} $('quien').textContent = D.nombre; mostrarParte(); revisarCambioLlave(); $('login').hidden = true; $('panel').hidden = false; $('salirTop').hidden = false; $('loginmsg').textContent = ''; $('entrar').disabled = false;
       try { pintar(); if ($('acFrame')) enviarAc(MOD === 'acero'); } catch (e) {}
       avisoDatos('Actualizando… (datos de ' + horaTxt(c0.t) + ')');
       cargar(true).then(ok => { if (!ok && !D) salir(); }).catch(() => {});
@@ -1023,7 +1026,7 @@ async function cargar(primera) {
     { const c = {}; (r.ACTIVIDAD || []).forEach(x => { c[x.id] = (c[x.id] || 0) + 1; if (!x.an) x.an = c[x.id]; }); } // numero real de la actividad (1..N en orden); el servidor nuevo ya lo manda
     const fotosR = Array.isArray(r.fotos) ? r.fotos : null; delete r.fotos; // las fotos no se guardan en la copia local (se piden siempre frescas)
     const tenia = !!D; D = r; DT = Date.now(); try { filtrarVistas(); } catch (e) {} CDB.set('admin', { llave: LLAVE, t: DT, r: r });
-    $('quien').textContent = r.nombre; revisarCambioLlave();
+    $('quien').textContent = r.nombre; mostrarParte(); revisarCambioLlave();
     const y = window.scrollY; pintar(); if (tenia) window.scrollTo(0, y); // al actualizar no se mueve la pantalla
     if (fotosR) cargarFotos(Promise.resolve({ ok: true, fotos: fotosR })); else cargarFotos(); // servidor anterior: pide las fotos aparte
     if (primera && !TR && !TRP && MOD !== 'transportes') { // Transportes se prepara DESPUÉS de mostrar los datos principales, para no competir por el servidor
@@ -3165,13 +3168,15 @@ function oeTablas(L) {
     act: { nombre: 'Por actividad', cols: ['Hito', 'Paquete', 'Actividad', 'Und', 'Registros', 'Cantidad total'], rows: oeGrupos(L, r => [oeHitoTxt(r.hito), r.paquete || '', r.actividad || '', r.und || '']).map(a => a.k.concat([a.n, oeR(a.t)])) },
     red: { nombre: 'Por tipo de red', cols: ['Tipo de red', 'Hito', 'Actividad', 'Und', 'Registros', 'Cantidad total'], rows: oeGrupos(L.filter(r => r.red), r => [r.red, oeHitoTxt(r.hito), r.actividad || '', r.und || '']).map(a => a.k.concat([a.n, oeR(a.t)])) },
     top: { nombre: 'Por usuario', cols: ['Usuario', 'Und', 'Registros', 'Cantidad total'], rows: oeGrupos(L, r => [nomTop(r.topografo, r.llave), r.und || '']).map(a => a.k.concat([a.n, oeR(a.t)])) },
-    dia: { nombre: 'Por día', cols: ['Fecha de ejecución', 'Registros', 'Usuarios'], rows: Object.keys(L.reduce((o, r) => { (o[r.fecha] = o[r.fecha] || []).push(r); return o; }, {})).sort().map(f => { const x = L.filter(r => r.fecha === f); return [fmtF(f), x.length, new Set(x.map(r => r.llave)).size]; }) }
+    dia: { nombre: 'Por día', cols: ['Fecha de la obra', 'Registros', 'Usuarios'], rows: Object.keys(L.reduce((o, r) => { (o[r.fecha] = o[r.fecha] || []).push(r); return o; }, {})).sort().map(f => { const x = L.filter(r => r.fecha === f); return [fmtF(f), x.length, new Set(x.map(r => r.llave)).size]; }) }
   };
 }
 // Columnas del Excel de O. Ejecutada: [título, campo, ancho]. Campo null = bloqueado (ID, topógrafo, GPS); Total es fórmula.
 // Columnas del Excel de O. Ejecutada. Verde = se edita · azul = sale solo del centro de costo (fórmula) · gris = solo lectura. Tres bloques: lo principal, «Más datos» (agrupado) y «Control de cambios» (agrupado); las auxiliares van ocultas.
 const OE_XL = [['ID', null, 16],
-  ['Fecha de ejecución', 'fecha', 12],
+  ['Fecha de la obra', 'fecha', 14],
+  ['Fecha del reporte', null, 17],
+  ['Días de diferencia', null, 11],
   ['Usuario', null, 19],
   ['Hito', 'hito', 18],
   ['Tipo de red', 'red', 22],
@@ -3191,7 +3196,6 @@ const OE_XL = [['ID', null, 16],
   ['Total', null, 10],
   ['Observaciones', 'obs', 30],
   ['Cuadrilla', null, 16],
-  ['Fecha de registro', null, 17],
   ['Ejecutó', null, 13],
   ['Contratista / proveedor', null, 22],
   ['Factor', null, 8],
@@ -3216,7 +3220,7 @@ const OE_XL = [['ID', null, 16],
   ['· Und del reporte', null, 8],
   ['· C. costo del reporte', null, 12]];
 const OE_AUTO = ['Verificación', 'Paquete', 'Actividad', 'Und', 'Total']; // columnas con fórmula
-const OE_G1 = ['Cuadrilla', 'Fecha de registro', 'Ejecutó', 'Contratista / proveedor', 'Factor', 'Latitud', 'Longitud', 'Precisión GPS (m)', 'Fotos', 'Formato semanal'], OE_G2 = ['Estado', 'Revisado por', 'Fecha de revisión', 'Motivo de la revisión', 'C. costo reasignado', 'Reasignado por · cuándo']; // columnas agrupadas (cerradas al abrir)
+const OE_G1 = ['Cuadrilla', 'Ejecutó', 'Contratista / proveedor', 'Factor', 'Latitud', 'Longitud', 'Precisión GPS (m)', 'Fotos', 'Formato semanal'], OE_G2 = ['Estado', 'Revisado por', 'Fecha de revisión', 'Motivo de la revisión', 'C. costo reasignado', 'Reasignado por · cuándo']; // columnas agrupadas (cerradas al abrir)
 // Dos fechas por registro: «fecha» = día en que se ejecutó la obra (la elige el topógrafo); «creado» = fecha y hora reales en que se guardó (la pone el servidor y nunca se edita)
 const oeTsF = t => { t = String(t || ''); return /^\d{4}-\d{2}-\d{2}/.test(t) ? t.slice(8, 10) + '/' + t.slice(5, 7) + '/' + t.slice(0, 4) + (t.length > 10 ? ' ' + t.slice(11, 16) : '') : ''; };
 const oeRegTxt = r => oeTsF(r.creado) || '—';
@@ -3225,7 +3229,7 @@ const ccKey = c => String(c || '').toUpperCase().replace(/\s+/g, '');
 const ccEstDe = c => ((OE && OE.ccest) || {})[ccKey(c)] || null;
 const ccInact = c => { const e = ccEstDe(c); return !!(e && e.estado === 'INACTIVO'); };
 const oeTarde = r => { const c = String(r.creado || '').slice(0, 10), f = String(r.fecha || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(c) || !/^\d{4}-\d{2}-\d{2}$/.test(f)) return 0; const d = Math.round((Date.parse(c) - Date.parse(f)) / 864e5); return d > 0 ? d : 0; };
-const OE_CAMPO_TXT = { fecha: 'Fecha de ejecución', hito: 'Hito', red: 'Tipo de red', uf: 'UF', costado: 'Costado', abIni: 'Abscisa inicial', abFin: 'Abscisa final', paquete: 'Paquete', cc: 'C. costos', actividad: 'Actividad', und: 'Und', largo: 'Largo', ancho: 'Ancho', alto: 'Alto', cantidad: 'Cantidad', descuento: 'Descuento', obs: 'Observaciones', total: 'Total' };
+const OE_CAMPO_TXT = { fecha: 'Fecha de la obra', hito: 'Hito', red: 'Tipo de red', uf: 'UF', costado: 'Costado', abIni: 'Abscisa inicial', abFin: 'Abscisa final', paquete: 'Paquete', cc: 'C. costos', actividad: 'Actividad', und: 'Und', largo: 'Largo', ancho: 'Ancho', alto: 'Alto', cantidad: 'Cantidad', descuento: 'Descuento', obs: 'Observaciones', total: 'Total' };
 async function xlsxOe() {
   const L = oeFiltrados(); if (!L.length) { avisoDatos('No hay registros con este filtro'); return; }
   banner('Preparando Excel…');
@@ -3273,6 +3277,7 @@ async function xlsxOe() {
   nota('UF', 'Elige de la lista. Mantenimiento = UF0; los demás UF1 a UF7. Debe ser la UF del centro de costo.');
   nota('C. costos', 'Elige el centro de costo (la lista trae los del hito y la UF de este registro; también puedes escribir otro código de la hoja 3). La actividad, la unidad y el paquete se llenan solos.');
   nota('Verificación', '✔ = hito, UF, tipo de red y centro de costo corresponden entre sí. Si dice otra cosa, corrige esa fila antes de subir el Excel.');
+  nota('Fecha de la obra', 'Día en que se hizo la obra. La app OE solo recibe reportes de hoy, así que debe ser igual a la fecha del reporte; si la oficina la corrige aquí, queda registrado.'); nota('Fecha del reporte', 'Día y hora en que el usuario subió el reporte desde la app. Lo pone el sistema y no se cambia.'); nota('Días de diferencia', '0 = se reportó el mismo día de la obra. Un número mayor son los días que pasaron entre la obra y el reporte (solo reportes anteriores al 7-dic o corregidos por la oficina).');
   nota('Estado', 'Por revisar = la oficina aún no la ha revisado (cuenta igual en los cálculos) · Aprobado = revisada y bien · Corregido = la oficina cambió algo · Anulado = no cuenta.');
   ['Paquete', 'Actividad', 'Und'].forEach(t => nota(t, 'Sale solo del centro de costo (no se escribe).'));
   const K = { C: col('C. costos'), E: col('Estado'), U: col('UF'), H: col('Hito'), R: col('Tipo de red'), Zh: col('· Cód. hito'), Zm: col('· Fila C. costo'), Zg: col('· Grupo'), Zp: col('· Paquete del reporte'), Za: col('· Actividad del reporte'), Zu: col('· Und del reporte'), Zc: col('· C. costo del reporte') };
@@ -3283,7 +3288,7 @@ async function xlsxOe() {
     const redOk = (hc === '2.11' || hc === '2.12') && red && oeU(red) !== 'CAPEX' && AR.redes.some(y => oeU(y) === oeU(red)), gr = !hc ? '' : hc === 'MANT' ? 'MANT' : redOk ? 'R|' + red : hc + '|' + (r.uf || '');
     const pqG = x && gr && x[9][gr] ? x[9][gr] : '', pq = !x ? oeSinProv(r.paquete) : pqG ? pqG : (fila > nF3 && x[4] ? x[4] : oeSinProv(r.paquete)); 
     const ccTxt = 'TRIM(' + f(K.C) + ')';
-    const V = { 'ID': r.id, 'Fecha de ejecución': p.length === 3 ? new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])) : r.fecha, 'Usuario': nomTop(r.topografo, r.llave), 'Estado': oeRev(r)[1], 'Hito': hito, 'Tipo de red': red, 'UF': r.uf || '', 'C. costos': r.cc || '',
+    const V = { 'ID': r.id, 'Fecha de la obra': p.length === 3 ? new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])) : r.fecha, 'Usuario': nomTop(r.topografo, r.llave), 'Estado': oeRev(r)[1], 'Hito': hito, 'Tipo de red': red, 'UF': r.uf || '', 'C. costos': r.cc || '',
       'Verificación': { formula: 'IF(' + f(K.E) + '="Anulado","—",IF(' + f(K.Zh) + '="","Falta el hito",IF(IF(' + f(K.Zh) + '="MANT",' + f(K.U) + '<>"UF0",COUNTIF(lsUF7,' + f(K.U) + ')=0),"UF no corresponde al hito",IF(OR(' + ccTxt + '="",UPPER(' + ccTxt + ')="NUEVA"),"Falta centro de costo",IF(' + f(K.Zm) + '=0,"El centro de costo no está en la hoja 3",IF(COUNTIFS(ccCod,' + ccTxt + ',ccHitos,' + f(K.H) + ')=0,"El centro de costo no existe en este hito",IF(AND(LEN(INDEX(ccUF,' + f(K.Zm) + ')&"")>0,UPPER(' + f(K.U) + ')<>UPPER(INDEX(ccUF,' + f(K.Zm) + ')&"")),"UF no corresponde al centro de costo",IF(AND(COUNTIFS(ccCod,' + ccTxt + ',ccEst,"INACTIVO")>0,UPPER(' + ccTxt + ')<>UPPER(' + f(K.Zc) + ')),"Centro de costo INACTIVO: elige otro","✔"))))))))', result: an ? '—' : (oeVerifica(y => CAT[y] || null, AR, { hito: hc, red: red, uf: r.uf, cc: r.cc }) || '✔') },
       'Paquete': { formula: 'IF(' + f(K.Zm) + '=0,' + f(K.Zp) + ',IFERROR(INDEX(lsPV,MATCH(' + f(K.Zg) + '&"|"&' + ccTxt + ',lsPK,0))&"",IF(AND(' + f(K.Zm) + '>' + nF3 + ',LEN(INDEX(ccPaq,' + f(K.Zm) + ')&"")>0),INDEX(ccPaq,' + f(K.Zm) + ')&"",' + f(K.Zp) + ')))', result: pq },
       'Actividad': { formula: 'IF(' + f(K.Zm) + '=0,' + f(K.Za) + ',IF(LEN(INDEX(ccAct,' + f(K.Zm) + ')&"")>0,INDEX(ccAct,' + f(K.Zm) + ')&"",' + f(K.Za) + '))', result: x && x[0] ? x[0] : (r.actividad || '') },
@@ -3292,7 +3297,7 @@ async function xlsxOe() {
       'Largo': num(r.largo), 'Ancho': num(r.ancho), 'Alto': num(r.alto),
       'Cantidad': dims ? { formula: 'ROUND(PRODUCT(' + col('Largo') + n + ':' + col('Alto') + n + '),2)', result: num(r.cantidad) } : num(r.cantidad), 'Descuento': num(r.descuento) || 0,
       'Total': { formula: 'ROUND((' + col('Cantidad') + n + '-' + col('Descuento') + n + ')*IF(' + col('Factor') + n + '="",1,' + col('Factor') + n + '),2)', result: num(r.total) }, 'Observaciones': r.obs || '',
-      'Cuadrilla': r.cuad || '', 'Fecha de registro': oeRegTxt(r), 'Ejecutó': r.competencia || MARCA.s || '', 'Contratista / proveedor': r.comp_det || '', 'Factor': num(r.factor) || 1,
+      'Cuadrilla': r.cuad || '', 'Fecha del reporte': oeRegTxt(r), 'Días de diferencia': oeTarde(r), 'Ejecutó': r.competencia || MARCA.s || '', 'Contratista / proveedor': r.comp_det || '', 'Factor': num(r.factor) || 1,
       'Latitud': num(r.lat), 'Longitud': num(r.lon), 'Precisión GPS (m)': num(r.prec), 'Fotos': r.nfotos || 0, 'Formato semanal': r.formato || '', 'Última modificación': oeTsF(r.actualizado),
       'Revisado por': r.rev_por || '', 'Fecha de revisión': oeTsF(r.rev_ts), 'Motivo de la revisión': r.rev_motivo || '', 'C. costo reasignado': r.cc_re || '', 'Reasignado por · cuándo': [r.cc_re_por, oeTsF(r.cc_re_ts)].filter(Boolean).join(' · '),
       '· Cód. hito': { formula: 'IFERROR(INDEX(lsHC,MATCH(' + f(K.H) + ',lsH,0)),"")', result: hc },
@@ -3300,7 +3305,7 @@ async function xlsxOe() {
       '· Grupo': { formula: 'IF(' + f(K.Zh) + '="","",IF(' + f(K.Zh) + '="MANT","MANT",IF(AND(OR(' + f(K.Zh) + '="2.11",' + f(K.Zh) + '="2.12"),' + f(K.R) + '<>"",' + f(K.R) + '<>"CAPEX",COUNTIF(lsRed,' + f(K.R) + ')>0),"R|"&' + f(K.R) + ',' + f(K.Zh) + '&"|"&' + f(K.U) + ')))', result: gr },
       '· Paquete del reporte': oeSinProv(r.paquete), '· Actividad del reporte': r.actividad || '', '· Und del reporte': r.und || '', '· C. costo del reporte': r.cc || '' };
     const row = ws.addRow(OE_XL.map(y => V[y[0]]));
-    row.getCell(ix('Fecha de ejecución')).numFmt = 'dd/mm/yyyy'; row.getCell(ix('Fecha de registro')).font = { color: { argb: 'FF5B6B78' } };
+    row.getCell(ix('Fecha de la obra')).numFmt = 'dd/mm/yyyy'; row.getCell(ix('Fecha del reporte')).font = { color: { argb: 'FF5B6B78' } };
     OE_XL.forEach(([t, campo], c) => { const ce = row.getCell(c + 1), libre = campo && !(t === 'Cantidad' && dims); if (OE_AUTO.indexOf(t) >= 0) ce.fill = celAuto; else if (!libre) ce.fill = gris; });
   });
   const last = R.length + 1, rango = t => col(t) + '2:' + col(t) + last, dv = (t, o) => { ws.dataValidations.add(rango(t), Object.assign({ showErrorMessage: true, errorStyle: 'stop' }, o)); };
@@ -3313,7 +3318,7 @@ async function xlsxOe() {
   // Medidas: número mayor o igual a 0. En subcuentas (hito 2.11/2.12 y red distinta de CAPEX): UN solo enteros; las demás unidades, hasta 2 decimales
   ['Largo', 'Ancho', 'Alto', 'Descuento'].forEach(t => dv(t, { type: 'decimal', operator: 'greaterThanOrEqual', allowBlank: true, formulae: [0], errorTitle: t, error: 'Escribe un número mayor o igual a 0' }));
   dv('Cantidad', { type: 'decimal', operator: 'greaterThan', allowBlank: true, formulae: [0], errorTitle: 'Cantidad', error: 'Escribe un número mayor que 0' });
-  dv('Fecha de ejecución', { type: 'date', operator: 'lessThanOrEqual', allowBlank: false, formulae: ['TODAY()'], errorTitle: 'Fecha', error: 'Escribe una fecha válida (dd/mm/aaaa). No puede ser futura' });
+  dv('Fecha de la obra', { type: 'date', operator: 'lessThanOrEqual', allowBlank: false, formulae: ['TODAY()'], errorTitle: 'Fecha', error: 'Escribe una fecha válida (dd/mm/aaaa). No puede ser futura' });
   // 3. Centros de costo = el diccionario (un renglón por código). Para uno nuevo se escribe al final de esta hoja y luego se elige en «2. Registros OE».
   const w3c = wb.addWorksheet('3. Centros de costo', { views: [{ state: 'frozen', ySplit: 1 }] }), amar = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF8E1' } };
   w3c.columns = [['Código', 13], ['Actividad', 60], ['Und', 7], ['UF', 6], ['Hito', 40], ['Paquete', 40], ['Estado', 12], ['Origen', 34], ['Creado (fecha y hora)', 19]].map(x => ({ header: x[0], width: x[1] }));
@@ -3344,7 +3349,7 @@ async function xlsxOe() {
   // 3. Control de cambios
   const ids = new Set(L.map(r => r.id)), CB = (OE.cambios || []).filter(x => ids.has(x.id)).sort((a, b) => b.ts.localeCompare(a.ts));
   const w3 = wb.addWorksheet('4. Control de cambios', { views: [{ state: 'frozen', ySplit: 1 }] });
-  w3.columns = [['Fecha del cambio', 19], ['ID', 17], ['Fecha del registro', 12], ['Usuario', 20], ['Campo', 16], ['Antes', 34], ['Después', 34], ['Cambió', 22], ['Motivo', 30]].map(x => ({ header: x[0], width: x[1] }));
+  w3.columns = [['Fecha del cambio', 19], ['ID', 17], ['Fecha de la obra', 12], ['Usuario', 20], ['Campo', 16], ['Antes', 34], ['Después', 34], ['Cambió', 22], ['Motivo', 30]].map(x => ({ header: x[0], width: x[1] }));
   const h3 = w3.getRow(1); h3.font = { bold: true, color: { argb: 'FFFFFFFF' } }; h3.eachCell(ce => { ce.fill = verde; });
   CB.forEach(x => w3.addRow([x.ts, x.id, fmtF(x.fecha), x.top, OE_CAMPO_TXT[x.campo] || x.campo, x.campo === 'hito' ? oeHitoTxt(x.antes) : x.antes, x.campo === 'hito' ? oeHitoTxt(x.despues) : x.despues, x.por, x.motivo]));
   if (!CB.length) w3.addRow(['Sin cambios registrados para estos registros']);
@@ -3757,7 +3762,7 @@ function pintarOe() {
       OE.editor ? h('button', { style: 'background:#0a7a32;color:#fff;border:0', onclick: () => file.click() }, '⬆ Subir Excel modificado') : null, file,
       OE.editor ? h('button', { class: 'sec', title: 'Elegir una carga de Excel y deshacerla', onclick: () => oeLotesVer() }, '↩ Deshacer una carga') : null,
       h('span', { class: 'small' }, (nS ? '🟠 ' + nS + ' sin centro de costo. ' : ''), h('span', { class: 'ayu' }, OE.editor ? 'Edita el Excel (menos el ID) y súbelo: verás los cambios antes de aplicar.' : 'Solo el administrador de O. Ejecutada puede subir cambios.')))); }
-  const th = ['Ejecutada', 'ID', OEF.top ? null : 'Usuario', 'Hito', 'Red', 'UF · Costado', 'Abscisas', 'Actividad', 'Und', 'Total', 'Estado', ''];
+  const th = ['Fecha de la obra', 'Fecha del reporte', 'ID', OEF.top ? null : 'Usuario', 'Hito', 'Red', 'UF · Costado', 'Abscisas', 'Actividad', 'Und', 'Total', 'Estado', ''];
   const estadoOe = r => { const an = r.rev === 'RECHAZADO', txt = an ? '🔴 Anulado' : '🟢 Aprobado', tit = an ? 'Anulado por ' + (r.rev_por || '—') + (r.rev_motivo ? ': ' + r.rev_motivo : '') : (r.rev_por ? 'Revisado por ' + r.rev_por : 'Cuenta en los cálculos');
     if (!OE.editor) return h('span', { title: tit, style: 'font-weight:800;white-space:nowrap;color:' + (an ? '#b3261e' : '#0a7a32') }, txt);
     const sel = h('select', { title: tit, style: 'width:auto;min-height:32px;padding:2px 6px;font-weight:800;border-radius:8px;border:2px solid ' + (an ? '#b3261e' : '#0a7a32') + ';color:' + (an ? '#b3261e' : '#0a7a32') + ';background:' + (an ? '#fde7e6' : '#e3f4e8') }, h('option', { value: 'APROBADO' }, '🟢 Aprobado'), h('option', { value: 'RECHAZADO' }, '🔴 Anulado'));
@@ -3766,7 +3771,7 @@ function pintarOe() {
     return sel; };
   c.appendChild(h('div', { class: 'small', style: 'margin-bottom:6px' }, L.length + ' registros' + (L.length > vis.length ? ' · se muestran ' + vis.length + ', el Excel trae todos' : '')));
   c.appendChild(h('div', { class: 'tw' }, h('table', {}, h('thead', {}, h('tr', {}, th.filter(t => t !== null).map(t => h('th', {}, t)))), h('tbody', {}, vis.map(r => h('tr', { style: r.rev === 'RECHAZADO' ? 'opacity:.55;text-decoration:line-through' : '' },
-    h('td', { style: 'white-space:nowrap' }, fmtF(r.fecha), oeTarde(r) ? h('span', { title: 'Registrada ' + oeTarde(r) + ' día(s) después de ejecutada', style: 'display:inline-block;margin-left:4px;background:#fff1e0;color:#9a4a00;border-radius:8px;padding:0 6px;font-weight:800' }, '+' + oeTarde(r) + ' d') : null), h('td', { class: 'small', style: 'white-space:nowrap;font-family:ui-monospace,Consolas,monospace', title: 'Registrado ' + oeRegTxt(r) }, r.id), OEF.top ? null : h('td', {}, nomTop(r.topografo, r.llave)), h('td', {}, oeHitoTxt(r.hito)), h('td', {}, r.red || ''), h('td', {}, [r.uf, r.costado].filter(Boolean).join(' · ')), h('td', {}, oeAbs(r)), h('td', {}, r.actividad || '', r.rev === 'CORREGIDO' ? h('div', { class: 'small', style: 'color:#1565c0' }, '🔵 Corregido' + (r.rev_motivo ? ': ' + r.rev_motivo : '')) : null, oeSinCc(r) ? h('div', { class: 'small', style: 'color:#b35c00' }, '🟠 Sin centro de costo') : null), h('td', {}, r.und || ''),
+    h('td', { style: 'white-space:nowrap' }, fmtF(r.fecha)), h('td', { class: 'small', style: 'white-space:nowrap' }, oeRegTxt(r), oeTarde(r) ? h('span', { title: 'Reportada ' + oeTarde(r) + ' día(s) después de hacerse la obra', style: 'display:inline-block;margin-left:4px;background:#fff1e0;color:#9a4a00;border-radius:8px;padding:0 6px;font-weight:800' }, '+' + oeTarde(r) + ' d') : null), h('td', { class: 'small', style: 'white-space:nowrap;font-family:ui-monospace,Consolas,monospace', title: 'Registrado ' + oeRegTxt(r) }, r.id), OEF.top ? null : h('td', {}, nomTop(r.topografo, r.llave)), h('td', {}, oeHitoTxt(r.hito)), h('td', {}, r.red || ''), h('td', {}, [r.uf, r.costado].filter(Boolean).join(' · ')), h('td', {}, oeAbs(r)), h('td', {}, r.actividad || '', r.rev === 'CORREGIDO' ? h('div', { class: 'small', style: 'color:#1565c0' }, '🔵 Corregido' + (r.rev_motivo ? ': ' + r.rev_motivo : '')) : null, oeSinCc(r) ? h('div', { class: 'small', style: 'color:#b35c00' }, '🟠 Sin centro de costo') : null), h('td', {}, r.und || ''),
     h('td', { style: 'text-align:right;font-weight:700' }, oeFmt(oeNum(r.total !== '' && r.total != null ? r.total : r.cantidad))),
     h('td', {}, estadoOe(r), r.formato ? h('div', { class: 'small', style: 'color:#1b5e20;font-weight:700;white-space:nowrap', title: 'Ya está en un formato semanal cerrado' }, '📑 ' + r.formato) : null, r.competencia && r.competencia !== MARCA.s ? h('div', { class: 'small', style: 'color:#9a4a00;font-weight:700' }, r.competencia + (r.comp_det ? ': ' + r.comp_det : '')) : null),
     h('td', { style: 'white-space:nowrap' }, r.foto ? h('button', { class: 'sec sm', title: (r.nfotos || 1) + ' foto(s)', onclick: () => verFotoOe(r) }, '📷' + (r.nfotos > 1 ? ' ' + r.nfotos : '')) : null,
@@ -5591,6 +5596,7 @@ async function subirXlsOe(file) {
     const r = por[id]; if (!r) { errores.push('Fila ' + (i + 2) + ': el ID ' + id + ' no existe en las fechas filtradas (no se toca)'); return; }
     const campos = {}, dif = [], mal = [], anul = r.rev === 'RECHAZADO' || nrm(f['Estado']).toUpperCase() === 'ANULADO';
     OE_XL.forEach(([t0, k]) => { let t = t0;
+      if (k === 'fecha' && !(t in f) && 'Fecha de ejecución' in f) t = 'Fecha de ejecución'; // Excel descargados antes del cambio de nombre
       if (k === 'fecha' && !(t in f) && 'Fecha' in f) t = 'Fecha'; // Excel descargados antes del cambio de nombre
       if (!k || !(t in f) || k === 'actividad' || k === 'und') return; // Actividad y Und salen del centro de costo (se llenan solas)
       let nv = f[t], ant = r[k];

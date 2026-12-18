@@ -54,12 +54,24 @@ img.prev{width:100%;max-height:300px;object-fit:contain;border-radius:10px;backg
 .ini .preg{font-size:1rem;margin:4px 2px 6px}.ini .hs{grid-auto-rows:clamp(50px,calc((100dvh - 262px) / 5),80px)}.ini .hs .bg{height:100%;overflow:hidden;justify-content:center}.ini .hs{gap:6px;margin:0}.ini .hs .bg{padding:6px 3px 5px}.ini .hs .bg-i{font-size:1.3rem}.ini .hs .bg b{font-size:.74rem}
 main.oe:has(.ini){padding-top:8px;padding-bottom:12px}
 .act small.est{color:#0d5c2e;font-weight:700}
+#envio{position:fixed;inset:0;z-index:10000;background:rgba(18,32,43,.72);display:flex;align-items:center;justify-content:center;padding:24px}
+#envio[hidden]{display:none}
+#envio .caja{background:#fff;border-radius:14px;padding:22px 22px 20px;text-align:center;width:100%;max-width:340px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#envio .rueda{width:46px;height:46px;margin:0 auto;border:5px solid #d6dde3;border-top-color:#0a7f2e;border-radius:50%;animation:giroE .8s linear infinite}
+@keyframes giroE{to{transform:rotate(360deg)}}
+#envio .caja b{display:block;font-size:1.2rem;margin-top:12px;color:#12202b}
+#envio .barra{height:18px;background:#e2e8ee;border-radius:9px;overflow:hidden;margin:14px 0 6px}
+#envio .barra i{display:block;height:100%;width:0;background:#0a7f2e;border-radius:9px;transition:width .35s ease}
+#envPct{font-size:1.4rem;font-weight:800;color:#0a7f2e}
+#envio small{display:block;color:#5b6b78;margin-top:4px;font-size:.95rem}
+#envio strong{display:block;margin-top:12px;padding:10px;border-radius:8px;background:#fff4d6;color:#7a4b00;font-size:.95rem}
 </style>
 <script src="marca.js"></script>
 </head>
 <body>
 <div id="app"></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="envio" hidden role="alert" aria-live="assertive"><div class="caja"><div class="rueda"></div><b>Enviando tu registro a la oficina</b><div class="barra"><i id="envBar"></i></div><div id="envPct">0%</div><small id="envTxt">Preparando…</small><strong>⚠ No cierres la aplicación ni apagues la pantalla hasta que termine.</strong></div></div>
 <script src="acero/xlsx.js?v=284"></script>
 <script>
 function jpg1MB(cv, q) { var d = cv.toDataURL('image/jpeg', q); while (d.length > 1250000 && q > 0.35) { q -= 0.1; d = cv.toDataURL('image/jpeg', q); } if (d.length > 1250000) { var c2 = document.createElement('canvas'); c2.width = Math.round(cv.width * 0.7); c2.height = Math.round(cv.height * 0.7); c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height); return jpg1MB(c2, 0.6); } return d; } // toda foto queda < 1 MB
@@ -178,19 +190,41 @@ async function pedirDia() {
   } catch (e) { S.offline = true; }
   S.cargando = false; render();
 }
-async function sincronizar() {
-  if (!S.ses || S.busy || !navigator.onLine) return;
+/* Barra de envío: tapa toda la pantalla y no deja ir a ningún lado hasta que el registro llega a la oficina */
+const bloquearSalida = ev => { ev.preventDefault(); ev.returnValue = ''; return ''; };
+function envioUI(on, frac, txt) {
+  const e = $('#envio'); if (!e) return;
+  if (!on) { e.hidden = true; window.removeEventListener('beforeunload', bloquearSalida); return; }
+  const p = Math.round(Math.max(0, Math.min(1, frac || 0)) * 100);
+  e.hidden = false; window.addEventListener('beforeunload', bloquearSalida);
+  $('#envBar').style.width = p + '%'; $('#envPct').textContent = p + '%'; if (txt) $('#envTxt').textContent = txt;
+}
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+async function sincronizar(ui) {
+  if (!S.ses || !navigator.onLine) return { enviados: 0, rechazos: [], sinSenal: !navigator.onLine };
+  if (S.busy) { if (ui !== true) return { enviados: 0, rechazos: [], sinSenal: false }; for (let k = 0; k < 300 && S.busy; k++) await dormir(300); if (S.busy) return { enviados: 0, rechazos: [], sinSenal: false, ocupado: true }; }
   S.busy = true; render();
+  const res = { enviados: 0, rechazos: [], sinSenal: false };
+  let tmr = null, wl = null;
   try {
     const cola = (await DB.todos()).filter(x => x.llave === S.ses.llave);
+    if (ui === true) { envioUI(true, 0.05, 'Conectando con la oficina…'); try { if (navigator.wakeLock) wl = await navigator.wakeLock.request('screen'); } catch (e) {} }
+    let k = 0;
     for (const x of cola) {
-      const { llave, error, ...reg } = x;
-      let r; try { r = await llamar({ accion: 'oe_guardar', llave: S.ses.llave, reg }, 60000); } catch (e) { S.offline = true; break; }
-      if (r && (r.ok || r.codigo === 'REVISADO')) { await DB.quitar(x.id); if (r.codigo === 'REVISADO') toast(r.mensaje); }
-      else if (r && !r.ok) { x.error = r.mensaje || 'Error'; await DB.poner(x); }
+      const { llave, error, ...reg } = x, base = 0.05 + 0.9 * k / cola.length, tope = 0.05 + 0.9 * (k + 1) / cola.length, t0 = Date.now(), txt = cola.length > 1 ? 'Enviando el registro ' + (k + 1) + ' de ' + cola.length + '…' : 'Enviando el registro…';
+      if (ui === true) { envioUI(true, base, txt); tmr = setInterval(() => envioUI(true, base + (tope - base) * 0.9 * (1 - Math.exp(-(Date.now() - t0) / 6000)), txt), 400); }
+      let r; try { r = await llamar({ accion: 'oe_guardar', llave: S.ses.llave, reg }, 60000); } catch (e) { S.offline = true; res.sinSenal = true; clearInterval(tmr); break; }
+      clearInterval(tmr); k++;
+      if (r && (r.ok || r.codigo === 'REVISADO')) { await DB.quitar(x.id); res.enviados++; if (r.codigo === 'REVISADO') toast(r.mensaje); }
+      else if (r && !r.ok) { const m = r.codigo === 'PASADO' ? 'Es de un día anterior: ya no se puede subir. Descártalo.' : (r.mensaje || 'Error'); x.error = m; res.rechazos.push(m); await DB.poner(x); }
     }
-  } finally { S.busy = false; }
+    if (ui === true && !res.sinSenal) envioUI(true, 1, 'Listo');
+  } finally {
+    clearInterval(tmr); S.busy = false;
+    if (ui === true) { await dormir(450); envioUI(false); try { if (wl) await wl.release(); } catch (e) {} }
+  }
   await pedirDia(); if (S.tab === 'res') pedirMis();
+  return res;
 }
 /* Hojas de cálculo guardan "2.10" como número 2.1: se vuelve a su código de dos decimales */
 const normH = h => { const t = String(h == null ? '' : h).trim(); return /^\d\.\d$/.test(t) ? t + '0' : t; };
@@ -230,6 +264,8 @@ function vBandas() {
   let h = '';
   const pen = S.pend.length;
   if (S.offline) h += '<div class="banda warn">Sin conexión: se muestran los últimos datos guardados.</div>';
+  const viejos = S.pend.filter(x => x.fecha !== hoyISO()).length;
+  if (viejos) h += '<div class="banda warn"><span>⚠️ <b>' + viejos + (viejos === 1 ? ' registro es' : ' registros son') + ' de un día anterior</b> y ya no se pueden subir. Descártalos abajo.</span></div>';
   if (S.busy) h += '<div class="banda info"><span>Enviando registros…</span></div>';
   else if (pen) h += '<div class="banda warn"><span>📴 <b>' + pen + (pen === 1 ? ' registro' : ' registros') + ' por enviar.</b> Se envían solos con señal.</span><button class="btn chico" data-a="sync">Enviar</button></div>';
   if ((S.cargando || S.cargMis) && !S.busy) h += '<div class="banda info"><span>Actualizando datos…</span></div>';
@@ -562,10 +598,18 @@ async function guardar() {
     largo: n >= 1 ? num(f.largo) : '', ancho: n >= 2 ? num(f.ancho) : '', alto: n >= 3 ? num(f.alto) : '', cantidad: K.c, descuento: K.d, factor: K.fa, total: r2(K.t),
     lat: f.gps ? f.gps.lat : '', lon: f.gps ? f.gps.lon : '', prec: f.gps ? f.gps.prec : '', fotos: f.fotos, obs: String(f.obs || '').replace(/\s+/g, ' ').trim().slice(0, 300), llave: S.ses.llave, creado: new Date().toISOString().slice(0, 19).replace('T', ' ') };
   f.guardando = true; render();
-  await DB.poner(reg);               // primero queda guardado en el equipo; luego sube en segundo plano
-  S.pend = (await DB.todos()).filter(x => x.llave === S.ses.llave);
-  const ed = f.edit; cerrarForm(); toast(ed ? '✔ Cambios guardados' : '✔ Registro guardado'); render(); window.scrollTo(0, 0);
-  sincronizar();
+  envioUI(true, 0.03, 'Guardando tu registro…'); // desde aquí la pantalla queda bloqueada con la barra hasta que el registro llegue a la oficina
+  let res = null, ed = f.edit;
+  try {
+    await DB.poner(reg);               // primero queda guardado en el equipo; luego se envía
+    S.pend = (await DB.todos()).filter(x => x.llave === S.ses.llave);
+    cerrarForm(); render(); window.scrollTo(0, 0);
+    if (navigator.onLine) res = await sincronizar(true);
+  } finally { envioUI(false); }
+  if (res && res.ocupado) toast('Quedó guardado en el celular y se envía solo en unos segundos.');
+  else if (!res || res.sinSenal) toast('Sin señal. Quedó guardado en el celular y se envía solo al volver la señal, pero únicamente se acepta el mismo día.');
+  else if (res.rechazos.length) toast('No se pudo enviar: ' + res.rechazos[0]);
+  else toast(ed ? '✔ Cambios enviados a la oficina' : '✔ Registro enviado a la oficina');
 }
 
 document.addEventListener('submit', async ev => {
