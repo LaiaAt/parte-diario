@@ -1223,6 +1223,13 @@ async function marcarRev(x, estado) {
     TR.revisados = r.revisados; TR._rs = null; pintarTr();
   } catch (e) { alert('No se pudo conectar. Intenta de nuevo.'); }
 }
+// Material que no corresponde al sitio: se compara con el sitio YA estandarizado en el Dashboard (no con el texto de campo)
+function alMaterial(v) {
+  if (v.estado === 'ANULADO' || v.mov === 'RECIBE' || v.tipo_viaje === 'INTERNO') return '';
+  const t = String(v.material || '').toUpperCase(), tr = /DESCAPOTE/.test(t) ? 'EXC' : (/ESCOMBRO|RCD|DEMOLICI|EXCAVA|LIMO|ARCILLA|TIERRA NEGRA/.test(t) ? 'RCD' : ''); if (!tr) return '';
+  const d = desStd(v), S = (TR.sitios || []).find(x => nrm(x.n) === nrm(d)); if (!S || !Array.isArray(S.t) || !S.t.length) return '';
+  return S.t.indexOf(tr) < 0 ? 'Material no corresponde al sitio (' + d + ' no recibe ' + (tr === 'RCD' ? 'excavación, demolición ni escombros; solo descapote' : 'descapote') + ')' : '';
+}
 function sospechosos() {
   const V = TR.todos || TR.viajes, S = [], hoy = TR.hoy; // alertas sobre el 100 % de los registros, no solo el periodo
   if (TR._sp && TR._sp.rv === TR.revisados && TR._sp.v === V && TR._sp.n === V.length) return TR._sp.s; // misma lista mientras no cambien los datos (se pedía 3-4 veces por pantalla)
@@ -1234,18 +1241,16 @@ function sospechosos() {
     if (cond.size > 1) add('Volqueta con dos conductores', L[0].placa + ' el ' + fmtF(L[0].fecha) + ' con: ' + Array.from(cond).join(' / '), L, 'Conductores distintos el mismo día: ' + Array.from(cond).join(' / '));
   });
   V.forEach(v => {
-    if (/Material no corresponde|NO autorizado/.test(v.alertas)) add('Material / destino', v.alertas.split('; ').filter(a => /Material no corresponde|NO autorizado/.test(a)).join('; '), [v]);
+    { const am = alMaterial(v); if (am) add('Material / destino', v.placa + ': ' + am, [v], am); }
     if (/Placa (nueva|parecida)/.test(v.alertas)) add('Placa dudosa', v.placa + ': ' + v.alertas.split('; ').filter(a => /Placa/.test(a)).join('; '), [v], v.alertas.split('; ').filter(a => /Placa/.test(a)).join('; '));
     if (!String(v.material || '').trim() && v.estado !== 'ANULADO') add('Sin material', v.placa + ' · reporte ' + (repNum(v) || '—') + ' (' + fmtF(v.fecha) + ') · no se colocó el material transportado · registró ' + (v.creado_por || v.usuario || '—'), [v], 'No se colocó el material transportado');
     if (!TR.sin_albaran && !v.tiene_recibo && v.estado !== 'ANULADO') add('Sin foto de albarán', v.placa + ' · albarán ' + (v.n_valera || '—') + ' · ' + fmtF(v.fecha) + ' ' + (v.hora_salida || '') + ' · ' + oriV(v) + ' → ' + desV(v) + ' · registró ' + (v.creado_por || v.usuario || '—'), [v], 'Falta la foto del albarán');
   });
   (TR.sin_vol || []).forEach(v => add('Sin m³ de albarán', v.placa + ' · albarán ' + (v.n_valera || '—') + ' · ' + fmtF(v.fecha) + ' · ' + oriU(v) + ' → ' + desU(v) + ' · falta el volumen del albarán', [v], 'Falta el volumen (m³) del albarán'));
   (TR.sin_albaran || []).forEach(v => add('Sin foto de albarán', v.placa + ' · albarán ' + (v.n_valera || '—') + ' · ' + fmtF(v.fecha) + ' ' + (v.hora_salida || '') + ' · ' + oriU(v) + ' → ' + desU(v) + ' · registró ' + (v.creado_por || v.usuario || '—'), [v], 'Falta la foto del albarán'));
-  const pares = {}; V.forEach(v => { if (Number(v.km) > 0) { const k = oriV(v) + '→' + desV(v); (pares[k] = pares[k] || []).push(v); } });
-  Object.keys(pares).forEach(k => { const L = pares[k]; if (L.length < 3) return; const s = L.map(v => Number(v.km)).sort((a, b) => a - b), med = s[Math.floor(s.length / 2)]; L.forEach(v => { const x = Number(v.km); if (x > med * 2 || x < med * 0.5) add('Distancia atípica', v.placa + ': ' + nf1(x) + ' km en ' + k + ' (lo normal ≈ ' + nf1(med) + ' km)', [v], 'Declaró ' + nf1(x) + ' km; lo normal ≈ ' + nf1(med) + ' km'); }); });
-  const ufs = TR.ufs || [], sit = TR.sitios || [];
-  const mUf = new Map(), mSit = new Map(); ufs.forEach(u => { const k = String(u.uf); if (!mUf.has(k)) mUf.set(k, u); }); sit.forEach(x => { const k = x.n.toUpperCase(); if (!mSit.has(k)) mSit.set(k, x); });
-  V.forEach(v => { const uf = mUf.get(String(v.uf)), si = mSit.get(String(sitioDe(v)).toUpperCase()); if (uf && si && uf.lat !== '' && si.lat !== '' && si.lat !== undefined && Number(v.km) > 0) { const est = kmLinea(uf, si) * 1.3; if (Number(v.km) > est * 1.8 + 2 || Number(v.km) < est * 0.4 - 2) add('Distancia vs UF', v.placa + ': declaró ' + nf1(v.km) + ' km; UF ' + v.uf + ' → ' + v.destino + ' ≈ ' + nf1(est) + ' km', [v], 'Declaró ' + nf1(v.km) + ' km; lo estimado ≈ ' + nf1(est) + ' km'); } });
+  // Distancia: solo hay UNA alerta posible: la combinación UF ↔ sitio no existe en la tabla Origen/Destino (la distancia sale de esa tabla, nunca de lo que escribe el personal)
+  { const gk = {}; V.forEach(v => { if (v.estado === 'ANULADO') return; const m = msgKm(v); if (m) (gk[m] = gk[m] || []).push(v); });
+    Object.keys(gk).forEach(m => add('Falta distancia', m.replace(/ \(créala en Datos de viajes\)/, '') + ' · ' + gk[m].length + ' viaje' + (gk[m].length > 1 ? 's' : ''), gk[m], m.replace(/ \(créala en Datos de viajes\)/, '') + '. Créala en Datos de viajes → Origen/Destino')); }
   const PRI = t => t === 'Sin foto de albarán' ? 0 : t === 'Albarán repetido' ? 1 : 2;
   S.sort((a, b) => PRI(a.tipo) - PRI(b.tipo)); TR._sp = { rv: TR.revisados, v: V, n: V.length, s: S }; return S;
 }
@@ -1353,14 +1358,41 @@ function cardRepetido(x) {
   return caja;
 }
 // Tabla de alertas: una fila por viaje, con la columna «Qué pasa» y los botones al final
+const ALF = {}; // filtros y orden de cada tabla de alertas (se conservan al cambiar de vista)
+const alTxt = x => x && x.nodeType ? (x.textContent || '').trim() : String(x === undefined || x === null ? '' : x).trim();
 function tablaAl(c, cabs, filas) {
+  const key = 'k' + (TRSOSP || 'p'), E = ALF[key] = ALF[key] || { f: {}, s: null }, noF = i => !cabs[i] || cabs[i] === 'Acción';
+  const txt = filas.map(f => f.celdas.map(alTxt));
+  let idx = filas.map((f, r) => r).filter(r => Object.keys(E.f).every(i => E.f[i].has(txt[r][i])));
+  if (E.s) { const i = E.s.i, d = E.s.d, fe = cabs[i] === 'Fecha'; const kk = r => fe && filas[r].fk ? filas[r].fk : txt[r][i]; idx.sort((a, b) => { const x = kk(a), y = kk(b), n = !isNaN(parseFloat(x)) && !isNaN(parseFloat(y)) && /^[\d.,\s-]+$/.test(String(x) + String(y)); const q = n ? parseFloat(x) - parseFloat(y) : String(x).localeCompare(String(y), 'es', { numeric: true }); return q ? q * d : a - b; }); }
+  const menu = (i, btn) => {
+    document.querySelectorAll('.alMenu').forEach(m => m.remove());
+    const cnt = {}; filas.forEach((f, r) => { if (Object.keys(E.f).every(k => +k === i || E.f[k].has(txt[r][k]))) cnt[txt[r][i]] = (cnt[txt[r][i]] || 0) + 1; });
+    const vals = Object.keys(cnt).sort((a, b) => a.localeCompare(b, 'es', { numeric: true })), sel = E.f[i] ? new Set(E.f[i]) : new Set(vals);
+    const lista = h('div', { style: 'max-height:240px;overflow:auto;border:1px solid #cfd8dc;border-radius:8px;padding:4px;background:#fff' });
+    const bus = h('input', { type: 'search', placeholder: 'Buscar en esta columna', style: 'width:100%;margin:0 0 6px;padding:8px;font-size:14px' });
+    const ok = h('button', { type: 'button', style: 'margin:0 0 0 6px;width:auto;min-height:32px;padding:2px 16px;font-weight:800', onclick: () => { if (!sel.size) return; if (sel.size >= vals.length) delete E.f[i]; else E.f[i] = new Set(sel); m.remove(); pintarTr(); } }, 'Aceptar');
+    const aplica = () => { ok.disabled = !sel.size; ok.style.opacity = sel.size ? 1 : .45; };
+    const pinta = () => { lista.textContent = ''; const q = bus.value.trim().toLowerCase(); vals.filter(x => !q || x.toLowerCase().indexOf(q) >= 0).slice(0, 400).forEach(x => { const cb = h('input', { type: 'checkbox', style: 'width:18px;height:18px;margin:0 8px 0 0;flex:none' }); cb.checked = sel.has(x); cb.onchange = () => { cb.checked ? sel.add(x) : sel.delete(x); aplica(); };
+      lista.appendChild(h('label', { style: 'display:flex;align-items:center;padding:4px 6px;font-size:14px;cursor:pointer' }, cb, h('span', { style: 'flex:1' }, x || '(vacío)'), h('span', { style: 'color:#607d8b;font-size:12px;margin-left:8px' }, String(cnt[x])))); }); };
+    bus.oninput = pinta; pinta(); aplica();
+    const bt = (t, fn) => h('button', { type: 'button', class: 'sec sm', style: 'margin:0 4px 6px 0;width:auto;min-height:30px;padding:2px 10px', onclick: fn }, t);
+    const m = h('div', { class: 'alMenu', style: 'position:absolute;z-index:60;background:#fff;border:2px solid #0a5d27;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.28);padding:10px;width:270px' },
+      h('div', { style: 'font-weight:800;margin-bottom:6px' }, cabs[i]),
+      h('div', {}, bt('▲ Ordenar A→Z', () => { E.s = { i: i, d: 1 }; m.remove(); pintarTr(); }), bt('▼ Z→A', () => { E.s = { i: i, d: -1 }; m.remove(); pintarTr(); })),
+      bus, h('div', {}, bt('Marcar todo', () => { vals.forEach(x => sel.add(x)); pinta(); aplica(); }), bt('Quitar todo', () => { sel.clear(); pinta(); aplica(); })), lista,
+      h('div', { style: 'margin-top:8px;display:flex;justify-content:space-between' }, bt('Quitar filtros', () => { ALF[key] = { f: {}, s: null }; m.remove(); pintarTr(); }), h('div', {}, bt('Cancelar', () => m.remove()), ok)));
+    document.body.appendChild(m); const r = btn.getBoundingClientRect(); m.style.top = (window.scrollY + r.bottom + 4) + 'px'; m.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - 290)) + 'px';
+    setTimeout(() => { const f = ev => { if (!m.contains(ev.target) && ev.target !== btn) { m.remove(); document.removeEventListener('mousedown', f, true); } }; document.addEventListener('mousedown', f, true); }, 0);
+  };
   const tb = h('tbody');
-  filas.forEach(f => {
-    const tr = h('tr', { class: f.cls || '' }, f.celdas.map((x, i) => h('td', { class: (f.tdc && f.tdc[i]) || '' }, x)));
-    tb.appendChild(tr);
-    if (f.pan) { const dt = h('tr', { class: 'vdet', hidden: true }, h('td', { colspan: cabs.length }, f.pan)); new MutationObserver(() => { dt.hidden = !f.pan.childNodes.length; }).observe(f.pan, { childList: true }); tb.appendChild(dt); }
-  });
-  c.appendChild(h('div', { class: 'vTw' }, h('table', { class: 'vT' }, h('thead', {}, h('tr', {}, cabs.map(t => h('th', { style: 'cursor:default' }, t)))), tb)));
+  idx.slice(0, 1500).forEach(r => { const f = filas[r];
+    tb.appendChild(h('tr', { class: f.cls || '' }, f.celdas.map((x, i) => h('td', { class: (f.tdc && f.tdc[i]) || '' }, x))));
+    if (f.pan) { const dt = h('tr', { class: 'vdet', hidden: !f.pan.childNodes.length }, h('td', { colspan: cabs.length }, f.pan)); new MutationObserver(() => { dt.hidden = !f.pan.childNodes.length; }).observe(f.pan, { childList: true }); tb.appendChild(dt); } });
+  const th = cabs.map((t, i) => { const on = E.f[i] || (E.s && E.s.i === i); return noF(i) ? h('th', { style: 'cursor:default' }, t) : h('th', { style: 'cursor:pointer;white-space:nowrap' + (on ? ';background:#c8e6c9' : ''), onclick: ev => menu(i, ev.currentTarget) }, t + (E.s && E.s.i === i ? (E.s.d > 0 ? ' ▲' : ' ▼') : '') + (E.f[i] ? ' ●' : ' ▾')); });
+  const n = Object.keys(E.f).length;
+  if (n || E.s) c.appendChild(h('div', { class: 'small', style: 'margin:4px 0' }, idx.length + ' de ' + filas.length + ' filas ', h('button', { class: 'sec sm', style: 'margin-left:8px;width:auto;min-height:28px;padding:2px 10px', onclick: () => { ALF[key] = { f: {}, s: null }; pintarTr(); } }, 'Quitar filtros')));
+  c.appendChild(h('div', { class: 'vTw' }, h('table', { class: 'vT' }, h('thead', {}, h('tr', {}, th)), tb)));
 }
 const celVal = v => [fmtF(v.fecha) + (v.hora_salida ? ' ' + v.hora_salida : ''), v.placa || '—', v.n_valera || '—', oriU(v), desU(v), v.material || '—'];
 const CAB_VAL = ['Fecha', 'Placa', 'N° albarán', 'Origen', 'Destino', 'Material'];
@@ -1373,14 +1405,14 @@ function vistaSosp(c) {
   if (TRSOSP === '__anu') {
     const A = TR.anulados || [];
     if (!A.length) { c.appendChild(h('div', { class: 'small' }, 'No hay viajes anulados en estas fechas.')); return; }
-    tablaAl(c, CAB_VAL.concat(['Registró', 'Anulado por', 'Cuándo', 'Motivo', '']), A.map(v => ({ cls: 'an', tdc: TD_VAL.concat(['', '', '', 'w', '']),
+    tablaAl(c, CAB_VAL.concat(['Registró', 'Anulado por', 'Cuándo', 'Motivo', '']), A.map(v => ({ fk: v.fecha + (v.hora_salida || ''), cls: 'an', tdc: TD_VAL.concat(['', '', '', 'w', '']),
       celdas: celVal(v).concat([v.usuario || '—', v.anulado ? v.anulado.por : '—', v.anulado ? fmtTs(v.anulado.ts) : '—', v.anulado ? v.anulado.motivo : '—',
         btn('↩ Restaurar', async () => { const r = await api({ accion: 'admin_tr_anular', llave: LLAVE, cod: v.cod, restaurar: true }); if (!r.ok) { alert(r.mensaje || 'No se pudo restaurar'); return; } await recargaTr(); })]) })));
     return;
   }
   if (TRSOSP === '__rev') {
     if (!R.length) { c.appendChild(h('div', { class: 'small' }, 'Todavía no has marcado ninguno como revisado.')); return; }
-    const F = []; R.slice(0, 300).forEach(x => x.vs.forEach((v, i) => F.push({ tdc: ['b'].concat(TD_VAL, ['w', 'w', '']),
+    const F = []; R.slice(0, 300).forEach(x => x.vs.forEach((v, i) => F.push({ fk: v.fecha + (v.hora_salida || ''), tdc: ['b'].concat(TD_VAL, ['w', 'w', '']),
       celdas: [x.tipo].concat(celVal(v), [x.det, i ? '' : x.rev.por + ' · ' + fmtTs(x.rev.ts) + (x.rev.nota ? ' · ' + x.rev.nota : ''), i ? '' : btn('↩ Volver a alertas', () => marcarRev(x, 'quitar'))]) })));
     tablaAl(c, ['Alerta'].concat(CAB_VAL, ['Qué pasa', 'Revisado por', '']), F);
     return;
@@ -1389,19 +1421,19 @@ function vistaSosp(c) {
   if (!L.length) { c.appendChild(h('div', { class: 'trok' }, '✅ Sin alertas en estas fechas')); return; }
   const F = []; let n = 0;
   L.forEach(x => {
-    if (n > 600) return;
+    if (n > 3000) return;
     x.vs.forEach((v, i) => {
       n++; const pan = h('div', {}), ab = () => formEditAlb(v, 0, pan), rep = x.tipo === 'Albarán repetido', fto = sf(x);
       const acc = [];
       if (fto) acc.push(btn('📷 Agregar foto', ab));
       else if (rep) { acc.push(btn('✏️ Editar número', ab), btn('🚫 Anular', () => formAnular(v, pan), true)); if (i === 0) acc.push(btn('✔ Son distintos', () => marcarRev(x, 'revisar'))); }
       else { if (i === 0) acc.push(btn('✔ Ya lo revisé', () => marcarRev(x, 'revisar'))); acc.push(btn('🔎 Ver en Viajes', () => { TRQ = v.n_valera || v.placa; TRFIL = ''; TRV.scope = 'rango'; TRV.f = {}; TRTAB = 'viajes'; selSet('tr', 'viajes'); pintarTr(); })); }
-      F.push({ cls: (i === 0 ? 'ab ' : '') + (fto || rep ? 'al' : ''), tdc: ['b'].concat(TD_VAL, ['w', 'w', 'acc']), pan,
+      F.push({ fk: v.fecha + (v.hora_salida || ''), cls: (i === 0 ? 'ab ' : '') + (fto || rep ? 'al' : ''), tdc: ['b'].concat(TD_VAL, ['w', 'w', 'acc']), pan,
         celdas: [x.tipo].concat(celVal(v), [x.det, v.creado_por || v.usuario || '—', h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, acc)]) });
     });
   });
   tablaAl(c, ['Alerta'].concat(CAB_VAL, ['Qué pasa', 'Registró', 'Acción']), F);
-  if (n > 600) c.appendChild(h('div', { class: 'small' }, 'Se muestran 600 filas; al resolver estas aparecerán las demás.'));
+  if (n > 3000) c.appendChild(h('div', { class: 'small' }, 'Se muestran 3000 filas; al resolver estas aparecerán las demás.'));
 }
 
 function cierraTr(cod, nuevo) {
@@ -2063,9 +2095,9 @@ function colsDet(ref, fotos) {
   const C = [
     ['VIAJE', 'Fecha', 11, 'f', v => v.fecha], ['VIAJE', 'Hora', 7, 't', v => v.hora_salida || ''], ['VIAJE', 'Reporte', 9, 't', v => repNum(v) || ''], ['VIAJE', 'Valera', 9, 't', v => v.n_valera || ''], ['VIAJE', 'Movimiento', 11, 't', v => v.mov === 'RECIBE' ? 'RECIBE' : 'ENTREGA'], ['VIAJE', 'Registró', 18, 't', v => v.creado_por || v.usuario || ''],
     ['DE DÓNDE  →  A DÓNDE', 'Origen', 38, 't', oriStd], ['DE DÓNDE  →  A DÓNDE', 'Destino', 38, 't', desStd], ['DE DÓNDE  →  A DÓNDE', 'Abscisa', 11, 't', abscV], ['DE DÓNDE  →  A DÓNDE', 'Km', 7, 'n', v => num(v.km)],
-    ['CARGA', 'Material', 22, 't', v => v.material || ''], ['CARGA', 'Máquina que cargó', 24, 't', v => v.maquina || ''], ['CARGA', 'Código de máquina', 16, 't', v => ref.mq(v)],
+    ['CARGA', 'Material', 22, 't', v => v.material || 'SIN MATERIAL'], ['CARGA', 'Máquina que cargó', 24, 't', v => v.maquina || ''], ['CARGA', 'Código de máquina', 16, 't', v => ref.mq(v)],
     ['VOLUMEN (m³)', 'm³ albarán', 12, 'n', v => Number(v.vol_albaran) > 0 ? Number(v.vol_albaran) : ''], ['VOLUMEN (m³)', 'm³ confirmado', 13, 'n', v => Number(v.cant) > 0 ? Number(v.cant) : ''], ['VOLUMEN (m³)', 'Diferencia', 11, 'n', dif], ['VOLUMEN (m³)', '% carga', 9, 'n0', v => { const p = pctV(v); return p === null ? '' : p; }],
-    ['VOLQUETA', 'Placa', 9, 't', v => v.placa], ['VOLQUETA', 'Empresa', 18, 't', v => empDe(v)], ['VOLQUETA', 'Conductor', 18, 't', v => v.conductor || ''], ['VOLQUETA', 'Tipo', 14, 't', v => ref.vq(v).tipo || v.tipo || ''],
+    ['VOLQUETA', 'Placa', 9, 't', v => v.placa], ['VOLQUETA', 'Empresa', 18, 't', v => empDe(v) || 'SIN EMPRESA'], ['VOLQUETA', 'Conductor', 18, 't', v => v.conductor || ''], ['VOLQUETA', 'Tipo', 14, 't', v => ref.vq(v).tipo || v.tipo || ''],
     ['AVISOS', 'Foto albarán', 12, 't', v => v.estado || ''], ['AVISOS', 'N° albarán propio', 14, 't', v => v.n_propio || ''], ['AVISOS', 'Foto albarán propio', 12, 't', v => v.tiene_propio ? 'SI' : ''], ['AVISOS', 'Alertas', 32, 't', v => v.alertas || ''], ['AVISOS', 'Por validar', 46, 't', porCorregir], ['AVISOS', 'Ubicación', 14, 'l', v => v]];
   if (fotos) C.push(['FOTOS', 'Foto volqueta', 24, 'img', null], ['FOTOS', 'Foto albarán ', 24, 'img', null]);
   C.push(['REFERENCIA', 'Vol. nominal volqueta (m³)', 14, 'n', v => num(ref.vq(v).nominal)], ['REFERENCIA', 'Vol. comprobado' + (MARCA.s ? ' ' + MARCA.s : '') + ' (m³)', 14, 'n', v => num(ref.vq(v).capacidad)],
@@ -2121,7 +2153,7 @@ async function trDetalle(wb, L, o) {
     const lote = L.slice(i, i + 5); let FT = {};
     if (fotos) { if (msg) msg.textContent = 'Descargando fotos… ' + i + ' de ' + L.length; const r = await api({ accion: 'admin_tr_fotos', llave: LLAVE, cods: lote.map(v => v.cod) }).catch(() => ({ ok: false })); FT = (r.ok && r.fotos) || {}; }
     for (const v of lote) {
-      const f = FT[v.cod] || {}, row = ws.addRow(CD.map(c => c[3] === 'img' ? '' : c[3] === 'l' ? (tieneGps(v) ? { text: 'Abrir en Maps', hyperlink: mapaUrl(v) } : '') : c[3] === 'f' ? fmtF(c[4](v)) : c[4](v))), k0 = row.number - ini;
+      const f = FT[v.cod] || {}, row = ws.addRow(CD.map(c => c[3] === 'img' ? '' : c[3] === 'l' ? (tieneGps(v) ? { text: 'Abrir en Maps', hyperlink: mapaUrl(v) } : '') : c[3] === 'f' ? (c[4](v) ? new Date(Date.UTC(+String(c[4](v)).slice(0, 4), +String(c[4](v)).slice(5, 7) - 1, +String(c[4](v)).slice(8, 10))) : '') : c[4](v))), k0 = row.number - ini; row.getCell(1).numFmt = 'dd/mm/yyyy'; row.getCell(1).alignment = { vertical: 'middle', horizontal: 'center' };
       row.height = fotos ? 96 : 19; row.alignment = { vertical: 'middle' };
       row.eachCell({ includeEmpty: true }, (ce, k) => { if (k > n) return; ce.border = xlB4; const t = CD[k - 1][3]; if (k0 % 2) xlPinta(ce, 'FFF6F8F9'); if (t === 'n') { ce.numFmt = '#,##0.00'; ce.alignment = { vertical: 'middle', horizontal: 'right' }; } if (t === 'n0') { ce.numFmt = '0'; ce.alignment = { vertical: 'middle', horizontal: 'right' }; } if (t === 'l' && ce.value && ce.value.hyperlink) ce.font = { color: { argb: 'FF0563C1' }, underline: true }; });
       xlPinta(row.getCell(iO), 'FFE3F0FC'); xlPinta(row.getCell(iD), 'FFFFEFD9'); row.getCell(iO).font = { bold: true }; row.getCell(iD).font = { bold: true };
@@ -2164,10 +2196,112 @@ function sinLlaves(wb, L) {
   if (!K.size) return;
   wb.eachSheet(ws => ws.eachRow(row => row.eachCell(ce => { if (typeof ce.value === 'string') { const t = ce.value.toUpperCase(); if (K.has(t.trim())) ce.value = '—'; else K.forEach(k => { if (t.indexOf(k) >= 0) ce.value = ce.value.replace(new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), '—'); }); } })));
 }
+// Hoja «Resumen»: todos los promedios con fórmulas que leen la hoja «2. Detalle» (si se corrige un dato en el Detalle, se recalculan solos)
+function trResumen(ws, L) {
+  const CD = colsDet(refTr(), false), DT = ws.workbook.getWorksheet('2. Detalle'), ini = 5, fin = 4 + L.length, N = 7;
+  const idx = t => CD.findIndex(c => c[1].trim() === t);
+  const R = t => { const l = DT.getColumn(idx(t) + 1).letter; return "'2. Detalle'!$" + l + '$' + ini + ':$' + l + '$' + fin; };
+  const F = R('Fecha'), MV = R('Movimiento'), KM = R('Km'), MA = R('Material'), VA = R('m³ albarán'), VC = R('m³ confirmado'), DF = R('Diferencia'), PC = R('% carga'), PL = R('Placa'), EM = R('Empresa');
+  const D = L.map(v => { const g = t => CD[idx(t)][4](v), nu = x => typeof x === 'number' ? x : (x === '' || x === undefined || isNaN(Number(x)) ? '' : Number(x)); return { f: v.fecha, mv: g('Movimiento'), km: nu(g('Km')), ma: g('Material'), va: nu(g('m³ albarán')), vc: nu(g('m³ confirmado')), df: nu(g('Diferencia')), pc: nu(g('% carga')), pl: g('Placa'), em: g('Empresa') }; });
+  const uq = a => new Set(a).size, sm = (S, k) => S.reduce((z, d) => z + (typeof d[k] === 'number' ? d[k] : 0), 0), av = (S, k) => { const a = S.filter(d => typeof d[k] === 'number'); return a.length ? sm(a, k) / a.length : 0; };
+  const fx = iso => new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)));
+  ws.columns = [46, 15, 15, 15, 15, 15, 15].map(w => ({ width: w })); xlEncab(ws, N, 'RESUMEN Y PROMEDIOS', L);
+  let r = 4;
+  const banda = (t, color) => { ws.mergeCells(r, 1, r, N); const ce = ws.getCell(r, 1); ce.value = t; ce.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } }; ce.alignment = { vertical: 'middle' }; for (let k = 1; k <= N; k++) xlPinta(ws.getCell(r, k), color); ws.getRow(r).height = 22; r++; };
+  const cab = a => { a.forEach((x, i) => { const ce = ws.getCell(r, i + 1); ce.value = x; ce.font = { bold: true, color: { argb: 'FF37474F' } }; xlPinta(ce, 'FFECEFF1'); ce.border = xlB4; ce.alignment = { horizontal: i ? 'center' : 'left', vertical: 'middle', wrapText: true }; }); ws.getRow(r).height = 30; r++; };
+  const put = (row, c, f, res, fmt, neg) => { const ce = ws.getCell(row, c); ce.value = { formula: f, result: res }; ce.numFmt = fmt; ce.border = xlB4; ce.alignment = { horizontal: 'right' }; return ce; };
+  // ---- 1. Indicadores del periodo (todos / salen / llegan) ----
+  banda('PROMEDIOS DEL PERIODO', xlVerde); cab(['Indicador', 'Todos', 'Salen de la obra', 'Llegan a la obra', 'Cómo se calcula']); ws.mergeCells(r - 1, 5, r - 1, N);
+  const M = [null, 'ENTREGA', 'RECIBE'], rIni = r, rowOf = {};
+  const defs = [
+    ['dias', 'Días con viajes', m => m ? 'SUMPRODUCT((' + MV + '="' + m + '")/COUNTIFS(' + F + ',' + F + ',' + MV + ',' + MV + '))' : 'SUMPRODUCT(1/COUNTIF(' + F + ',' + F + '))', S => uq(S.map(d => d.f)), '0', 'Días distintos con al menos un viaje'],
+    ['viajes', 'Viajes', m => m ? 'COUNTIF(' + MV + ',"' + m + '")' : 'COUNTA(' + F + ')', S => S.length, '#,##0', 'Cantidad de filas del Detalle'],
+    ['va', 'm³ albarán', m => m ? 'SUMIFS(' + VA + ',' + MV + ',"' + m + '")' : 'SUM(' + VA + ')', S => sm(S, 'va'), '#,##0.0', 'Suma de la columna «m³ albarán»'],
+    ['vc', 'm³ confirmado', m => m ? 'SUMIFS(' + VC + ',' + MV + ',"' + m + '")' : 'SUM(' + VC + ')', S => sm(S, 'vc'), '#,##0.0', 'Suma de la columna «m³ confirmado»'],
+    ['vpd', 'm³ albarán por día', (m, c) => 'IFERROR(' + c + rowOf.va + '/' + c + rowOf.dias + ',0)', null, '#,##0.0', 'm³ albarán ÷ días con viajes'],
+    ['npd', 'Viajes por día', (m, c) => 'IFERROR(' + c + rowOf.viajes + '/' + c + rowOf.dias + ',0)', null, '#,##0.0', 'Viajes ÷ días con viajes'],
+    ['vpv', 'm³ albarán por viaje', m => m ? 'IFERROR(AVERAGEIFS(' + VA + ',' + MV + ',"' + m + '"),0)' : 'IFERROR(AVERAGE(' + VA + '),0)', S => av(S, 'va'), '#,##0.00', 'Promedio de «m³ albarán» de los viajes que lo tienen'],
+    ['vol', 'Volquetas distintas en el periodo', m => m ? 'SUMPRODUCT((' + MV + '="' + m + '")/COUNTIFS(' + PL + ',' + PL + ',' + MV + ',' + MV + '))' : 'SUMPRODUCT(1/COUNTIF(' + PL + ',' + PL + '))', S => uq(S.map(d => d.pl)), '#,##0', 'Placas distintas'],
+    ['volpd', 'Volquetas por día (promedio)', (m, c) => m ? 'IFERROR(SUMPRODUCT((' + MV + '="' + m + '")/COUNTIFS(' + F + ',' + F + ',' + PL + ',' + PL + ',' + MV + ',' + MV + '))/' + c + rowOf.dias + ',0)' : 'IFERROR(SUMPRODUCT(1/COUNTIFS(' + F + ',' + F + ',' + PL + ',' + PL + '))/' + c + rowOf.dias + ',0)', S => 0, '#,##0.0', 'Volquetas que trabajaron cada día, promediadas sobre los días con viajes'],
+    ['vv', 'Viajes por volqueta y por día', (m, c) => 'IFERROR(' + c + rowOf.viajes + '/(' + c + (rowOf.volpd || 0) + '*' + c + rowOf.dias + '),0)', null, '#,##0.0', 'Viajes ÷ (volquetas por día × días)'],
+    ['km', 'Km por viaje', m => m ? 'IFERROR(AVERAGEIFS(' + KM + ',' + MV + ',"' + m + '"),0)' : 'IFERROR(AVERAGE(' + KM + '),0)', S => av(S, 'km'), '#,##0.0', 'Promedio de la columna «Km»'],
+    ['pc', '% de carga promedio', m => m ? 'IFERROR(AVERAGEIFS(' + PC + ',' + MV + ',"' + m + '"),0)' : 'IFERROR(AVERAGE(' + PC + '),0)', S => av(S, 'pc'), '0.0" %"', 'Promedio de «% carga» (volumen confirmado ÷ capacidad de la volqueta)'],
+    ['dif', 'Diferencia albarán − confirmado (m³ por viaje)', m => m ? 'IFERROR(AVERAGEIFS(' + DF + ',' + MV + ',"' + m + '"),0)' : 'IFERROR(AVERAGE(' + DF + '),0)', S => av(S, 'df'), '#,##0.00', 'Promedio de la columna «Diferencia»']];
+  defs.forEach((d, i) => { rowOf[d[0]] = rIni + i; });
+  const resV = {}; // resultados guardados para que se vean sin recalcular
+  defs.forEach((d, i) => {
+    const row = rIni + i, lab = ws.getCell(row, 1); lab.value = d[1]; lab.border = xlB4; lab.font = { bold: ['dias', 'viajes', 'vpd'].indexOf(d[0]) >= 0 };
+    M.forEach((m, j) => {
+      const S = m ? D.filter(x => x.mv === m) : D, c = 'BCD'[j]; let res;
+      if (d[3]) res = d[3](S); else if (d[0] === 'vpd') res = resV[c + 'dias'] ? resV[c + 'va'] / resV[c + 'dias'] : 0; else if (d[0] === 'npd') res = resV[c + 'dias'] ? resV[c + 'viajes'] / resV[c + 'dias'] : 0; else res = 0;
+      if (d[0] === 'volpd') res = resV[c + 'dias'] ? uq(S.map(x => x.f + '|' + x.pl)) / resV[c + 'dias'] : 0;
+      if (d[0] === 'vv') res = resV[c + 'dias'] && resV[c + 'volpd'] ? resV[c + 'viajes'] / (resV[c + 'volpd'] * resV[c + 'dias']) : 0;
+      resV[c + d[0]] = res; put(row, j + 2, d[2](m, c), res, d[4]);
+    });
+    ws.mergeCells(row, 5, row, N); const ex = ws.getCell(row, 5); ex.value = d[5]; ex.font = { size: 10, color: { argb: 'FF607D8B' } }; ex.border = xlB4;
+  });
+  r = rIni + defs.length; const DIAS = '$B$' + rowOf.dias; r++;
+  const total = (row, a, sumCols, avgCols, fm) => { const t = ws.getRow(row); t.getCell(1).value = a; for (let k = 1; k <= N; k++) { const ce = t.getCell(k); ce.font = { bold: true }; xlPinta(ce, 'FFCFD8DC'); ce.border = xlB4; } t.height = 20; };
+  // ---- 2. Por propietario ----
+  const prop = {}; D.forEach(d => { const o = (prop[d.em] = prop[d.em] || { n: 0, q: 0 }); o.n++; o.q += typeof d.va === 'number' ? d.va : 0; });
+  const ks = Object.keys(prop).sort((a, b) => prop[b].q - prop[a].q || prop[b].n - prop[a].n); r++;
+  banda('POR PROPIETARIO DE LA VOLQUETA', 'FF6A1B9A'); cab(['Propietario', 'Viajes', 'Volquetas por día', 'Volquetas distintas', 'm³ albarán', 'm³ por día', '% de carga promedio']);
+  const a0 = r, diasT = resV.Bdias;
+  ks.forEach(k => {
+    const S = D.filter(d => d.em === k), A = '$A' + r; ws.getCell(r, 1).value = k; ws.getCell(r, 1).border = xlB4;
+    put(r, 2, 'COUNTIF(' + EM + ',' + A + ')', S.length, '#,##0');
+    put(r, 3, 'IFERROR(SUMPRODUCT((' + EM + '=' + A + ')/COUNTIFS(' + F + ',' + F + ',' + PL + ',' + PL + ',' + EM + ',' + EM + '))/' + DIAS + ',0)', diasT ? uq(S.map(d => d.f + '|' + d.pl)) / diasT : 0, '#,##0.0');
+    put(r, 4, 'SUMPRODUCT((' + EM + '=' + A + ')/COUNTIFS(' + PL + ',' + PL + ',' + EM + ',' + EM + '))', uq(S.map(d => d.pl)), '#,##0');
+    put(r, 5, 'SUMIFS(' + VA + ',' + EM + ',' + A + ')', sm(S, 'va'), '#,##0.0');
+    put(r, 6, 'IFERROR(E' + r + '/' + DIAS + ',0)', diasT ? sm(S, 'va') / diasT : 0, '#,##0.0');
+    put(r, 7, 'IFERROR(AVERAGEIFS(' + PC + ',' + EM + ',' + A + '),0)', av(S, 'pc'), '0.0" %"'); r++;
+  });
+  { const t = r; total(t, 'TOTAL'); const sc = (c, fm, res) => { const col = 'ABCDEFG'[c - 1]; const ce = ws.getCell(t, c); ce.value = { formula: 'SUM(' + col + a0 + ':' + col + (t - 1) + ')', result: res }; ce.numFmt = fm; ce.alignment = { horizontal: 'right' }; };
+    sc(2, '#,##0', D.length); sc(3, '#,##0.0', resV.Bvolpd); sc(4, '#,##0', ks.reduce((z, k) => z + uq(D.filter(d => d.em === k).map(d => d.pl)), 0)); sc(5, '#,##0.0', sm(D, 'va')); sc(6, '#,##0.0', diasT ? sm(D, 'va') / diasT : 0);
+    const ce = ws.getCell(t, 7); ce.value = { formula: 'IFERROR(AVERAGE(' + PC + '),0)', result: av(D, 'pc') }; ce.numFmt = '0.0" %"'; ce.alignment = { horizontal: 'right' }; r += 2; }
+  // ---- 3. Por material ----
+  const mat = {}; D.forEach(d => { const o = (mat[d.ma] = mat[d.ma] || { n: 0, q: 0 }); o.n++; o.q += typeof d.va === 'number' ? d.va : 0; });
+  const km2 = Object.keys(mat).sort((a, b) => mat[b].q - mat[a].q || mat[b].n - mat[a].n), qT = sm(D, 'va');
+  banda('POR MATERIAL', 'FF2E7D32'); cab(['Material', 'Viajes', 'm³ albarán', 'm³ por día', 'm³ albarán por viaje', '% de carga promedio', '% del m³']);
+  const b0 = r;
+  km2.forEach(k => {
+    const S = D.filter(d => d.ma === k), A = '$A' + r; ws.getCell(r, 1).value = k; ws.getCell(r, 1).border = xlB4;
+    put(r, 2, 'COUNTIF(' + MA + ',' + A + ')', S.length, '#,##0');
+    put(r, 3, 'SUMIFS(' + VA + ',' + MA + ',' + A + ')', sm(S, 'va'), '#,##0.0');
+    put(r, 4, 'IFERROR(C' + r + '/' + DIAS + ',0)', diasT ? sm(S, 'va') / diasT : 0, '#,##0.0');
+    put(r, 5, 'IFERROR(AVERAGEIFS(' + VA + ',' + MA + ',' + A + '),0)', av(S, 'va'), '#,##0.00');
+    put(r, 6, 'IFERROR(AVERAGEIFS(' + PC + ',' + MA + ',' + A + '),0)', av(S, 'pc'), '0.0" %"');
+    put(r, 7, 'IFERROR(C' + r + '/SUM(' + VA + '),0)', qT ? sm(S, 'va') / qT : 0, '0.0%'); r++;
+  });
+  { const t = r; total(t, 'TOTAL'); [[2, '#,##0', D.length], [3, '#,##0.0', qT], [4, '#,##0.0', diasT ? qT / diasT : 0], [7, '0.0%', qT ? 1 : 0]].forEach(a => { const col = 'ABCDEFG'[a[0] - 1], ce = ws.getCell(t, a[0]); ce.value = { formula: 'SUM(' + col + b0 + ':' + col + (t - 1) + ')', result: a[2] }; ce.numFmt = a[1]; ce.alignment = { horizontal: 'right' }; });
+    const e5 = ws.getCell(t, 5); e5.value = { formula: 'IFERROR(AVERAGE(' + VA + '),0)', result: av(D, 'va') }; e5.numFmt = '#,##0.00'; e5.alignment = { horizontal: 'right' };
+    const e6 = ws.getCell(t, 6); e6.value = { formula: 'IFERROR(AVERAGE(' + PC + '),0)', result: av(D, 'pc') }; e6.numFmt = '0.0" %"'; e6.alignment = { horizontal: 'right' }; r += 2; }
+  // ---- 4. Por día ----
+  const dias = Array.from(new Set(D.map(d => d.f))).sort();
+  banda('POR DÍA', 'FF607D8B'); cab(['Fecha', 'Viajes', 'Volquetas', 'm³ albarán', 'm³ confirmado', 'Km por viaje', '% de carga promedio']);
+  const c0 = r;
+  dias.forEach(f => {
+    const S = D.filter(d => d.f === f), A = '$A' + r; const ce = ws.getCell(r, 1); ce.value = fx(f); ce.numFmt = 'dd/mm/yyyy'; ce.border = xlB4; ce.alignment = { horizontal: 'left' };
+    put(r, 2, 'COUNTIF(' + F + ',' + A + ')', S.length, '#,##0');
+    put(r, 3, 'SUMPRODUCT((' + F + '=' + A + ')/COUNTIFS(' + F + ',' + F + ',' + PL + ',' + PL + '))', uq(S.map(d => d.pl)), '#,##0');
+    put(r, 4, 'SUMIFS(' + VA + ',' + F + ',' + A + ')', sm(S, 'va'), '#,##0.0');
+    put(r, 5, 'SUMIFS(' + VC + ',' + F + ',' + A + ')', sm(S, 'vc'), '#,##0.0');
+    put(r, 6, 'IFERROR(AVERAGEIFS(' + KM + ',' + F + ',' + A + '),0)', av(S, 'km'), '#,##0.0');
+    put(r, 7, 'IFERROR(AVERAGEIFS(' + PC + ',' + F + ',' + A + '),0)', av(S, 'pc'), '0.0" %"'); r++;
+  });
+  const f1 = c0, f2 = r - 1, colv = c => 'ABCDEFG'[c - 1];
+  const pm = (rowN, titulo, fn, resf) => { total(rowN, titulo); for (let c = 2; c <= 7; c++) { const ce = ws.getCell(rowN, c); const fmt = c === 2 || c === 3 ? '#,##0.0' : c === 7 ? '0.0" %"' : '#,##0.0'; ce.value = { formula: fn(colv(c)), result: resf(c) }; ce.numFmt = c === 7 ? '0.0" %"' : fmt; ce.alignment = { horizontal: 'right' }; } };
+  const colsR = c => dias.map(f => { const S = D.filter(d => d.f === f); return [S.length, uq(S.map(d => d.pl)), sm(S, 'va'), sm(S, 'vc'), av(S, 'km'), av(S, 'pc')][c - 2]; });
+  pm(r, 'PROMEDIO POR DÍA', c => 'IFERROR(AVERAGE(' + c + f1 + ':' + c + f2 + '),0)', c => { const a = colsR(c); return a.length ? a.reduce((z, x) => z + x, 0) / a.length : 0; }); r++;
+  pm(r, 'TOTAL', c => ['F', 'G'].indexOf(c) >= 0 ? 'IFERROR(AVERAGE(' + c + f1 + ':' + c + f2 + '),0)' : 'SUM(' + c + f1 + ':' + c + f2 + ')', c => { const a = colsR(c); return c >= 6 ? (a.length ? a.reduce((z, x) => z + x, 0) / a.length : 0) : a.reduce((z, x) => z + x, 0); });
+  ws.getCell(r, 3).value = { formula: 'SUM(C' + f1 + ':C' + f2 + ')', result: colsR(3).reduce((z, x) => z + x, 0) }; // «Volquetas» total = volqueta-días
+  r += 2; ws.mergeCells(r, 1, r, N); { const ce = ws.getCell(r, 1); ce.value = 'Todos los números de esta hoja son fórmulas que leen la hoja «2. Detalle». Si corriges un dato allí (propietario, volumen, material…), se actualizan solos.'; ce.font = { italic: true, size: 10, color: { argb: 'FF607D8B' } }; }
+  ws.views = [{ showGridLines: false, state: 'frozen', ySplit: 3 }];
+}
 async function trLibro(L, o) {
   await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
   const cn = {}; L.forEach(v => { if (v.n_valera) { const k = clAlb(v); cn[k] = (cn[k] || 0) + 1; } }); DUP_ALB = new Set(Object.keys(cn).filter(k => cn[k] > 1));
-  const wb = new ExcelJS.Workbook(); wb.created = new Date(); wb.creator = MARCA.s || MARCA.t; trConsolidado(wb, L); await trDetalle(wb, L, o); trPorValidar(wb, L); trInternos(wb, L); sinLlaves(wb, L); return wb;
+  const wb = new ExcelJS.Workbook(); wb.created = new Date(); wb.creator = MARCA.s || MARCA.t; const wr = wb.addWorksheet('Resumen', { pageSetup: { orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } }); trConsolidado(wb, L); await trDetalle(wb, L, o); trResumen(wr, L); wb.calcProperties = { fullCalcOnLoad: true }; trPorValidar(wb, L); trInternos(wb, L); sinLlaves(wb, L); return wb;
 }
 const ordenTr = A => A.slice().sort((a, b) => (a.fecha + (a.hora_salida || '')).localeCompare(b.fecha + (b.hora_salida || '')));
 async function csvTr() {
