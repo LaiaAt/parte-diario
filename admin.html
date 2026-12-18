@@ -591,6 +591,14 @@ header>span{gap:6px!important;min-width:0}
 <div class="lay"><aside id="arbolAdm" class="arbol" aria-label="Menú del Dashboard" hidden></aside>
 <main>
 <div id="cuenta" class="clOv" hidden role="dialog" aria-modal="true" aria-labelledby="cuTit"><div class="clCard cuCard"><div class="cuTop"><h2 id="cuTit">⚙ Mi cuenta</h2><button type="button" id="cuCerrar" class="cuX" aria-label="Cerrar">✕ Cerrar</button></div><div id="cuBody"></div></div></div>
+<div id="eligeOv" class="clOv" hidden role="dialog" aria-modal="true" aria-labelledby="elTit">
+  <div class="clCard">
+    <h2 id="elTit">Hola</h2>
+    <p>Tu llave tiene dos accesos. Elige a dónde entras.</p>
+    <button id="elDash" type="button" style="width:100%">Ir al Dashboard</button>
+    <button id="elParte" type="button" class="sec" style="width:100%;margin-top:8px">Crear parte diario</button>
+  </div>
+</div>
 <div id="cambioLlave" class="clOv" hidden role="dialog" aria-modal="true" aria-labelledby="clTit">
   <div class="clCard">
     <h2 id="clTit">Su llave está vencida</h2>
@@ -602,6 +610,7 @@ header>span{gap:6px!important;min-width:0}
     <div class="clReg">Mínimo 8 caracteres. Puede usar letras, números y símbolos. Ej: / & % ( ) # @<br>La llave de administrador se renueva cada 6 meses.</div>
     <button id="clGuardar" style="width:100%">Guardar mi nueva llave</button>
     <button id="clCancelar" type="button" class="sec" hidden style="width:100%;margin-top:8px">Cancelar</button>
+    <button id="clSalir" type="button" class="sec" hidden style="width:100%;margin-top:8px" onclick="salir()">Cerrar sesión (no cambiar la llave ahora)</button>
     <div id="clMsg" class="msg"></div>
   </div>
 </div>
@@ -788,9 +797,21 @@ async function api(d, ms) {
   try { const tx = await (await fetch(API, { method: 'POST', body: JSON.stringify(d), signal: ctrl.signal })).text(); const ms1 = Math.round(performance.now() - t0); (window.PERF_API = window.PERF_API || []).push({ accion: d && d.accion, ms: ms1, kb: Math.round(tx.length / 1024) }); if (window.PERF_API.length > 60) window.PERF_API.shift(); return JSON.parse(tx); }
   finally { clearTimeout(t); if (av) av.fin(); }
 }
-function mostrarParte() { try { $('aParte').hidden = !(D && D.reporta); } catch (e) {} }
-function irParte() { try { localStorage.setItem('pd_desde_admin', LLAVE); } catch (e) {} location.href = 'index.html'; }
-function salir() { try { const cl = $('cambioLlave'); if (cl) cl.hidden = true; } catch (e) {} try { FDB.clear(); } catch (e) {} CDB.del('admin'); CDB.del('admin_tr'); CDB.del('admin_mq'); CDB.del('admin_oe'); CDB.del('admin_oe_formatos'); OEFM = null; TR = null; MQ = null; OE = null; IMG.forEach(v => URL.revokeObjectURL(v.url)); IMG.clear(); FT = []; try { localStorage.removeItem('adm'); sessionStorage.removeItem('adm'); } catch (e) {} LLAVE = ''; D = null; { const ar = $('arbolAdm'); if (ar) { ar.textContent = ''; ar.hidden = true; } } $('salirTop').hidden = true; { const mb = $('menuBtn'); if (mb) mb.hidden = true; const cb2 = $('cuentaBtn'); if (cb2) cb2.hidden = true; } cerrarCajon(); $('panel').hidden = true; $('nav').hidden = true; $('nav2').hidden = true; $('login').hidden = false; $('quien').textContent = ''; $('llave').value = ''; try { $('llave').setAttribute('autocomplete', 'off'); } catch (e) {}
+const yaEligio = () => { try { return !!sessionStorage.getItem('pd_eleg'); } catch (e) { return true; } };
+const marcaElegido = () => { try { sessionStorage.setItem('pd_eleg', '1'); } catch (e) {} };
+// Una llave con dos accesos (Dashboard y Parte diario) ofrece el menú al entrar, sin importar por qué enlace llegó; se pregunta una vez por sesión
+function mostrarParte() {
+  try { $('aParte').hidden = !(D && D.reporta); } catch (e) {}
+  try { if (D && D.reporta && !D.cambiarLlave && !yaEligio() && $('eligeOv').hidden) mostrarElige(); } catch (e) {}
+}
+function mostrarElige() {
+  const nom = String(D.nombre || '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+  $('elTit').textContent = 'Hola, ' + nom; $('eligeOv').hidden = false;
+  $('elDash').onclick = () => { marcaElegido(); $('eligeOv').hidden = true; };
+  $('elParte').onclick = irParte;
+}
+function irParte() { marcaElegido(); try { localStorage.setItem('pd_desde_admin', LLAVE); } catch (e) {} location.href = 'index.html'; }
+function salir() { try { const cl = $('cambioLlave'); if (cl) cl.hidden = true; } catch (e) {} try { FDB.clear(); } catch (e) {} CDB.del('admin'); CDB.del('admin_tr'); CDB.del('admin_mq'); CDB.del('admin_oe'); CDB.del('admin_oe_formatos'); OEFM = null; TR = null; MQ = null; OE = null; IMG.forEach(v => URL.revokeObjectURL(v.url)); IMG.clear(); FT = []; try { localStorage.removeItem('adm'); sessionStorage.removeItem('adm'); sessionStorage.removeItem('pd_eleg'); } catch (e) {} try { $('eligeOv').hidden = true; } catch (e) {} LLAVE = ''; D = null; { const ar = $('arbolAdm'); if (ar) { ar.textContent = ''; ar.hidden = true; } } $('salirTop').hidden = true; { const mb = $('menuBtn'); if (mb) mb.hidden = true; const cb2 = $('cuentaBtn'); if (cb2) cb2.hidden = true; } cerrarCajon(); $('panel').hidden = true; $('nav').hidden = true; $('nav2').hidden = true; $('login').hidden = false; $('quien').textContent = ''; $('llave').value = ''; try { $('llave').setAttribute('autocomplete', 'off'); } catch (e) {}
   document.querySelectorAll('[data-m]').forEach(x => { x.hidden = true; }); ['trTop', 'trTabs', 'trBody'].forEach(i => { const e = $(i); if (e) e.textContent = ''; });
   const af = $('acFrame'); if (af) af.remove(); ACINI = false; const bn = $('bannerCarga'); if (bn) bn.hidden = true; ['nav', 'nav2', 'nav3', 'nav4'].forEach(i => { const e = $(i); if (e) { e.textContent = ''; e.hidden = true; } }); $('detalle').hidden = true; $('visor').hidden = true; }
 try { if (navigator.onLine) fetch(API, { method: 'POST', body: JSON.stringify({ accion: 'ping' }) }).catch(() => {}); } catch (e) {} // despierta el servidor mientras se escribe la llave
@@ -811,7 +832,7 @@ let CLVOL = false; // cambio de llave pedido por el administrador desde «Mi cue
 function revisarCambioLlave() {
   const o = $('cambioLlave'); if (!o) return;
   if (!(D && D.cambiarLlave)) { if (!CLVOL) o.hidden = true; return; }
-  CLVOL = false; $('clCancelar').hidden = true; $('clTit').textContent = 'Su llave está vencida';
+  CLVOL = false; $('clCancelar').hidden = true; $('clSalir').hidden = false; $('clTit').textContent = 'Su llave está vencida';
   const nom = String(D.nombre || '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
   $('clTxt').textContent = 'Señor(a) ' + nom + ', su llave está vencida. Por favor, en el campo siguiente cree su nueva llave. Mantendrá los mismos permisos que ya tiene: no cambia nada, solo la llave de acceso a las aplicaciones.';
   if (o.hidden) { o.hidden = false; $('clNueva').value = ''; $('clRep').value = ''; $('clMsg').textContent = ''; setTimeout(() => { try { $('clNueva').focus(); } catch (e) {} }, 150); }
@@ -834,7 +855,7 @@ async function guardarNuevaLlave() {
     CDB.del('admin'); CDB.del('admin_tr'); CDB.del('admin_mq'); CDB.del('admin_oe'); CDB.del('admin_oe_formatos'); OEFM = null; TR = null; MQ = null; OE = null; TRP = null;
     const af = $('acFrame'); if (af) { af.remove(); ACINI = false; } // Acero se vuelve a abrir con la llave nueva
     if (D) D.cambiarLlave = false;
-    CLVOL = false; $('clCancelar').hidden = true; $('cambioLlave').hidden = true; b.disabled = false; b.textContent = 'Guardar mi nueva llave';
+    CLVOL = false; $('clCancelar').hidden = true; $('clSalir').hidden = true; $('cambioLlave').hidden = true; b.disabled = false; b.textContent = 'Guardar mi nueva llave';
     banner('✔ Llave nueva guardada. Úsela desde ahora para entrar a las aplicaciones.' + (r.vence ? ' Vence el ' + fmtF(r.vence) + '.' : ''), 'ok');
     cargar(false).catch(() => {});
   } catch (e) { m.textContent = 'No se pudo conectar. Intente de nuevo.'; b.disabled = false; b.textContent = 'Guardar mi nueva llave'; }
@@ -889,7 +910,7 @@ function cuMiCuenta(c) {
 function cambiarLlaveVoluntario() {
   CLVOL = true; $('cuenta').hidden = true; $('clTit').textContent = 'Cambiar mi llave';
   $('clTxt').textContent = 'Escribe tu llave nueva. Mantienes los mismos permisos: solo cambia la llave de acceso a las aplicaciones. La llave anterior deja de servir.';
-  $('clCancelar').hidden = false; $('cambioLlave').hidden = false; $('clNueva').value = ''; $('clRep').value = ''; $('clMsg').textContent = '';
+  $('clCancelar').hidden = false; $('clSalir').hidden = true; $('cambioLlave').hidden = false; $('clNueva').value = ''; $('clRep').value = ''; $('clMsg').textContent = '';
   setTimeout(() => { try { $('clNueva').focus(); } catch (e) {} }, 150);
 }
 const CU_VIS = CU_MODS.filter(x => x[0] !== 'TODOS');

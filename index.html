@@ -317,19 +317,19 @@ async function ingresar(directo) {
   aviso('Entrando…');
   try {
     const r = await api({ accion: 'validar', llave: l, app: 'parte' }, 30000);
-    if (!r.ok && r.admin) { aviso('Eres administrador: te llevo al dashboard…', 'ok'); setTimeout(() => { location.href = 'admin.html'; }, 900); return; }
+    if (!r.ok && r.admin) { aviso('Eres administrador: te llevo al dashboard…', 'ok'); try { sessionStorage.setItem('adm', l); } catch (e) {} setTimeout(() => { location.href = 'admin.html'; }, 900); return; }
     if (!r.ok) { aviso(r.mensaje || 'Llave no válida', 'err'); return; }
     if (!user || user.llave !== r.llave) await kv.del('borrador');
     user = { llave: r.llave, nombre: r.nombre, codigo: r.codigo || '', tambien_admin: !!r.tambien_admin };
     await kv.set('user', user);
     aviso('');
-    if (r.tambien_admin && directo !== true) { $('login').hidden = true; $('eligeN').textContent = 'Hola, ' + (r.nombre || ''); $('elige').hidden = false; $('eligeParte').onclick = async () => { $('elige').hidden = true; await abrir(null); }; $('eligeDash').onclick = irDashboard; return; }
+    if (r.tambien_admin && directo !== true) { mostrarElige(); return; }
     await abrir(null); // entra ya; los datos del día se cargan en segundo plano
   } catch (e) { aviso('No se pudo conectar. Intenta de nuevo.', 'err'); }
 }
 
 async function cerrarSesion(msg) {
-  await kv.del('user'); await kv.del('borrador');
+  await kv.del('user'); await kv.del('borrador'); try { sessionStorage.removeItem('pd_eleg'); } catch (e) {}
   user = null; P = null;
   ['app', 'listo', 'barra', 'biblio', 'elige'].forEach(i => $(i).hidden = true); $('aDash').hidden = true;
   $('login').hidden = false; $('llave').value = '';
@@ -339,7 +339,7 @@ async function cerrarSesion(msg) {
 async function salir() {
   const cola = (await kv.get('cola')) || [];
   if (cola.length && !confirm('Hay ' + cola.length + ' parte(s) sin enviar. Se enviarán cuando haya señal. ¿Cerrar sesión?')) return;
-  await kv.del('user'); await kv.del('borrador');
+  await kv.del('user'); await kv.del('borrador'); try { sessionStorage.removeItem('pd_eleg'); } catch (e) {}
   user = null; P = null;
   ['app', 'listo', 'barra', 'biblio', 'elige'].forEach(i => $(i).hidden = true); $('aDash').hidden = true;
   $('login').hidden = false; $('llave').value = '';
@@ -389,7 +389,15 @@ function vigilarCarga() {
   }, 12000);
 }
 let ult = null;
-function irDashboard() { try { localStorage.setItem('adm', user.llave); } catch (e) {} location.href = 'admin.html'; }
+const yaEligio = () => { try { return !!sessionStorage.getItem('pd_eleg'); } catch (e) { return true; } };
+const marcaElegido = () => { try { sessionStorage.setItem('pd_eleg', '1'); } catch (e) {} };
+// Una llave con dos accesos (Parte diario y Dashboard) ofrece el menú al entrar, sin importar por qué enlace llegó; se pregunta una vez por sesión
+function mostrarElige() {
+  $('login').hidden = true; $('eligeN').textContent = 'Hola, ' + (user.nombre || ''); $('elige').hidden = false;
+  $('eligeParte').onclick = async () => { marcaElegido(); $('elige').hidden = true; await abrir(null); };
+  $('eligeDash').onclick = irDashboard;
+}
+function irDashboard() { marcaElegido(); try { localStorage.setItem('adm', user.llave); } catch (e) {} location.href = 'admin.html'; }
 async function abrir(r) {
   vigilarCarga(); $('aDash').hidden = !(user && user.tambien_admin);
   ['login', 'elige', 'listo', 'app', 'barra'].forEach(i => $(i).hidden = true);
@@ -1309,7 +1317,7 @@ window.addEventListener('online', () => { estadoRed(); sincronizar(false); });
 window.addEventListener('offline', estadoRed);
 estadoRed();
 if ('serviceWorker' in navigator) { const hab = !!navigator.serviceWorker.controller; let rec = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hab || rec) return; rec = true; /* versión nueva: no se recarga sola mientras se usa; aviso para actualizar con un toque */ if (!document.getElementById('nuevaVer')) { const d = document.createElement('button'); d.id = 'nuevaVer'; d.textContent = '🔄 Hay una versión nueva de Parte diario · toca aquí para actualizar'; d.style.cssText = 'position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:99999;background:#0a7a32;color:#fff;border:0;border-radius:24px;padding:12px 20px;font-weight:800;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;width:max-content;max-width:92vw'; d.onclick = () => location.reload(); document.body.appendChild(d); } }); navigator.serviceWorker.register('sw.js').then(reg => { const buscar = () => { try { reg.update(); } catch (e) {} }; setInterval(buscar, 900000); document.addEventListener('visibilitychange', () => { if (!document.hidden) buscar(); }); window.addEventListener('focus', buscar); buscar(); }).catch(() => {}); }
-(async () => { let hl = ''; try { hl = localStorage.getItem('pd_desde_admin') || ''; localStorage.removeItem('pd_desde_admin'); } catch (e) {} if (hl) { $('llave').value = hl; try { user = await kv.get('user'); } catch (e) { user = null; } await ingresar(true); return; } try { user = await kv.get('user'); } catch (e) { user = null; } if (user) abrir(null); })();
+(async () => { let hl = ''; try { hl = localStorage.getItem('pd_desde_admin') || ''; localStorage.removeItem('pd_desde_admin'); } catch (e) {} if (hl) { $('llave').value = hl; try { user = await kv.get('user'); } catch (e) { user = null; } marcaElegido(); await ingresar(true); return; } try { user = await kv.get('user'); } catch (e) { user = null; } if (user) { if (user.tambien_admin && !yaEligio()) mostrarElige(); else abrir(null); } })();
 setTimeout(() => { try { if (['login','app','biblio','listo'].every(i => $(i).hidden)) $('login').hidden = false; } catch (e) {} }, 8000);
 setInterval(() => { const b = document.getElementById('salirTop'), l = document.getElementById('login'); if (b && l) b.hidden = !l.hidden; }, 400);
 </script>
