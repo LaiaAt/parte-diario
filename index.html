@@ -112,6 +112,7 @@ button.env{background:#f59e0b;color:#1b1b1b;border:2px solid #b45309;font-weight
     <p><small>Tu llave tiene los dos accesos.</small></p>
     <div class="row"><button id="eligeParte">Crear parte diario</button></div>
     <div class="row"><button id="eligeDash" class="sec">Ir al Dashboard</button></div>
+    <div class="row"><button id="eligeSalir" class="sec" onclick="salir()">Cerrar sesión</button></div>
   </section>
 
   <section id="app" hidden>
@@ -1127,7 +1128,7 @@ async function guardarInt() {
   const pend = ((await kv.get('cola')) || []).find(x => x.id === idPrev);
   const cambioF = !!P.fechaOrig && P.fechaOrig !== parte.fecha;
   if (cambioF && !navigator.onLine) { aviso('Para cambiar la fecha del parte necesitas señal.', 'err'); return; }
-  envioUI(true, 0.03, 'Preparando tu parte…'); window.addEventListener('beforeunload', bloquearSalida);
+  envioUI(true, 0, 'Preparando tu parte…'); window.addEventListener('beforeunload', bloquearSalida);
   parte.rev = cambioF ? 1 : pend ? (pend.parte.rev || 1) : ((P.rev || 0) + 1);
   P.rev = parte.rev; editando = true;
   parte.actividades.forEach(a => { a.cantidad = PD.cantidadActividad(a); });
@@ -1317,7 +1318,7 @@ window.addEventListener('online', () => { estadoRed(); sincronizar(false); });
 window.addEventListener('offline', estadoRed);
 estadoRed();
 if ('serviceWorker' in navigator) { const hab = !!navigator.serviceWorker.controller; let rec = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hab || rec) return; rec = true; /* versión nueva: no se recarga sola mientras se usa; aviso para actualizar con un toque */ if (!document.getElementById('nuevaVer')) { const d = document.createElement('button'); d.id = 'nuevaVer'; d.textContent = '🔄 Hay una versión nueva de Parte diario · toca aquí para actualizar'; d.style.cssText = 'position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:99999;background:#0a7a32;color:#fff;border:0;border-radius:24px;padding:12px 20px;font-weight:800;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;width:max-content;max-width:92vw'; d.onclick = () => location.reload(); document.body.appendChild(d); } }); navigator.serviceWorker.register('sw.js').then(reg => { const buscar = () => { try { reg.update(); } catch (e) {} }; setInterval(buscar, 900000); document.addEventListener('visibilitychange', () => { if (!document.hidden) buscar(); }); window.addEventListener('focus', buscar); buscar(); }).catch(() => {}); }
-(async () => { let hl = ''; try { hl = localStorage.getItem('pd_desde_admin') || ''; localStorage.removeItem('pd_desde_admin'); } catch (e) {} if (hl) { $('llave').value = hl; try { user = await kv.get('user'); } catch (e) { user = null; } marcaElegido(); await ingresar(true); return; } try { user = await kv.get('user'); } catch (e) { user = null; } if (user) { if (user.tambien_admin && !yaEligio()) mostrarElige(); else abrir(null); } })();
+(async () => { let hl = ''; try { hl = localStorage.getItem('pd_desde_admin') || ''; localStorage.removeItem('pd_desde_admin'); } catch (e) {} if (hl) { $('llave').value = hl; try { user = await kv.get('user'); } catch (e) { user = null; } marcaElegido(); if (user && user.llave === hl && !navigator.onLine) { abrir(null); return; } await ingresar(true); return; } try { user = await kv.get('user'); } catch (e) { user = null; } if (user) { if (user.tambien_admin && !yaEligio()) mostrarElige(); else abrir(null); } })();
 setTimeout(() => { try { if (['login','app','biblio','listo'].every(i => $(i).hidden)) $('login').hidden = false; } catch (e) {} }, 8000);
 setInterval(() => { const b = document.getElementById('salirTop'), l = document.getElementById('login'); if (b && l) b.hidden = !l.hidden; }, 400);
 </script>

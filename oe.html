@@ -215,7 +215,8 @@ async function sincronizar(ui) {
       if (ui === true) { envioUI(true, base, txt); tmr = setInterval(() => envioUI(true, base + (tope - base) * 0.9 * (1 - Math.exp(-(Date.now() - t0) / 6000)), txt), 400); }
       let r; try { r = await llamar({ accion: 'oe_guardar', llave: S.ses.llave, reg }, 60000); } catch (e) { S.offline = true; res.sinSenal = true; clearInterval(tmr); break; }
       clearInterval(tmr); k++;
-      if (r && (r.ok || r.codigo === 'REVISADO')) { await DB.quitar(x.id); res.enviados++; if (r.codigo === 'REVISADO') toast(r.mensaje); }
+      if (r && r.ok) { await DB.quitar(x.id); res.enviados++; }
+      else if (r && r.codigo === 'REVISADO') { await DB.quitar(x.id); res.rechazos.push(r.mensaje || 'La oficina ya revisó este registro: no se puede cambiar.'); if (ui !== true) toast(r.mensaje); }
       else if (r && !r.ok) { const m = r.codigo === 'PASADO' ? 'Es de un día anterior: ya no se puede subir. Descártalo.' : (r.mensaje || 'Error'); x.error = m; res.rechazos.push(m); await DB.poner(x); }
     }
     if (ui === true && !res.sinSenal) envioUI(true, 1, 'Listo');
@@ -601,7 +602,7 @@ async function guardar() {
   envioUI(true, 0.03, 'Guardando tu registro…'); // desde aquí la pantalla queda bloqueada con la barra hasta que el registro llegue a la oficina
   let res = null, ed = f.edit;
   try {
-    await DB.poner(reg);               // primero queda guardado en el equipo; luego se envía
+    try { await DB.poner(reg); } catch (e) { f.guardando = false; render(); envioUI(false); toast('No se pudo guardar en el celular. Intenta de nuevo.'); return; } // primero queda guardado en el equipo; luego se envía
     S.pend = (await DB.todos()).filter(x => x.llave === S.ses.llave);
     cerrarForm(); render(); window.scrollTo(0, 0);
     if (navigator.onLine) res = await sincronizar(true);

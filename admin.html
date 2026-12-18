@@ -597,6 +597,7 @@ header>span{gap:6px!important;min-width:0}
     <p>Tu llave tiene dos accesos. Elige a dónde entras.</p>
     <button id="elDash" type="button" style="width:100%">Ir al Dashboard</button>
     <button id="elParte" type="button" style="width:100%;margin-top:8px;background:#0a7f2e;color:#fff;border:2px solid #065f1f;font-weight:800">Crear parte diario</button>
+    <button id="elSalir" type="button" onclick="salir()" style="width:100%;margin-top:8px;background:#fff;color:#12202b;border:2px solid #12202b;font-weight:800">Cerrar sesión</button>
   </div>
 </div>
 <div id="cambioLlave" class="clOv" hidden role="dialog" aria-modal="true" aria-labelledby="clTit">
@@ -990,7 +991,7 @@ function cuUsuarios(c) {
   const pintaFilas = () => {
     tb.textContent = ''; const k = norm(CUQ);
     U.filter(u => !k || norm([u.cod, u.nombre, u.rol, u.estado].join(' ')).indexOf(k) >= 0).forEach(u => tb.appendChild(h('tr', { class: u.cod === CUSEL ? 'sel' : '' },
-      h('td', { style: 'white-space:nowrap;font-weight:700' }, u.cod), h('td', {}, u.nombre), h('td', { class: 'small' }, u.rol.replace('ADMINISTRADOR', 'ADMIN.')),
+      h('td', { style: 'white-space:nowrap;font-weight:700' }, u.cod), h('td', {}, u.nombre), h('td', { class: 'small' }, u.rol.replace('ADMINISTRADOR', 'ADMIN.') + (u.reporta ? ' + reporta parte' : '')),
       h('td', { style: 'font-weight:700;color:' + (u.estado === 'ACTIVO' ? '#0a7a32' : '#b3261e') }, u.estado), h('td', {}, cuChips(u.mod, '—')), h('td', {}, u.admin ? cuChips(u.edita, 'Solo ver') : h('span', { class: 'small' }, '—')), h('td', { class: 'small' }, cuVence(u)),
       h('td', {}, u.super ? '' : !u.cod ? h('span', { class: 'small' }, 'Sin código: actualiza') : h('button', { type: 'button', style: 'width:auto;min-height:32px;padding:0 12px', onclick: () => { CUSEL = u.cod; pintarCuenta(); } }, 'Editar')))));
   };
