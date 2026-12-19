@@ -1109,6 +1109,19 @@ function pasoRevisar(c) {
 /* ---------- guardar, PDF y envío ---------- */
 function copia(o) { return JSON.parse(JSON.stringify(o)); }
 function unidadMala(parte) { return (parte.actividades || []).find(a => !PD.unidadValida(a.unidad)); }
+// Fotos más livianas SOLO para el PDF (800 px): el PDF pasa de ~5 MB a ~1,3 MB y se envía en segundos. Las fotos originales no se tocan.
+function fotoLiviana(data) {
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => { try { const k = Math.min(1, 800 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/jpeg', 0.6)); } catch (e) { res(''); } };
+    img.onerror = () => res(''); img.src = data;
+  });
+}
+async function miniaturas(parte) {
+  for (const f of (parte.fotos || [])) { if (f.data && !f.mini) { const m = await fotoLiviana(f.data); if (m && m.length < f.data.length) f.mini = m; } }
+}
+// Tiempo máximo de un envío: 60 s + lo que tarde en subir el peso a una velocidad mínima de ~10 KB/s (tope 7 min)
+const msEnvio = len => Math.min(420000, 60000 + Math.ceil((len || 0) / 10));
 function conPdf(parte) { const mal = unidadMala(parte); if (mal) throw new Error('Unidad no válida: ' + mal.unidad); return PD.generarParteDoc(parte, { codigo: user.codigo, encargado: user.nombre, residente: 'INGENIERO RESIDENTE AUXILIAR', control: 'CONTROL DE GESTION' }, window.jspdf.jsPDF); }
 
 let guardandoAhora = false;
@@ -1137,6 +1150,7 @@ async function guardarInt() {
   const uid8 = (Math.random().toString(36).slice(2, 7) + Date.now().toString(36).slice(-3)).toLowerCase();
   ultId = { hhmm: hhmm, uid: uid8 };
   let blob = null, b64 = null;
+  try { await miniaturas(parte); } catch (e) { console.error(e); }
   try { const d = conPdf(parte); blob = d.output('blob'); b64 = d.output('datauristring').split(',')[1]; } catch (e) { console.error(e); }
   const id = idP(parte.fecha, user.llave, parte.n || 1);
   const entrada = { id: id, ts: Date.now(), llave: user.llave, parte: parte, pdf: b64, hhmm: hhmm, uid: uid8, datosOk: false, pdfOk: !b64 };
@@ -1245,7 +1259,9 @@ async function sincronizar(manual, ui) {
     const cola = (await kv.get('cola')) || [];
     if (!cola.length) return res;
     if (!navigator.onLine) { res.sinSenal = true; res.quedan = cola.length; if (ui) aviso('No hay señal. Tu parte está guardado en el celular y se enviará solo cuando haya señal.', 'err', true); return res; }
-    const pasos = cola.reduce((n, e) => n + (e.datosOk ? 0 : 1) + (e.pdfOk ? 0 : 1), 0) || 1;
+    const fotosPend = x => (x.parte.fotos || []).filter(f => f.data && !f.url);
+    const pasosDe = x => (x.datosOk ? 0 : 1 + fotosPend(x).length) + (x.pdfOk ? 0 : 1);
+    const pasos = cola.reduce((n, x) => n + pasosDe(x), 0) || 1;
     let hechos = 0;
     if (ui) {
       uiOn = true; envioUI(true, 0, 'Conectando con la oficina…');
@@ -1260,19 +1276,34 @@ async function sincronizar(manual, ui) {
     };
     const rechazar = async (e, msg) => { res.rechazos.push(msg); if (e.error !== msg) { e.error = msg; await mutarCola(c => c.map(x => (x.id === e.id && x.ts === e.ts) ? e : x)); } };
     for (const e of cola) {
-      const nom = PD.fechaLarga(e.parte.fecha);
+      const nom = PD.fechaLarga(e.parte.fecha), antes = hechos, total = pasosDe(e), saltar = () => { hechos = antes + total; };
+      // partes guardados con el PDF pesado (versión anterior): se rehace liviano antes de enviarlo
+      if (!e.pdfOk && e.pdf && e.pdf.length > 2500000 && user && user.llave === e.llave) {
+        try { await miniaturas(e.parte); const d2 = conPdf(e.parte), b2 = d2.output('datauristring').split(',')[1]; if (b2 && b2.length < e.pdf.length) { e.pdf = b2; await mutarCola(c => c.map(x => (x.id === e.id && x.ts === e.ts) ? e : x)); } } catch (e2) { console.error(e2); }
+      }
       if (!e.datosOk) {
         const mal = unidadMala(e.parte);
-        if (mal) { await rechazar(e, 'Tiene una unidad no válida ("' + mal.unidad + '" en la actividad ' + mal.n + '). Ábrelo, elige la unidad de la lista y guarda de nuevo.'); hechos += (e.pdfOk ? 1 : 2); continue; }
-        const r = await conBarra('Enviando los datos del parte del ' + nom + '…', () => api({ accion: 'guardar', llave: e.llave, parte: payload(e.parte), creado: e.ts }, 120000));
-        if (!r.ok && r.codigo !== 'PASADO') { await rechazar(e, r.mensaje || 'La oficina no aceptó el parte.'); hechos += (e.pdfOk ? 1 : 2); continue; }
+        if (mal) { await rechazar(e, 'Tiene una unidad no válida ("' + mal.unidad + '" en la actividad ' + mal.n + '). Ábrelo, elige la unidad de la lista y guarda de nuevo.'); saltar(); continue; }
+        // las fotos suben una por una: si se corta la señal, lo ya subido no se repite
+        const pf = fotosPend(e); let malFoto = null;
+        for (let i = 0; i < pf.length && !malFoto; i++) {
+          const f = pf[i];
+          const rf = await conBarra('Enviando la foto ' + (i + 1) + ' de ' + pf.length + ' del parte del ' + nom + '…', () => api({ accion: 'foto_parte', llave: e.llave, fecha: e.parte.fecha, id: f.id, data: f.data, creado: e.ts }, msEnvio(f.data.length)));
+          if (rf && rf.ok && rf.url) { f.url = rf.url; await mutarCola(c => c.map(x => (x.id === e.id && x.ts === e.ts) ? e : x)); hechos++; }
+          else if (rf && rf.mensaje === 'Acción no válida') break; // servidor anterior: las fotos viajan con los datos
+          else malFoto = (rf && rf.mensaje) || 'La oficina no aceptó una foto.';
+        }
+        if (malFoto) { await rechazar(e, malFoto); saltar(); continue; }
+        hechos = Math.max(hechos, antes + pf.length);
+        const r = await conBarra('Enviando los datos del parte del ' + nom + '…', () => api({ accion: 'guardar', llave: e.llave, parte: payload(e.parte), creado: e.ts }, msEnvio(JSON.stringify(payload(e.parte)).length)));
+        if (!r.ok && r.codigo !== 'PASADO') { await rechazar(e, r.mensaje || 'La oficina no aceptó el parte.'); saltar(); continue; }
         e.parte.fotos.forEach(f => { if (r.fotos && r.fotos[f.id]) f.url = r.fotos[f.id]; });
         if (P && P.fecha === e.parte.fecha && (P.n || 1) === (e.parte.n || 1)) P.fotos.forEach(f => { if (r.fotos && r.fotos[f.id]) f.url = r.fotos[f.id]; });
         e.datosOk = true; hechos++;
         await mutarCola(c => c.map(x => (x.id === e.id && x.ts === e.ts) ? e : x));
       }
       if (e.datosOk && !e.pdfOk) {
-        const r2 = await conBarra('Enviando el PDF del parte del ' + nom + '…', () => api({ accion: 'pdf', llave: e.llave, fecha: e.parte.fecha, n: e.parte.n || 1, rev: e.parte.rev || 1, pdf: e.pdf, hhmm: e.hhmm, uid: e.uid, creado: e.ts }, 120000));
+        const r2 = await conBarra('Enviando el PDF del parte del ' + nom + '…', () => api({ accion: 'pdf', llave: e.llave, fecha: e.parte.fecha, n: e.parte.n || 1, rev: e.parte.rev || 1, pdf: e.pdf, hhmm: e.hhmm, uid: e.uid, creado: e.ts }, msEnvio(e.pdf ? e.pdf.length : 0)));
         if (!r2.ok && r2.codigo !== 'PASADO') { await rechazar(e, r2.mensaje || 'No se pudo subir el PDF.'); hechos++; continue; }
         e.pdfOk = true; hechos++;
       }
@@ -1289,7 +1320,7 @@ async function sincronizar(manual, ui) {
     if (uiOn) envioUI(true, 1, 'Listo');
   } catch (err) {
     res.sinSenal = true; // se cortó la conexión: el parte sigue guardado y se reintenta solo
-    if (ui) aviso('No se pudo enviar (la conexión falló). Tu parte sigue guardado en el celular y se reintentará solo.', 'err', true);
+    if (ui) aviso(err && err.name === 'AbortError' ? 'La señal está muy débil y el envío se cortó. Tu parte sigue guardado en el celular y se reintentará solo; lo que ya se envió no se repite.' : 'No se pudo enviar (la conexión falló). Tu parte sigue guardado en el celular y se reintentará solo; lo que ya se envió no se repite.', 'err', true);
   } finally {
     clearInterval(tmr);
     if (uiOn) { await dormir(450); envioUI(false); window.removeEventListener('beforeunload', bloquearSalida); try { if (wl) await wl.release(); } catch (e) {} wl = null; }

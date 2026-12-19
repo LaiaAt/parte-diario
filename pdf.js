@@ -234,7 +234,7 @@
           const ar = (f.w && f.h) ? f.w / f.h : 4 / 3;
           let pw = cw - 2, ph = pw / ar;
           if (ph > ch - 2) { ph = ch - 2; pw = ph * ar; }
-          doc.addImage(f.data, 'JPEG', x + (cw - pw) / 2, yy + 1 + ((ch - 2) - ph) / 2, pw, ph);
+          doc.addImage(f.mini || f.data, 'JPEG', x + (cw - pw) / 2, yy + 1 + ((ch - 2) - ph) / 2, pw, ph);
           doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5);
           let c = f.caption || '';
           if (f.tipo === 'ALBARAN') c = 'Albaran: ' + (nombreMat(f.id) || '') + (c ? ' - ' + c : '');
