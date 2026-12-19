@@ -117,7 +117,7 @@ button.chipm{cursor:pointer;font:inherit}
 .conTiles .cTile b{font-size:16px}
 .conTiles .cTile .n{font-size:22px;font-weight:800;color:var(--pri)}
 .conTiles .cTile{cursor:default}.conTiles .cTile small{font-size:13px;font-weight:700;color:var(--mut)}
-.supT{font-size:15px;border-collapse:collapse;width:100%}.supT th{background:var(--pri);color:#fff;padding:10px 8px;text-align:right;white-space:nowrap;font-size:14px}.supT th:first-child{text-align:left}.supT td{padding:9px 8px;border-top:1px solid #e3e7ea;text-align:right}.supT td:first-child{text-align:left;font-weight:700}.supT tr.tot td{background:#eef2f5;font-weight:800}
+.supT{font-size:14px;border-collapse:collapse;width:100%}.supT th{background:var(--pri);color:#fff;padding:7px 6px;text-align:right;font-size:13px;line-height:1.2;position:sticky;top:0;z-index:1}.supT th:first-child{text-align:left}.supT td{padding:7px 6px;border-top:1px solid #e3e7ea;text-align:right;font-variant-numeric:tabular-nums}.supT td:first-child{text-align:left;font-weight:700}.supT tr.tot td{background:#eef2f5;font-weight:800}
 /* Viajes: tabla tipo Excel */
 .vTw{max-height:70vh;overflow:auto;border:1px solid #cfd8dc;border-radius:10px;background:#fff}
 .vT{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
@@ -132,9 +132,11 @@ button.chipm{cursor:pointer;font:inherit}
 .vT .vfoto{width:auto;min-height:28px;padding:2px 9px;font-size:13px;margin:0}
 .vMenu label:hover{background:#eaf5ec}
 .supT tbody tr:nth-child(even) td{background-color:#f7f9fa}.supT tbody tr:hover td{background-color:#eef7f0}
-.supT td.bar{background-image:linear-gradient(90deg,rgba(10,122,50,.18) var(--w,0%),transparent var(--w,0%));background-repeat:no-repeat}
-.supT th small{display:block;font-weight:600;font-size:11px;opacity:.85}
+.supT td.pb{background-image:linear-gradient(90deg,rgba(10,122,50,.18) var(--w,0%),transparent var(--w,0%));background-repeat:no-repeat;background-size:calc(100% - 6px) 64%;background-position:3px center}
+.supT th small{display:block;font-weight:600;font-size:10.5px;opacity:.85;white-space:nowrap}
 .supT td.nm{white-space:nowrap}.supT tr.tot td{border-top:2px solid var(--pri)}
+@media (max-width:700px){.supT td.nm{white-space:normal;font-size:13px;line-height:1.15}.supT th{font-size:11.5px}.supT td,.supT th{padding:7px 3px}.supT th:first-child,.supT td:first-child{padding-left:8px}.supT th:last-child,.supT td:last-child{padding-right:8px}}
+@media (max-width:400px){.supT{font-size:13px}.supT td.nm{font-size:12px}.supT th{font-size:11px}.supT th small{font-size:9.5px}.supT td,.supT th{padding:7px 2px}.supT th:first-child,.supT td:first-child{padding-left:6px}.supT th:last-child,.supT td:last-child{padding-right:6px}}
 .conTiles .cTile{border-top:5px solid var(--ac,#0a7a32);box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .conTiles .cTile .n{font-size:28px;line-height:1.1}
 .conTiles .cTile small.h2{font-weight:600;font-size:12px}
@@ -666,8 +668,8 @@ header>span{gap:6px!important;min-width:0}
     <div id="autLista" class="autl"></div>
   </div>
 
-  <div class="card" id="cSup" data-m="resumen"><h2>Por supervisor</h2>
-    <div class="small ayu">Promedio por día con parte. Las barras comparan entre supervisores.</div>
+  <div class="card" id="cSup" data-m="resumen"><h2>Por usuario</h2>
+    <div class="small ayu">Promedio por día con parte. Las barras comparan entre usuarios.</div>
     <div class="tw"><table class="supT" id="tSup"></table></div>
   </div>
 
@@ -5757,8 +5759,8 @@ function kpis() {
 }
 // Promedio por día = registros ÷ días distintos que tienen registros en el rango (no cuenta los días sin parte)
 function promDia(L) { const d = new Set((L || []).map(r => r.fecha)).size; if (!d) return '—'; const x = L.length / d; return (Math.round(x * 10) / 10).toLocaleString('es-CO', { maximumFractionDigits: 1 }); }
-// Promedio por supervisor: cada uno con sus propios días con registros
-const D_PROM = [['PERSONAL', 'Personal por día'], ['MAQUINA_H', 'Horas de máquina por día'], ['ACTIVIDAD', 'Actividades por día']];
+// Promedio por usuario: cada uno con sus propios días con registros
+const D_PROM = [['PERSONAL', 'Personal', 'por día'], ['MAQUINA_H', 'Máquina', 'horas/día'], ['ACTIVIDAD', 'Actividades', 'por día']];
 const regsProm = k => k === 'PERSONAL' ? D.PERSONAL.filter(r => r.estado !== 'AUSENTE') : k === 'MAQUINA_H' ? D.MAQUINA.filter(r => String(r.estado).toUpperCase() !== 'NO ESTUVO') : D[k];
 // Valor numérico del promedio por día: cantidad de registros ÷ días con registros; las horas de máquina suman las horas ÷ días
 function promNum(L, k) { const d = new Set((L || []).map(r => r.fecha)).size; if (!d) return null; const t = k === 'MAQUINA_H' ? L.reduce((a, r) => a + (Number(r.horas) || 0), 0) : L.length; return Math.round(t / d * 10) / 10; }
@@ -5767,11 +5769,11 @@ function promSup() {
   const t = $('tSup'); if (!t || !D) return; t.textContent = '';
   const por = (L, g) => (L || []).filter(r => r.llave === g);
   const filas = D.usuarios.map(u => { const ps = D.partes.filter(p => p.llave === u.llave); return { u: u, ps: ps }; }).filter(x => x.ps.length).sort((a, b) => a.u.nombre.localeCompare(b.u.nombre, 'es'));
-  t.appendChild(h('thead', {}, h('tr', {}, [['Supervisor'], ['Días con parte']].concat(D_PROM.map(x => [x[1], x[2]])).map(c => h('th', {}, c[0], c[1] ? h('small', {}, c[1]) : null)))));
+  t.appendChild(h('thead', {}, h('tr', {}, [['Usuario'], ['Días', 'con parte']].concat(D_PROM.map(x => [x[1], x[2]])).map(c => h('th', {}, c[0], c[1] ? h('small', {}, c[1]) : null)))));
   const val = filas.map(x => D_PROM.map(k => promNum(por(regsProm(k[0]), x.u.llave), k[0])));
   const mx = D_PROM.map((k, i) => Math.max.apply(null, val.map(v => v[i] || 0).concat([0.0001])));
   const b = h('tbody');
-  filas.forEach((x, fi) => b.appendChild(h('tr', {}, h('td', { class: 'nm' }, x.u.nombre), h('td', {}, String(new Set(x.ps.map(p => p.fecha)).size)), D_PROM.map((k, i) => { const v = val[fi][i]; return h('td', { class: 'bar', style: '--w:' + (v ? Math.round(v / mx[i] * 100) : 0) + '%' }, fmtProm(v)); }))));
+  filas.forEach((x, fi) => b.appendChild(h('tr', {}, h('td', { class: 'nm' }, x.u.nombre), h('td', {}, String(new Set(x.ps.map(p => p.fecha)).size)), D_PROM.map((k, i) => { const v = val[fi][i]; return h('td', { class: 'pb', style: '--w:' + (v ? Math.round(v / mx[i] * 100) : 0) + '%' }, fmtProm(v)); }))));
   b.appendChild(h('tr', { class: 'tot' }, h('td', {}, 'Todos'), h('td', {}, String(new Set(D.partes.map(p => p.fecha)).size)), D_PROM.map(k => h('td', {}, fmtProm(promNum(regsProm(k[0]), k[0]))))));
   t.appendChild(b);
 }
