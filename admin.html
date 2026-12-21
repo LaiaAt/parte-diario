@@ -341,7 +341,9 @@ header>span{gap:6px!important;min-width:0}
 .cuChip{display:inline-block;background:#e3f4e8;color:#0a7a32;border-radius:999px;padding:2px 10px;margin:0 4px 2px 0;font-size:13px;font-weight:700}.cuChip.no{background:#eef1f4;color:#5b6670}
 .cuNom{display:flex;gap:8px;flex-wrap:wrap}.cuCard .cuNom input{flex:1 1 220px;width:auto;margin:0}.cuNom button{width:auto}
 .cuT{width:100%;border-collapse:collapse;font-size:13.5px}.cuT th{position:sticky;top:0;background:#f4f7f9;text-align:left;padding:6px 8px;white-space:nowrap}.cuT td{padding:6px 8px;border-top:1px solid #e3e8ec;vertical-align:top}
-.cuT tr.sel td{background:#fff8e1}.cuEd{border:1px solid #cfd8de;border-radius:12px;padding:12px;margin:0 0 10px;background:#fafcfd}.cuEd label{display:inline-flex;align-items:center;gap:6px;margin:2px 12px 2px 0;font-weight:600;font-size:13.5px}.cuCard .cuEd input[type=checkbox]{width:auto;margin:0;min-height:0}.cuCard .cuEd input[type=text]{margin:0 0 8px}
+.cuT tr.sel td{background:#fff8e1}
+.cuT .sc1,.cuT .sc2{position:sticky;background:#fff;z-index:1}.cuT .sc1{left:0;min-width:58px}.cuT .sc2{left:58px;box-shadow:2px 0 0 #e3e8ec}.cuT th.sc1,.cuT th.sc2{background:#f4f7f9;z-index:3}.cuT tr.sel td.sc1,.cuT tr.sel td.sc2{background:#fff8e1}
+.cuQuien{position:sticky;top:-17px;z-index:6;background:#fafcfd;margin:-12px -12px 8px;padding:10px 12px;border-bottom:2px solid #0a7a32;border-radius:12px 12px 0 0;font-size:15px;box-shadow:0 2px 6px rgba(0,0,0,.08)}.cuQuien b{font-size:16px}.cuEd{border:1px solid #cfd8de;border-radius:12px;padding:12px;margin:0 0 10px;background:#fafcfd}.cuEd label{display:inline-flex;align-items:center;gap:6px;margin:2px 12px 2px 0;font-weight:600;font-size:13.5px}.cuCard .cuEd input[type=checkbox]{width:auto;margin:0;min-height:0}.cuCard .cuEd input[type=text]{margin:0 0 8px}
 .cuMx{border-collapse:collapse;margin:8px 0 4px;width:100%;max-width:420px}.cuMx th{text-align:left;font-size:12.5px;color:#4a5560;padding:4px 8px;border-bottom:2px solid #cfd8de}.cuMx td{padding:5px 8px;border-bottom:1px solid #e6ebef;font-weight:600;font-size:14px}.cuMx tr.mod td{background:#f1f5f8;font-weight:800}.cuMx tr.sub td:first-child{padding-left:30px;font-weight:600;color:#33414d}.cuMx tr.sub td:first-child:before{content:'└ ';color:#8aa0b2}.cuMx td.ck,.cuMx th:not(:first-child){text-align:center;width:90px}.cuCard .cuMx input[type=checkbox]{width:20px;height:20px;margin:0;min-height:0}.cuRes{font-size:13.5px;font-weight:700;color:#0a5a8a;background:#eaf4fb;border-radius:8px;padding:6px 10px;margin:4px 0}.cuBar{position:relative;height:24px;background:#e6ebef;border-radius:12px;overflow:hidden;margin:8px 0}.cuBar[hidden]{display:none}.cuBarI{height:100%;width:0;background:#2e9e57;transition:width .35s}.cuBarT{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;color:#12301d}
 @media(max-width:700px){.cuF{grid-template-columns:1fr;gap:2px 0}.cuF>b{margin-top:6px}}
 .clOv{position:fixed;inset:0;z-index:9999;background:rgba(15,32,22,.72);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}.clOv[hidden]{display:none}
@@ -988,10 +990,10 @@ function cuEditor(c, u) {
   const mx = h('table', { class: 'cuMx' }, h('thead', {}, h('tr', {}, h('th', {}, adm ? 'Vista' : 'App'), h('th', {}, adm ? 'Ver' : 'Puede usar'), adm ? h('th', {}, 'Editar') : null)), h('tbody', {}, filas));
   const bt = (t, f) => h('button', { type: 'button', class: 'sec', style: 'width:auto;min-height:32px;padding:0 12px', onclick: f }, t);
   refrescar();
-  c.appendChild(h('div', { class: 'cuEd' }, h('b', {}, 'Editar ' + u.cod + ' · ' + u.rol), h('div', { style: 'margin:8px 0 2px;font-weight:700;font-size:13px' }, 'Nombre de usuario'), nom,
+  c.appendChild(h('div', { class: 'cuEd' }, h('div', { class: 'cuQuien' }, 'Editando: ', h('b', {}, u.cod + ' · ' + u.nombre), ' · ' + u.rol), h('div', { style: 'margin:8px 0 2px;font-weight:700;font-size:13px' }, 'Nombre de usuario'), nom,
     h('div', { style: 'font-weight:700;font-size:13px' }, 'Estado ', est),
     adm && !u.super && CU.super ? h('label', { style: 'display:flex;gap:8px;align-items:flex-start;margin:8px 0 4px;font-size:13px;font-weight:700' }, gesCk, h('span', {}, 'Puede gestionar usuarios', h('span', { class: 'small', style: 'display:block;font-weight:400' }, 'Cambia el estado, las apps y el nombre de los usuarios de campo. No toca administradores ni permisos de edición.'))) : null,
-    adm && !u.super ? h('label', { style: 'display:flex;gap:8px;align-items:flex-start;margin:8px 0 4px;font-size:13px;font-weight:700' }, repCk, h('span', {}, 'También reporta el parte diario con esta llave', h('span', { class: 'small', style: 'display:block;font-weight:400' }, 'Al entrar elige entre Dashboard y Parte diario. Cuenta en el control diario de partes.'))) : null, mx,
+    adm && !u.super ? h('div', { style: 'margin:10px 0 4px' }, h('div', { style: 'font-weight:700;font-size:13px' }, 'Reporta en:'), h('label', { style: 'display:flex;gap:8px;align-items:flex-start;margin:4px 0;font-size:13px;font-weight:700' }, repCk, h('span', {}, 'Parte diario', h('span', { class: 'small', style: 'display:block;font-weight:400' }, 'Al entrar elige entre Dashboard y Parte diario. Cuenta en el control diario de partes.')))) : null, mx,
     h('div', { style: 'display:flex;gap:8px;margin:6px 0;flex-wrap:wrap' }, bt(adm ? 'Ver todo' : 'Todas las apps', () => todo(true, false)), adm ? bt('Ver y editar todo', () => todo(true, true)) : null, bt('Quitar todo', () => todo(false, false))),
     resumen,
     h('div', { class: 'small', style: 'margin-top:6px' }, (adm ? 'Marcar una app marca todas sus vistas. Editar incluye ver. Sin editar marcado, solo mira. ' : '') + 'Un usuario INACTIVO no entra a ninguna aplicación. La llave no se toca desde aquí.'),
@@ -1006,12 +1008,12 @@ function cuUsuarios(c) {
   const pintaFilas = () => {
     tb.textContent = ''; const k = norm(CUQ);
     U.filter(u => !k || norm([u.cod, u.nombre, u.rol, u.estado].join(' ')).indexOf(k) >= 0).forEach(u => tb.appendChild(h('tr', { class: u.cod === CUSEL ? 'sel' : '' },
-      h('td', { style: 'white-space:nowrap;font-weight:700' }, u.cod), h('td', {}, u.nombre), h('td', { class: 'small' }, u.rol.replace('ADMINISTRADOR', 'ADMIN.') + (u.reporta ? ' + reporta parte' : '')),
+      h('td', { class: 'sc1', style: 'white-space:nowrap;font-weight:700' }, u.cod), h('td', { class: 'sc2' }, u.nombre), h('td', { class: 'small' }, u.rol.replace('ADMINISTRADOR', 'ADMIN.') + (u.reporta ? ' + reporta parte' : '')),
       h('td', { style: 'font-weight:700;color:' + (u.estado === 'ACTIVO' ? '#0a7a32' : '#b3261e') }, u.estado), h('td', {}, cuChips(u.mod, '—')), h('td', {}, u.admin ? cuChips(u.edita, 'Solo ver') : h('span', { class: 'small' }, '—')), h('td', { class: 'small' }, cuVence(u)),
       h('td', {}, u.super ? '' : !u.cod ? h('span', { class: 'small' }, 'Sin código: actualiza') : h('button', { type: 'button', style: 'width:auto;min-height:32px;padding:0 12px', onclick: () => { CUSEL = u.cod; pintarCuenta(); } }, 'Editar')))));
   };
   pintaFilas();
-  c.appendChild(h('div', { class: 'tw', style: 'overflow:auto;max-height:55vh' }, h('table', { class: 'cuT' }, h('thead', {}, h('tr', {}, ['Código', 'Nombre', 'Rol', 'Estado', 'Ve', 'Edita', 'Llave', ''].map(t => h('th', {}, t)))), tb)));
+  c.appendChild(h('div', { class: 'tw', style: 'overflow:auto;max-height:55vh' }, h('table', { class: 'cuT' }, h('thead', {}, h('tr', {}, ['Código', 'Nombre', 'Rol', 'Estado', 'Ve', 'Edita', 'Llave', ''].map((t, i) => h('th', { class: i === 0 ? 'sc1' : i === 1 ? 'sc2' : '' }, t)))), tb)));
 }
 function pintarCuenta() {
   const b = $('cuBody'), y0 = b.scrollTop; b.textContent = '';
