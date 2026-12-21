@@ -35,7 +35,7 @@
       const xm = colX(11);
       celda(colX(4), y + H1 + H2, xm - colX(4), H3, 'PERÍODO DE LA SEMANA:  DEL LUNES ' + fx(f.ini) + '  AL DOMINGO ' + fx(f.fin), { size: 7, bold: true, fill: CLARO });
       celda(xm, y + H1 + H2, TW - (xm - ML), H3, 'FORMATO N°  ' + f.codigo, { size: 11, bold: true, fill: CLARO, color: VERDE });
-      celda(ML, y + H1 + H2 + H3, xr - ML, H4, 'INTEGRANTES: ' + ((f.miembros || []).map(m => m.nombre + (m.cargo ? ' (' + m.cargo + ')' : '')).join(' · ') || '—'), { size: 7, align: 'left' });
+      celda(ML, y + H1 + H2 + H3, xr - ML, H4, 'INTEGRANTES: ' + ((f.miembros || []).map(m => m.nombre + (m.cargo || m.rango ? ' (' + [m.cargo, m.rango].filter(Boolean).join(', ') + ')' : '')).join(' · ') || '—'), { size: 7, align: 'left' });
       celda(xr, y + H1 + H2 + H3, wr, H4, f.n + ' actividades', { size: 8, bold: true });
       return y + HT;
     };

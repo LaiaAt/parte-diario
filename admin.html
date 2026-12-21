@@ -3428,7 +3428,9 @@ async function pintarOeResumen(c) {
   let filas;
   if (OERESV === 'cuad') {
     const CU = ((OE.cuadrillas || {}).lista) || [], en = {}; CU.forEach(q => q.miembros.forEach(m => { en[m.llave] = 1; }));
-    filas = CU.filter(q => q.miembros.length).map(q => ({ nombre: '👷 ' + q.nombre, sub: q.miembros.map(m => nomU(m.llave).split(' ')[0]).join(', '), llaves: q.miembros.map(m => m.llave) }));
+    const HC = OE.cuadHist || [], real = l => { const u = U.find(x => x.llave.toUpperCase() === l); return u ? u.llave : l; };
+    filas = CU.filter(q => q.miembros.length || HC.some(e => e.c === q.nombre)).map(q => { const ls = q.miembros.map(m => m.llave); HC.forEach(e => { if (e.c === q.nombre && ls.indexOf(real(e.l)) < 0) ls.push(real(e.l)); }); // actuales + quienes estuvieron antes (cada día cuenta quien estaba ese día)
+      return { nombre: '👷 ' + q.nombre, cuad: q.nombre, sub: q.miembros.map(m => nomU(m.llave).split(' ')[0]).join(', '), llaves: ls }; });
     const sueltos = U.filter(u => !en[u.llave]).map(u => ({ nombre: u.nombre, llaves: [u.llave], suelto: true }));
     if (sueltos.length) filas = filas.concat([{ sep: CU.length ? 'Sin cuadrilla' : 'Aún no hay cuadrillas: cada usuario cuenta solo' }], sueltos);
   } else filas = U.map(u => ({ nombre: u.nombre, llaves: [u.llave] }));
@@ -3438,6 +3440,13 @@ async function pintarOeResumen(c) {
   if (OEF.top) oeHistorialTop(c, nomU(OEF.top));
 }
 // Cuadrícula de cumplimiento: igual a la del Parte diario (una fila por usuario o cuadrilla, los últimos 14 días del rango del más antiguo al más reciente, hoy resaltado)
+// Cuadrilla de una persona en una fecha según el historial de cambios (sin historial = la que tiene hoy)
+function oeCuadEnD(llave, f) {
+  const k = String(llave || '').toUpperCase(); let hay = false, r = null;
+  (OE.cuadHist || []).forEach(e => { if (e.l !== k) return; hay = true; if (e.d <= f) r = e; });
+  if (!hay) { const q = (((OE.cuadrillas || {}).lista) || []).find(z => z.miembros.some(m => String(m.llave).toUpperCase() === k)); return q ? q.nombre : ''; }
+  return r ? r.c : '';
+}
 function oeMatriz(c, filas, nomU) {
   const desde = $('desde').value, hasta = $('hasta').value > bogota() ? bogota() : $('hasta').value, hoy = (D && D.hoy) || bogota(), dias = [];
   for (let f = hasta; f && f >= desde && dias.length < 14; f = sumDias(f, -1)) dias.unshift(f);
@@ -3445,14 +3454,18 @@ function oeMatriz(c, filas, nomU) {
   const R = (OE.registros || []).filter(oeCuenta), DS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], total = Math.round((Date.parse(hasta + 'T12:00:00Z') - Date.parse(desde + 'T12:00:00Z')) / 864e5) + 1;
   const th = h('tr', {}, h('th', {}, OERESV === 'cuad' ? 'Cuadrilla' : 'Usuario'),
     dias.map(f => h('th', { class: f === hoy ? 'c-hoy' : '' }, h('div', { style: 'font-size:11px;font-weight:700;color:#5b6672;text-transform:lowercase' }, DS[new Date(f + 'T12:00:00').getDay()]), f.slice(8) + '/' + f.slice(5, 7))));
-  const tb = h('tbody', {});
+  const tb = h('tbody', {}), vivas = new Set((((OE.cuadrillas || {}).lista) || []).map(q => q.nombre));
   filas.forEach(fi => {
     if (fi.sep) { tb.appendChild(h('tr', {}, h('td', { colspan: dias.length + 1, class: 'small', style: 'font-weight:800;background:#f4f7f9;text-align:left' }, fi.sep))); return; }
-    const celdas = dias.map(f => { const rs = R.filter(r => r.fecha === f && fi.llaves.indexOf(r.llave) >= 0), quien = Array.from(new Set(rs.map(r => nomU(r.llave)))).join(', ');
+    const celdas = dias.map(f => {
+      const M = fi.cuad ? fi.llaves.filter(k => oeCuadEnD(k, f) === fi.cuad) : fi.llaves; // integrantes de la cuadrilla ese día
+      const rs = R.filter(r => r.fecha === f && (fi.cuad ? ((r.cuad && vivas.has(r.cuad)) ? r.cuad === fi.cuad : M.indexOf(r.llave) >= 0) : fi.llaves.indexOf(r.llave) >= 0)), quien = Array.from(new Set(rs.map(r => nomU(r.llave)))).join(', ');
+      const otra = fi.suelto ? oeCuadEnD(fi.llaves[0], f) : ''; // sin cuadrilla hoy, pero ese día estaba en una
+      if (!rs.length && (fi.cuad ? !M.length : otra)) return h('td', { class: f === hoy ? 'c-hoy' : '', title: fi.cuad ? 'Sin integrantes ese día' : 'Ese día estaba en «' + otra + '»', style: 'cursor:default;color:#8a96a0' }, '·');
       return h('td', { class: (rs.length ? 'c-ok' : 'c-no') + (f === hoy ? ' c-hoy' : ''), title: rs.length ? 'Reportó · ' + quien : 'Sin reporte', style: 'cursor:default' }, rs.length ? '✔' : '✖'); });
     tb.appendChild(h('tr', {}, h('td', { title: fi.nombre + (fi.sub ? ' · ' + fi.sub : '') }, fi.nombre, fi.sub ? h('div', { class: 'small', style: 'font-weight:400' }, fi.sub) : null), celdas));
   });
-  c.appendChild(h('div', { class: 'small ayu' }, '✔ reportó · ✖ sin reporte · verde = hoy'));
+  c.appendChild(h('div', { class: 'small ayu' }, '✔ reportó · ✖ sin reporte · · sin integrantes ese día · verde = hoy'));
   if (total > 14) c.appendChild(h('div', { class: 'small' }, 'Se muestran los últimos 14 días del rango.'));
   c.appendChild(h('div', { class: 'tw', style: 'margin-top:8px' }, h('table', { class: 'mx' }, h('thead', {}, th), tb)));
 }
@@ -3472,13 +3485,31 @@ function oeHistorialTop(c, nombre) {
     h('div', { style: 'padding:6px 10px;background:#eef5ef;font-weight:800' }, '📅 ' + fmtF(f)),
     F[f].map(r => h('div', { style: lin }, h('span', {}, h('span', {}, oeHitoTxt(r.hito) + ' · ' + (r.actividad || '—')), h('div', { class: 'small' }, [r.uf, r.costado].filter(Boolean).join(' · ') + (r.abIni ? ' · ' + r.abIni + ' → ' + (r.abFin || '') : ''))), h('b', { style: 'white-space:nowrap' }, oeFmt(cant(r)) + ' ' + (r.und || ''))))]).flat(2)));
 }
+// Diálogo «Mover a…»: cuadrilla de destino (o «Sin cuadrilla»), cargo y desde qué día rige (de esta semana). Devuelve { destino, cargo, fecha } o null.
+function cuadMover(o) {
+  return new Promise(fin => {
+    const cont = document.querySelector('.av-grid.av-full') || document.body, fondo = h('div', { class: 'av-dlg-f' }), cerrar = v => { fondo.remove(); fin(v); }, est = 'width:100%;min-height:42px;margin:4px 0 10px;font-size:16px';
+    const dest = h('select', { style: est }, o.destinos.map(n => h('option', { value: n }, n)), h('option', { value: '' }, 'Sin cuadrilla'));
+    const carg = h('select', { style: est }, h('option', { value: '' }, '— Cargo —'), o.cargos.map(k => h('option', { value: k }, k))); carg.value = o.cargo || '';
+    const fec = h('input', { type: 'date', value: o.hoy, min: o.lunes, max: o.hoy, style: 'width:100%;min-height:42px;margin:4px 0 4px;font-size:16px' });
+    const cargBox = h('div', {}, h('div', { class: 'small', style: 'font-weight:700' }, 'Cargo'), carg);
+    dest.onchange = () => { cargBox.style.display = dest.value ? '' : 'none'; };
+    const bOk = h('button', { style: 'width:auto;min-height:40px;padding:0 18px', onclick: () => { if (!fec.value || fec.value < o.lunes || fec.value > o.hoy) { fec.focus(); return; } cerrar({ destino: dest.value, cargo: dest.value ? carg.value : '', fecha: fec.value }); } }, 'Mover');
+    fondo.appendChild(h('div', { class: 'av-dlg' }, h('div', { style: 'font-size:17px;font-weight:800;margin-bottom:4px' }, o.titulo), h('div', { class: 'small', style: 'white-space:pre-line;margin-bottom:8px' }, o.ayuda),
+      h('div', { class: 'small', style: 'font-weight:700' }, 'A la cuadrilla'), dest, cargBox,
+      h('div', { class: 'small', style: 'font-weight:700' }, 'Desde el día'), fec, h('div', { class: 'small' }, 'Los días anteriores quedan en la cuadrilla actual. Se puede desde el lunes de esta semana.'),
+      h('div', { style: 'display:flex;gap:8px;justify-content:flex-end;margin-top:12px' }, h('button', { class: 'sec', style: 'width:auto;min-height:40px;padding:0 16px', onclick: () => cerrar(null) }, 'Cancelar'), bOk)));
+    fondo.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); cerrar(null); } });
+    cont.appendChild(fondo); setTimeout(() => dest.focus(), 30);
+  });
+}
 // Vista Cuadrillas: los administradores con edición de OE arman las cuadrillas (varios usuarios + su cargo); los demás solo las ven
 function pintarOeCuad(c) {
   const ed = oeEd(), CU = JSON.parse(JSON.stringify(((OE.cuadrillas || {}).lista) || [])), CARGOS = ((OE.cuadrillas || {}).cargos) || ['Topógrafo', 'Cadenero primero', 'Cadenero segundo'];
   const U = ((D && D.oeusuarios) || []).slice().sort((a, b) => a.nombre.localeCompare(b.nombre)), nomU = l => { const u = U.find(x => x.llave === l); return u ? u.nombre : nomDe(l); };
   const libres = () => { const en = new Set(); CU.forEach(q => q.miembros.forEach(m => en.add(m.llave))); return U.filter(u => !en.has(u.llave)); };
-  const guardar = async () => { const y = window.scrollY; banner('Guardando cuadrillas…');
-    try { const r = await api({ accion: 'admin_oe_cuad_guardar', llave: LLAVE, cuadrillas: CU }); if (!r.ok) { banner(r.mensaje || 'No se pudo guardar', 'mal'); pintarOe(); return; } OE.cuadrillas = r.cuadrillas; OE.sinCuad = r.sinCuad || []; if (OEFM) { OEFM.sinCuad = OE.sinCuad; if (r.formatos) { OEFM = null; CDB.del('admin_oe_formatos'); } } if (r.formatos) banner('✔ Cuadrilla guardada. Se crearon ' + r.formatos + (r.formatos === 1 ? ' formato nuevo' : ' formatos nuevos') + ' para firmar (pestaña Formatos)', 'ok'); else finBanner(true); }
+  const guardar = async (fecha, renombres) => { const y = window.scrollY; banner('Guardando cuadrillas…'); // fecha: primer día en que rige el cambio (hoy si no se indica)
+    try { const r = await api({ accion: 'admin_oe_cuad_guardar', llave: LLAVE, cuadrillas: CU, fecha: fecha || undefined, renombres: renombres || undefined }); if (!r.ok) { banner(r.mensaje || 'No se pudo guardar', 'mal'); pintarOe(); return; } OE.cuadrillas = r.cuadrillas; OE.cuadHist = r.cuadHist || OE.cuadHist; OE.sinCuad = r.sinCuad || []; if (OEFM) { OEFM.sinCuad = OE.sinCuad; if (r.formatos) { OEFM = null; CDB.del('admin_oe_formatos'); } } if (r.formatos) banner('✔ Cuadrilla guardada. Se crearon ' + r.formatos + (r.formatos === 1 ? ' formato nuevo' : ' formatos nuevos') + ' para firmar (pestaña Formatos)', 'ok'); else finBanner(true); }
     catch (e) { banner('Sin conexión: no se guardó', 'mal'); }
     pintarOe(); window.scrollTo(0, y); };
   c.appendChild(h('div', { class: 'small ayu', style: 'margin:0 0 10px' }, 'La cuadrilla cumple el día si cualquiera reporta.' + (ed ? '' : ' Solo las cambian los editores de OE.')));
@@ -3489,13 +3520,17 @@ function pintarOeCuad(c) {
     const tb = h('tbody', {});
     q.miembros.forEach((m, mi) => {
       const sel = ed ? h('select', { class: 'cuadSel', style: 'min-height:34px;padding:4px 6px;width:auto;max-width:170px', onchange: () => { m.cargo = sel.value; guardar(); } }, h('option', { value: '' }, '— Cargo —'), CARGOS.map(k => h('option', { value: k }, k))) : null; if (sel) sel.value = m.cargo || '';
-      tb.appendChild(h('tr', {}, h('td', { style: 'font-weight:700' }, nomU(m.llave)), h('td', {}, sel || (m.cargo || '—')), ed ? h('td', { style: 'width:1%' }, h('button', { class: 'sec', title: 'Quitar de la cuadrilla', style: 'width:auto;min-height:30px;padding:0 9px', onclick: () => { q.miembros.splice(mi, 1); guardar(); } }, '✕')) : null));
+      tb.appendChild(h('tr', {}, h('td', { style: 'font-weight:700' }, nomU(m.llave)), h('td', {}, sel || (m.cargo || '—')), ed ? h('td', { style: 'width:1%;white-space:nowrap' }, h('div', { style: 'display:flex;gap:4px;justify-content:flex-end' }, h('button', { class: 'sec', title: 'Mover a otra cuadrilla', style: 'width:auto;min-height:30px;padding:0 9px', onclick: async () => {
+        const hoyS = (OE && OE.hoy) || (D && D.hoy) || bogota(), dow = new Date(hoyS + 'T12:00:00Z').getUTCDay() || 7;
+        const x = await cuadMover({ titulo: 'Mover a ' + nomU(m.llave), ayuda: 'Ahora está en «' + q.nombre + '».', destinos: CU.filter(z => z !== q).map(z => z.nombre), cargo: m.cargo, cargos: CARGOS, hoy: hoyS, lunes: sumDias(hoyS, -(dow - 1)) });
+        if (!x) return; q.miembros.splice(mi, 1); if (x.destino) CU.find(z => z.nombre === x.destino).miembros.push({ llave: m.llave, cargo: x.cargo }); guardar(x.fecha); } }, 'Mover…'),
+        h('button', { class: 'sec', title: 'Quitar de la cuadrilla', style: 'width:auto;min-height:30px;padding:0 9px', onclick: () => { q.miembros.splice(mi, 1); guardar(); } }, '✕'))) : null));
     });
     if (!q.miembros.length) tb.appendChild(h('tr', {}, h('td', { colspan: 3, class: 'small' }, 'Sin integrantes.')));
     const L = libres(), add = ed && L.length ? h('select', { style: 'min-height:36px;margin-top:8px', onchange: () => { if (!add.value) return; q.miembros.push({ llave: add.value, cargo: '' }); guardar(); } }, h('option', { value: '' }, '＋ Agregar integrante…'), L.map(u => h('option', { value: u.llave }, u.nombre))) : null;
     grid.appendChild(h('div', { style: 'border:1px solid #d5dde3;border-radius:12px;padding:12px;background:#fff' },
       h('div', { style: 'display:flex;gap:8px;align-items:center;margin-bottom:6px' }, h('b', { style: 'flex:1;font-size:16px' }, '👷 ' + q.nombre, h('span', { class: 'small', style: 'font-weight:500' }, ' · ' + q.miembros.length + (q.miembros.length === 1 ? ' integrante' : ' integrantes'))),
-        ed ? h('button', { class: 'sec', title: 'Cambiar nombre', style: 'width:auto;min-height:30px;padding:0 9px', onclick: async () => { const n = await avDialogo({ titulo: 'Nombre de la cuadrilla', campo: true, valor: q.nombre, ok: 'Guardar' }); if (!n || !n.trim()) return; q.nombre = n.trim(); guardar(); } }, '✎') : null,
+        ed ? h('button', { class: 'sec', title: 'Cambiar nombre', style: 'width:auto;min-height:30px;padding:0 9px', onclick: async () => { const n = await avDialogo({ titulo: 'Nombre de la cuadrilla', campo: true, valor: q.nombre, ok: 'Guardar' }); if (!n || !n.trim()) return; const viejo = q.nombre; q.nombre = n.trim(); guardar(null, viejo !== q.nombre ? { [viejo]: q.nombre } : null); } }, '✎') : null,
         ed ? h('button', { class: 'sec', title: 'Eliminar cuadrilla', style: 'width:auto;min-height:30px;padding:0 9px;color:#b3261e', onclick: async () => { if (!(await avDialogo({ titulo: '¿Eliminar «' + q.nombre + '»?', ayuda: 'Sus integrantes quedan sin cuadrilla. Los reportes no se tocan.', ok: 'Eliminar', peligro: true }))) return; CU.splice(qi, 1); guardar(); } }, '🗑') : null),
       h('div', { class: 'tw' }, h('table', { class: 'cuadT' }, h('tbody', {}, tb.childNodes.length ? Array.from(tb.childNodes) : []))), add));
   });
@@ -3529,7 +3564,7 @@ function fmArmar(wb, d, FO, lg) { // d: respuesta de admin_oe_formato · FO: { i
   celda(2, 5, NC - 3, 'CUADRILLA ' + f.cuadrilla, { size: 11, bold: true, h: 'center' });
   celda(3, 5, 10, 'PERÍODO DE LA SEMANA:  DEL LUNES ' + fx(f.ini) + '  AL DOMINGO ' + fx(f.fin), { size: 10, bold: true, h: 'center', fill: claro });
   celda(3, 11, NC, 'FORMATO N°  ' + f.codigo, { size: 12, bold: true, h: 'center', fill: claro, color: verde });
-  celda(4, 1, NC - 3, 'INTEGRANTES: ' + ((f.miembros || []).map(m => m.nombre + (m.cargo ? ' (' + m.cargo + ')' : '')).join(' · ') || '—'), { size: 8 });
+  celda(4, 1, NC - 3, 'INTEGRANTES: ' + ((f.miembros || []).map(m => m.nombre + (m.cargo || m.rango ? ' (' + [m.cargo, m.rango].filter(Boolean).join(', ') + ')' : '')).join(' · ') || '—'), { size: 8 });
   celda(4, NC - 2, NC, f.n + ' actividades', { size: 9, bold: true, h: 'center' });
   if (lg && lg.data) { const id = wb.addImage({ base64: lg.data, extension: 'png' }), bw = wpx[0] + wpx[1] + wpx[2] + wpx[3] - 12, bh = (34 + 22 + 24) * 4 / 3 - 10, e = Math.min(bw / lg.w, bh / lg.h), iw = lg.w * e, ih = lg.h * e; ws.addImage(id, { tl: ancla(6 + (bw - iw) / 2, 0, 6), ext: { width: iw, height: ih }, editAs: 'oneCell' }); }
   let fila = 5, usado = 0;
