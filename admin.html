@@ -5024,7 +5024,7 @@ async function oeTxtLote(arch, ks, avance) { // → { clave: texto }. Los TXT no
   const lotes = []; for (let p = 0; p < falta.length; p += 30) lotes.push(falta.slice(p, p + 30)); let sig = 0;
   await Promise.all([0, 1, 2].map(async () => { while (sig < lotes.length) { const lote = lotes[sig++]; // 3 pedidos a la vez
     try { const r = await api({ accion: 'admin_oe_lev_txts', llave: LLAVE, lista: lote.map(k => ({ fecha: arch[k].fecha, top: arch[k].llave, archivo: arch[k].archivo })) });
-      if (r && r.ok) (r.archivos || []).forEach((x, i) => { if (x && x.ok && x.txt && lote[i]) { out[lote[i]] = x.txt; guardar(lote[i]); } }); } catch (e) {}
+      if (r && r.ok) (r.archivos || []).forEach((x, i) => { if (x && x.ok && x.txt && lote[i]) { out[lote[i]] = x.txt; guardar(lote[i]); } else if (x && x.pend && lote[i]) lotes.push([lote[i]]); }); } catch (e) {} // pend: el servidor llegó a su tope de tamaño; ese TXT se pide en otro lote
     hechos += lote.length; if (avance) avance(Math.min(hechos, ks.length), ks.length); } }));
   for (const k of falta) if (!out[k]) { try { out[k] = await oeTxtDe(arch[k]); guardar(k); } catch (e) {} } // los que no llegaron en lote se piden uno a uno
   if (nuevos.length) { try { const ix = ((await CDB.get('oetxt_ix')) || []).filter(q => Array.isArray(q)).concat(nuevos); let tot = ix.reduce((u, q) => u + q[1], 0); while (ix.length > 1 && (ix.length > 5000 || tot > 120e6)) { const q = ix.shift(); tot -= q[1]; CDB.del(q[0]); } await CDB.set('oetxt_ix', ix); } catch (e) {} } // tope: 120 MB de TXT guardados en el equipo; sale primero lo más viejo
