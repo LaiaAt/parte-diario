@@ -1004,14 +1004,14 @@ function cuRepTxt(u) { const r = Array.isArray(u && u.reporta) ? u.reporta : (u 
 function cuCrear(c) {
   const msg = h('div', { class: 'small', style: 'min-height:18px;font-weight:700' });
   const nom = h('input', { type: 'text', maxlength: '60', placeholder: 'Nombre completo. Ej: JUAN PEREZ GOMEZ', style: 'width:100%;margin:0 0 8px' });
-  const rol = h('select', { style: 'width:auto;margin:0 0 8px' }, [['USUARIO', 'Usuario de campo']].concat(CU.super ? [['ADMINISTRADOR', 'Administrador']] : []).map(([v, t]) => h('option', { value: v }, t)));
+  const rol = h('select', { style: 'width:auto;margin:0 0 8px' }, [['USUARIO', 'Usuario de campo'], ['ADMINISTRADOR', 'Administrador (ve el Dashboard)']].map(([v, t]) => h('option', { value: v }, t)));
   const gen = () => { const A = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = new Uint32Array(10); crypto.getRandomValues(r); return Array.from(r).map(x => A[x % A.length]).join(''); };
   const ll = h('input', { type: 'text', maxlength: '40', value: gen(), autocomplete: 'off', style: 'width:100%;margin:0 0 4px;font-family:monospace' });
   const ap = {}; CU_VIS.forEach(([m]) => { const i = h('input', { type: 'checkbox' }); i.checked = true; ap[m] = i; });
   const bOk = h('button', { type: 'button', style: 'background:#0b5d1e;color:#fff;font-weight:700' }, 'Crear usuario');
   const bNo = h('button', { type: 'button', class: 'sec', onclick: () => { CUNEW = false; pintarCuenta(); } }, 'Cancelar');
   const dice = h('div', { class: 'small', style: 'margin:0 0 8px' }, '');
-  const info = () => { dice.textContent = rol.value === 'ADMINISTRADOR' ? 'El administrador crea su propia llave en su primer ingreso. Los permisos de edición se dan después en «Editar».' : 'El usuario entra a las apps con esta llave. Entréguesela en privado.'; };
+  const info = () => { dice.textContent = rol.value === 'ADMINISTRADOR' ? 'Entra al Dashboard solo a ver las apps elegidas y crea su propia llave en su primer ingreso.' : 'El usuario entra a las apps con esta llave. Entréguesela en privado.'; };
   rol.onchange = info; info();
   bOk.onclick = async () => {
     const mod = CU_VIS.map(x => x[0]).filter(m => ap[m].checked);
