@@ -1007,19 +1007,22 @@ function cuCrear(c) {
   const rol = h('select', { style: 'width:auto;margin:0 0 8px' }, [['USUARIO', 'Usuario de campo'], ['ADMINISTRADOR', 'Administrador (ve el Dashboard)']].map(([v, t]) => h('option', { value: v }, t)));
   const gen = () => { const A = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = new Uint32Array(10); crypto.getRandomValues(r); return Array.from(r).map(x => A[x % A.length]).join(''); };
   const ll = h('input', { type: 'text', maxlength: '40', value: gen(), autocomplete: 'off', style: 'width:100%;margin:0 0 4px;font-family:monospace' });
-  const ap = {}; CU_VIS.forEach(([m]) => { const i = h('input', { type: 'checkbox' }); i.checked = true; ap[m] = i; });
+  const yo = CU.yo || {}, cub = (L, m) => CU.super || (L || []).indexOf('TODOS') >= 0 || (L || []).indexOf(m) >= 0; // lo que hereda: solo da lo que él ve / edita
+  const ap = {}, ed = {}; CU_VIS.forEach(([m]) => { const i = h('input', { type: 'checkbox' }), e = h('input', { type: 'checkbox' }); i.checked = cub(yo.mod, m); i.disabled = !cub(yo.mod, m); e.disabled = !cub(yo.edita, m) || !cub(yo.mod, m); ap[m] = i; ed[m] = e; e.onchange = () => { if (e.checked) i.checked = true; }; i.onchange = () => { if (!i.checked) e.checked = false; }; });
   const bOk = h('button', { type: 'button', style: 'background:#0b5d1e;color:#fff;font-weight:700' }, 'Crear usuario');
   const bNo = h('button', { type: 'button', class: 'sec', onclick: () => { CUNEW = false; pintarCuenta(); } }, 'Cancelar');
   const dice = h('div', { class: 'small', style: 'margin:0 0 8px' }, '');
-  const info = () => { dice.textContent = rol.value === 'ADMINISTRADOR' ? 'Entra al Dashboard solo a ver las apps elegidas y crea su propia llave en su primer ingreso.' : 'El usuario entra a las apps con esta llave. Entréguesela en privado.'; };
-  rol.onchange = info; info();
+  const info = () => { dice.textContent = rol.value === 'ADMINISTRADOR' ? 'Entra al Dashboard con los permisos que usted le dé (nunca más de los suyos) y crea su propia llave en su primer ingreso.' : 'El usuario entra a las apps con esta llave. Entréguesela en privado.'; };
+  const bloqueEd = h('div', { style: 'margin:0 0 8px' });
+  bloqueEd.hidden = true; bloqueEd.appendChild(h('div', { style: 'font-weight:700;font-size:13px;margin:4px 0' }, 'Apps que puede editar (si no marca, solo ve):')); bloqueEd.appendChild(h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px 14px' }, CU_VIS.map(([m, n]) => h('label', { style: 'display:flex;gap:6px;align-items:center;font-size:13px' }, ed[m], n)))); bloqueEd.appendChild(h('div', { class: 'small', style: 'margin-top:4px' }, CU.super ? 'Quien edita en una app también la ve.' : 'Solo puede darle permiso de edición donde usted edita.'));
+  rol.onchange = () => { info(); bloqueEd.hidden = rol.value !== 'ADMINISTRADOR'; }; info();
   bOk.onclick = async () => {
     const mod = CU_VIS.map(x => x[0]).filter(m => ap[m].checked);
     if (nom.value.trim().length < 3) { msg.style.color = '#b3261e'; msg.textContent = 'Escribe el nombre.'; return; }
     if (!mod.length) { msg.style.color = '#b3261e'; msg.textContent = 'Elige al menos una app.'; return; }
     bOk.disabled = true; msg.style.color = '#334155'; msg.textContent = 'Creando usuario…';
     try {
-      const r = await api({ accion: 'admin_usuario_crear', llave: LLAVE, nombre: nom.value, rol: rol.value, llaveNueva: ll.value.trim(), mod: mod }, 60000);
+      const r = await api({ accion: 'admin_usuario_crear', llave: LLAVE, nombre: nom.value, rol: rol.value, llaveNueva: ll.value.trim(), mod: mod, edita: rol.value === 'ADMINISTRADOR' ? CU_VIS.map(x => x[0]).filter(m => ed[m].checked) : [] }, 60000);
       if (!r || !r.ok) { bOk.disabled = false; msg.style.color = '#b3261e'; msg.textContent = (r && r.mensaje) || 'No se pudo crear.'; return; }
       CU.usuarios = (CU.usuarios || []).concat([r.usuario]); CDB.del('admin');
       const k = ll.value.trim(); c.textContent = '';
@@ -1033,6 +1036,7 @@ function cuCrear(c) {
     h('div', { style: 'margin:8px 0 2px;font-weight:700;font-size:13px' }, 'Nombre'), nom,
     h('div', { style: 'font-weight:700;font-size:13px' }, 'Tipo ', rol), dice,
     h('div', { style: 'font-weight:700;font-size:13px;margin:4px 0' }, 'Apps que puede ver:'), h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 8px' }, CU_VIS.map(([m, n]) => h('label', { style: 'display:flex;gap:6px;align-items:center;font-size:13px' }, ap[m], n))),
+    bloqueEd,
     h('div', { style: 'font-weight:700;font-size:13px' }, 'Llave inicial'), ll, h('div', { class: 'small', style: 'margin:0 0 8px' }, 'Ya viene una lista. Puede cambiarla (mínimo 8 caracteres).'),
     msg, h('div', { style: 'display:flex;gap:8px;margin-top:8px' }, bOk, bNo)));
 }
