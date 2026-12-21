@@ -501,7 +501,12 @@ header>span{gap:6px!important;min-width:0}
 .av-grid.av-full .av-panel{top:0!important;z-index:1600!important}}
 /* ===== Celular: diseño compacto (no cambia el PC) ===== */
 @media (min-width:900px){.vistaAct{display:none}}
-.fmBtns{display:contents}
+.fmGrid{display:grid;grid-template-columns:minmax(0,1fr) 336px 84px 84px;gap:6px 8px;align-items:center}
+.fmSop{display:flex;gap:6px;align-items:center;min-width:0}
+.fmSop button{width:auto;min-height:32px;padding:0 10px;white-space:nowrap}
+.fmDes{width:100%!important;min-height:32px;padding:0 6px!important;white-space:nowrap}
+.fmEst{font-size:13px;font-weight:700;white-space:nowrap}
+.fmOk{color:#1b5e20;font-weight:900;margin-right:6px}.fmNo{color:#b08900;font-weight:900;margin-right:6px}
 .fmCuerpo{margin:0 0 6px 30px;padding:0 12px 0 14px;border-left:3px solid #cfe8d6}@media (max-width:700px){.fmCuerpo{margin-left:14px;padding:0 6px 0 10px}}
 @media (max-width:899px){
   header .logo{display:none!important}
@@ -542,12 +547,14 @@ header>span{gap:6px!important;min-width:0}
   .bajasTr button{width:100%!important;margin:0!important;padding:9px 6px!important;font-size:13.5px!important;line-height:1.2}
   .chips{gap:6px!important;margin:4px 0 8px!important}
   .chip{padding:7px 11px!important;font-size:14px!important}
-  .fmFila{display:block!important;padding:8px 0!important}
-  .fmBtns{display:grid!important;grid-template-columns:1fr 1fr 1.5fr;gap:6px;margin-top:6px}
-  .fmBtns button{width:100%!important;margin:0!important;padding:0 4px!important;min-height:38px!important;font-size:14px}
-  .fmBtns .fmVer{grid-column:1/-1}
-  .fmSum>b{flex:1 1 100%!important;min-width:0!important}
-  .fmSum>span{flex:1}
+  .fmGrid{grid-template-columns:1fr 1fr!important;gap:6px!important}
+  .fmFila{padding:8px 0!important}
+  .fmFila .fmNom{grid-column:1/-1;min-width:0!important}
+  .fmFila .fmSop{grid-column:1/-1;order:3}
+  .fmSop button{flex:1;min-height:38px!important;font-size:14px;padding:0 6px!important}
+  .fmDes{min-height:38px!important;font-size:14px}
+  .fmSum.fmGrid{grid-template-columns:1fr auto auto!important}
+  .fmSum.fmGrid>b{grid-column:1/-1;min-width:0!important}
   .conFiltros{padding:8px!important;margin-bottom:8px!important}
   .conBusca{flex-wrap:nowrap!important;gap:6px!important;margin-bottom:6px!important}
   .conBusca input{flex:1 1 auto!important;min-width:0;padding:9px 10px!important;font-size:16px!important}
@@ -868,7 +875,7 @@ async function guardarNuevaLlave() {
 const CU_MODS = [['TODOS', 'Todos'], ['PARTE', 'Parte diario'], ['TRANSPORTES', 'Transportes'], ['MAQUINARIA', 'Maquinaria'], ['ACERO', 'Acero'], ['OE', 'O. Ejecutada']];
 let CU = null, CUTAB = 'yo', CUSEL = '', CUQ = '';
 const cuNomMod = t => (CU_MODS.find(x => x[0] === t) || [0, t])[1];
-const cuChips = (L, vacio) => { const out = []; if (L && L.length) CU_VIS.forEach(([m, n]) => { const k = cuVistasDe(L, m, false).length, N = CU_VIEWS[m].length; if (k) out.push(h('span', { class: 'cuChip' }, k === N ? n : n + ' (' + k + '/' + N + ')')); }); return out.length ? out : [h('span', { class: 'cuChip no' }, vacio)]; };
+const cuChips = (L, vacio) => { const out = []; if (L && L.length) CU_VIS.forEach(([m, n]) => { const k = cuVistasDe(L, m, false).length, N = CU_VIEWS[m].length; if (k) out.push(h('span', { class: 'cuChip' }, k === N ? n : n + ' (' + k + '/' + N + ')')); }); if (L && L.indexOf('USUARIOS') >= 0) out.push(h('span', { class: 'cuChip' }, '👥 Gestiona usuarios')); return out.length ? out : [h('span', { class: 'cuChip no' }, vacio)]; };
 const cuDias = f => f && CU && CU.hoy ? Math.round((Date.parse(f) - Date.parse(CU.hoy)) / 864e5) : null;
 function cuVence(u) {
   if (!u.admin) return '—';
@@ -880,7 +887,7 @@ async function abrirCuenta() {
   try {
     const r = await api({ accion: 'admin_cuenta', llave: LLAVE }, 60000);
     if (!r || !r.ok) { b.textContent = (r && r.mensaje) || 'No se pudo cargar. Intente de nuevo.'; return; }
-    CU = r; if (!r.super) CUTAB = 'yo'; pintarCuenta();
+    CU = r; if (!r.super && !r.gestor) CUTAB = 'yo'; pintarCuenta();
   } catch (e) { b.textContent = 'Sin señal: no se pudo cargar.'; }
 }
 function cerrarCuenta() { $('cuenta').hidden = true; }
@@ -925,7 +932,7 @@ function cuEditor(c, u) {
   const nom = h('input', { type: 'text', value: u.nombre, maxlength: '60', style: 'width:100%;margin:0 0 8px' });
   const est = h('select', { style: 'width:auto;margin:0 0 8px' }, ['ACTIVO', 'INACTIVO'].map(x => h('option', { value: x, selected: x === u.estado ? 'selected' : null }, x)));
   const caja = on => { const i = h('input', { type: 'checkbox' }); i.checked = !!on; return i; };
-  const cv = {}, ce = {}, adm = !!u.admin, repCk = caja(u.reporta);
+  const cv = {}, ce = {}, adm = !!u.admin, repCk = caja(u.reporta), gesCk = caja((u.edita || []).indexOf('USUARIOS') >= 0);
   CU_VIS.forEach(([m]) => { const V = cuVistasDe(u.mod, m, true), E = adm ? cuVistasDe(u.edita, m, false) : []; cv[m] = { m: caja(V.length), v: {} }; ce[m] = { m: caja(E.length), v: {} };
     CU_VIEWS[m].forEach(([k]) => { cv[m].v[k] = caja(V.indexOf(k) >= 0); ce[m].v[k] = caja(E.indexOf(k) >= 0); }); });
   const resumen = h('div', { class: 'cuRes' });
@@ -959,7 +966,7 @@ function cuEditor(c, u) {
       if (nom.value.trim() !== u.nombre) { prog(15, 'Guardando el nombre…'); const ok = await cuGuardarNombre(u.cod, nom.value, msg); if (!ok) { fin(); barra.hidden = true; return; } }
       pct = 35; prog(pct, 'Aplicando los permisos…');
       tm = setInterval(() => { if (pct < 90) { pct += 3; prog(pct, 'Aplicando los permisos…'); } }, 400);
-      const campos = { estado: est.value, mod: ver }; if (adm) { campos.edita = ed; if (!u.super) campos.reporta = repCk.checked; }
+      const campos = { estado: est.value, mod: ver }; if (adm) { if (CU.super && !u.super && gesCk.checked) ed.push('USUARIOS'); campos.edita = ed; if (!u.super) campos.reporta = repCk.checked; }
       const r = await api({ accion: 'admin_cuenta_permisos', llave: LLAVE, cod: u.cod, campos: campos }, 60000);
       if (!r || !r.ok) { fin(); barra.hidden = true; msg.textContent = (r && r.mensaje) || 'No se pudo guardar.'; return; }
       clearInterval(tm); tm = null; prog(100, '✔ Cambios aplicados');
@@ -978,6 +985,7 @@ function cuEditor(c, u) {
   refrescar();
   c.appendChild(h('div', { class: 'cuEd' }, h('b', {}, 'Editar ' + u.cod + ' · ' + u.rol), h('div', { style: 'margin:8px 0 2px;font-weight:700;font-size:13px' }, 'Nombre de usuario'), nom,
     h('div', { style: 'font-weight:700;font-size:13px' }, 'Estado ', est),
+    adm && !u.super && CU.super ? h('label', { style: 'display:flex;gap:8px;align-items:flex-start;margin:8px 0 4px;font-size:13px;font-weight:700' }, gesCk, h('span', {}, 'Puede gestionar usuarios', h('span', { class: 'small', style: 'display:block;font-weight:400' }, 'Cambia el estado, las apps y el nombre de los usuarios de campo. No toca administradores ni permisos de edición.'))) : null,
     adm && !u.super ? h('label', { style: 'display:flex;gap:8px;align-items:flex-start;margin:8px 0 4px;font-size:13px;font-weight:700' }, repCk, h('span', {}, 'También reporta el parte diario con esta llave', h('span', { class: 'small', style: 'display:block;font-weight:400' }, 'Al entrar elige entre Dashboard y Parte diario. Cuenta en el control diario de partes.'))) : null, mx,
     h('div', { style: 'display:flex;gap:8px;margin:6px 0;flex-wrap:wrap' }, bt(adm ? 'Ver todo' : 'Todas las apps', () => todo(true, false)), adm ? bt('Ver y editar todo', () => todo(true, true)) : null, bt('Quitar todo', () => todo(false, false))),
     resumen,
@@ -1002,9 +1010,10 @@ function cuUsuarios(c) {
 }
 function pintarCuenta() {
   const b = $('cuBody'), y0 = b.scrollTop; b.textContent = '';
-  if (CU.super) b.appendChild(h('div', { class: 'cuTabs' }, [['yo', '👤 Mi cuenta'], ['usr', '👥 Usuarios (' + (CU.usuarios || []).length + ')']].map(([k, t]) => h('button', { type: 'button', class: CUTAB === k ? 'on' : '', onclick: () => { CUTAB = k; CUSEL = ''; pintarCuenta(); } }, t))));
+  const ges = !!(CU.super || CU.gestor); // el super administrador, o un administrador con «Gestionar usuarios» (solo usuarios de campo)
+  if (ges) b.appendChild(h('div', { class: 'cuTabs' }, [['yo', '👤 Mi cuenta'], ['usr', '👥 Usuarios (' + (CU.usuarios || []).length + ')']].map(([k, t]) => h('button', { type: 'button', class: CUTAB === k ? 'on' : '', onclick: () => { CUTAB = k; CUSEL = ''; pintarCuenta(); } }, t))));
   const c = h('div', {}); b.appendChild(c);
-  if (CUTAB === 'usr' && CU.super) cuUsuarios(c); else cuMiCuenta(c);
+  if (CUTAB === 'usr' && ges) cuUsuarios(c); else cuMiCuenta(c);
   b.scrollTop = y0;
 }
 $('quien').onclick = () => { if (!$('panel').hidden) abrirCuenta(); }; $('quien').title = 'Mi cuenta';
@@ -1017,7 +1026,7 @@ async function entrar() {
     LLAVE = l;
     $('loginmsg').textContent = 'Cargando datos…';
     const c0 = await CDB.get('admin'); // datos guardados de la última vez: se muestran ya y se actualizan por detrás
-    if (c0 && c0.llave === l && c0.r && c0.r.ok) {
+    if (c0 && c0.llave === l && c0.r && c0.r.ok && (c0.r.oeusuarios || []).every(u => /^[UX][0-9A-Fa-f]+$/.test(String(u.llave)))) { // una copia con llaves (de antes) no se usa
       D = c0.r; DT = c0.t; try { filtrarVistas(); } catch (e) {} $('quien').textContent = D.nombre; mostrarParte(); revisarCambioLlave(); $('login').hidden = true; $('panel').hidden = false; $('salirTop').hidden = false; $('loginmsg').textContent = ''; $('entrar').disabled = false;
       try { pintar(); if ($('acFrame')) enviarAc(MOD === 'acero'); } catch (e) {}
       avisoDatos('Actualizando… (datos de ' + horaTxt(c0.t) + ')');
@@ -3142,7 +3151,7 @@ const OE_REV = { '': ['🟡', 'Por revisar', '#9a6b00'], APROBADO: ['🟢', 'Apr
 const oeRev = r => OE_REV[r.rev || ''] || OE_REV[''];
 const oeCuenta = r => r.rev !== 'RECHAZADO'; // los anulados (RECHAZADO en la hoja) no suman en cálculos ni controles
 const oeSinCc = r => !String(r.cc || '').trim() || String(r.cc).toUpperCase() === 'NUEVA';
-let OE = null, OETAB = selGet('oe', 'res', v => ['res', 'reg', 'avance', 'form'].includes(v)), OEF = { top: selGet('oetop', '', () => true), hito: '', red: '', rev: '', q: '' }, OEN = 60;
+let OE = null, OETAB = selGet('oe', 'res', v => ['res', 'reg', 'avance', 'form'].includes(v)), OEF = { top: selGet('oetop', '', v => /^[UX][0-9A-Fa-f]+$/.test(v)), hito: '', red: '', rev: '', q: '' }, OEN = 60;
 // Filtro de topógrafo de O. Ejecutada: va junto a las fechas (arriba) y aplica a Resumen y Registros
 function selTopOe() { // filtro de topógrafo: va encima de la tabla (Resumen y Registros)
   const M = {};
@@ -3168,14 +3177,14 @@ async function cargarOe() {
   OEAV = null;
   const d0 = $('desde').value, h0 = $('hasta').value, rg = d0 + '|' + h0;
   let desdeCopia = false;
-  if (!OE) { const c = await CDB.get('admin_oe'); if (c && c.llave === LLAVE && c.r && c.r.ok && c.d === d0 && c.hh === h0) { OE = c.r; OERG = rg; desdeCopia = true; pintarOe(); avisoDatos('Actualizando OE… (datos de ' + horaTxt(c.t) + ')'); } }
+  if (!OE) { const c = await CDB.get('admin_oe'); if (c && c.llave === LLAVE && c.cod === 1 && c.r && c.r.ok && c.d === d0 && c.hh === h0) { OE = c.r; OERG = rg; desdeCopia = true; pintarOe(); avisoDatos('Actualizando OE… (datos de ' + horaTxt(c.t) + ')'); } }
   if (!desdeCopia) $('oeBody').textContent = '';
   banner(desdeCopia ? 'Actualizando datos de O. Ejecutada…' : 'Cargando datos de O. Ejecutada…');
   try {
     const r = await api({ accion: 'admin_oe', llave: LLAVE, desde: d0, hasta: h0 });
     if (rg !== rngAct()) return; // el filtro cambió mientras cargaba
     if (!r.ok) { if (!desdeCopia) $('oeBody').textContent = r.mensaje || 'No se pudo cargar'; finBanner(false); return; }
-    CDB.set('admin_oe', { llave: LLAVE, t: Date.now(), r: r, d: d0, hh: h0 });
+    CDB.set('admin_oe', { llave: LLAVE, cod: 1, t: Date.now(), r: r, d: d0, hh: h0 });
     const y = window.scrollY; OE = r; OERG = rg; pintarOe(); if (desdeCopia) { window.scrollTo(0, y); avisoDatos(''); } finBanner(true);
   } catch (e) { if (desdeCopia) avisoDatos('📴 Sin señal · OE guardada'); else $('oeBody').textContent = 'No se pudo conectar.'; finBanner(false); }
 }
@@ -3636,6 +3645,10 @@ const fmRango = (a, b) => fmCorto(a) + ' – ' + fmCorto(b);
 const fmDiaHora = ts => { const t = String(ts || ''), m = /^\d{4}-(\d{2})-(\d{2})/.exec(t); return m ? m[2] + '/' + m[1] : ''; };
 const fmAcceso = () => !!(D && D.oeform); // lo decide el servidor: super administrador o permiso de ver la vista Formatos
 let FMABIERTAS = {}, FMEDITA = false, FMQ = '', FMRES = null, FMSEQ = 0, FMT = 0;
+function fmFirmadoCorregir(g, ev) { // reemplaza el soporte firmado: se elimina el anterior y queda solo el nuevo (sin versiones)
+  if (!confirm('Vas a reemplazar el soporte firmado de la cuadrilla ' + (g.cuadrilla || '—') + ' (' + g.codigo + ').\n\nEl documento anterior se elimina y queda solo el nuevo, con el nombre ' + g.codigo + '.\n\n¿Continuar?')) return;
+  fmFirmadoSubir(g, ev);
+}
 function fmFirmadoSubir(g, ev) {
   const inp = h('input', { type: 'file', accept: 'application/pdf,image/jpeg,image/png', hidden: true });
   inp.onchange = async () => {
@@ -3666,7 +3679,7 @@ async function fmFirmadoVer(g) {
   banner('Abriendo el documento firmado…');
   try {
     const r = await api({ accion: 'admin_oe_formato_firmado_ver', llave: LLAVE, codigo: g.codigo }, 60000);
-    if (!r.ok) { banner(r.mensaje || 'No se pudo abrir', 'mal'); return; }
+    if (!r.ok) { if (r.perdido) { g.firmado = null; if (g._o) g._o.firmado = null; try { CDB.set('admin_oe_formatos', { llave: LLAVE, t: Date.now(), r: OEFM }); } catch (e) {} const y = window.scrollY; pintarOe(); window.scrollTo(0, y); } banner(r.mensaje || 'No se pudo abrir', 'mal'); return; }
     const bin = atob(r.data), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
     const ext = /pdf/.test(r.tipo) ? 'pdf' : /png/.test(r.tipo) ? 'png' : 'jpg';
     bajar(new Blob([u], { type: r.tipo }), r.nombre || (g.codigo + '_firmado.' + ext)); banner('✔ Documento descargado', 'ok');
@@ -3686,6 +3699,7 @@ function pintarOeFormatos(c) {
       h('span', { class: 'small' }, 'En curso: ' + fmRango(lun, fmSuma(lun, 6))),
       OEFM.carpeta ? h('a', { href: OEFM.carpeta, target: '_blank', rel: 'noopener noreferrer', title: 'Abre la carpeta de Drive con los formatos firmados (solo para ver)', style: 'display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid #bcd0e6;border-radius:10px;background:#eef5fc;color:#0d3c7a;font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap' }, '📁 Ver PDF firmados en Drive') : null,
       !puedeEd('OE') ? '' : h('button', { class: 'sec', title: 'Sube un solo PDF escaneado con varios formatos firmados: el Dashboard los separa y los asigna', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => fmEscaneoAbrir() }, '📥 Subir PDF escaneado'),
+      h('button', { class: 'sec', title: 'Excel con el estado de cada formato: si está firmado, quién y cuándo subió el documento', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => fmControlCambios() }, '📋 Control de cambios'),
       h('button', { class: 'sec', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => { FMEDITA = true; rep(); } }, 'Editar')));
   } else {
     const cam = (k, cc, ph) => h('input', { type: 'text', value: (fi[k] && fi[k][cc]) || '', placeholder: ph, 'data-fk': k, 'data-fc': cc, style: 'flex:1;min-width:150px;min-height:36px;padding:4px 8px;font-size:14px' + (cc === 'nombre' ? ';text-transform:uppercase' : '') });
@@ -3729,26 +3743,54 @@ function pintarOeFormatos(c) {
     if (FMABIERTAS[ini] || buscando) det.open = true;
     det.addEventListener('toggle', () => { if (buscando) return; if (det.open) FMABIERTAS[ini] = 1; else delete FMABIERTAS[ini]; });
     const nomSem = 'AC-' + f0.anio + '-S' + String(f0.semana).padStart(2, '0'), codS = G.map(g => g.codigo);
-    const bt = (t, tipo) => h('button', { class: 'sec', 'data-sem': tipo || 'xlsx', style: 'width:auto;min-height:32px;padding:0 10px;white-space:nowrap', onclick: ev => { ev.preventDefault(); ev.stopPropagation(); xlsxFormatos(codS, nomSem, tipo); } }, t);
-    det.appendChild(h('summary', { class: 'fmSum', style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;cursor:pointer;list-style:none' },
-      h('b', { style: 'font-size:15px;flex:1;min-width:190px' }, 'Semana ' + f0.semana + ' · ' + fmRango(f0.ini, f0.fin)),
-      h('span', { style: 'font-size:13px;font-weight:700;color:' + (nF === G.length ? '#1b5e20' : '#8a5a00') }, (nF === G.length ? '✔ ' : '') + nF + '/' + G.length + ' firmados'),
+    const bt = (t, tipo) => h('button', { class: 'sec fmDes', 'data-sem': tipo || 'xlsx', onclick: ev => { ev.preventDefault(); ev.stopPropagation(); xlsxFormatos(codS, nomSem, tipo); } }, t);
+    det.appendChild(h('summary', { class: 'fmSum fmGrid', style: 'padding:8px 12px;cursor:pointer;list-style:none' },
+      h('b', { style: 'font-size:15px;min-width:0' }, 'Semana ' + f0.semana + ' · ' + fmRango(f0.ini, f0.fin)),
+      h('span', { class: 'fmEst', style: 'color:' + (nF === G.length ? '#1b5e20' : '#8a5a00') }, (nF === G.length ? '✔ ' : '') + nF + '/' + G.length + ' firmados'),
       bt('⬇ Excel'), bt('⬇ PDF', 'pdf')));
     const cuerpo = h('div', { class: 'fmCuerpo' });
     G.forEach(g => {
-      const fm = g.firmado;
-      cuerpo.appendChild(h('div', { class: 'fmFila', 'data-c': g.codigo, style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)' },
-        h('div', { class: 'fmNom', style: 'flex:1;min-width:190px' }, h('b', {}, 'Cuadrilla ' + (g.cuadrilla || '—')), h('span', { class: 'small' }, ' · ' + g.codigo + ' · ' + g.n + (g.n === 1 ? ' act.' : ' act.')), buscando ? h('span', { style: 'font-size:12px;font-weight:700;color:#8a5a00' }, ' · ' + FMRES[g.codigo] + ' coincid.') : null),
-        h('div', { class: 'fmBtns' },
-        h('button', { class: 'sec', style: 'width:auto;min-height:32px;padding:0 10px;white-space:nowrap', onclick: () => xlsxFormatos([g.codigo], g._o ? g._o.codigo : g.codigo) }, '⬇ Excel'),
-        h('button', { class: 'sec', style: 'width:auto;min-height:32px;padding:0 10px;white-space:nowrap', onclick: () => xlsxFormatos([g.codigo], g._o ? g._o.codigo : g.codigo, 'pdf') }, '⬇ PDF'),
-        h('button', { style: 'width:auto;min-height:32px;padding:0 10px;white-space:nowrap', onclick: ev => fmFirmadoSubir(g, ev) }, fm ? '📤 Subir otra' : '📤 Subir firmado'),
-        fm ? h('button', { class: 'sec fmVer', style: 'width:auto;min-height:32px;padding:0 10px;white-space:nowrap;color:#1b5e20', onclick: () => fmFirmadoVer(g) }, '✔ Firmado ' + fmDiaHora(fm.ts) + ' · Ver') : null)));
+      const fm = g.firmado, ed = puedeEd('OE'), orig = g._o ? g._o.codigo : g.codigo;
+      const sop = h('div', { class: 'fmSop' }, fm ? [
+        h('button', { class: 'sec fmVer', style: 'color:#1b5e20;font-weight:700', title: 'Abre el soporte firmado', onclick: () => fmFirmadoVer(g) }, '👁 Ver'),
+        ed ? h('button', { class: 'sec fmCorr', style: 'color:#52606b', title: 'Sube otro documento: reemplaza al actual (el anterior se elimina)', onclick: ev => fmFirmadoCorregir(g, ev) }, '✏️ Corregir soporte firmado') : null
+      ] : [ed ? h('button', { class: 'fmSubir', onclick: ev => fmFirmadoSubir(g, ev) }, '📤 Subir firmado') : h('span', { class: 'small' }, 'Pendiente de firma')]);
+      cuerpo.appendChild(h('div', { class: 'fmFila fmGrid', 'data-c': g.codigo, style: 'padding:6px 0;border-top:1px solid var(--line)' },
+        h('div', { class: 'fmNom', style: 'min-width:0' }, h('span', { class: fm ? 'fmOk' : 'fmNo', title: fm ? 'Firmado' : 'Pendiente de firma' }, fm ? '✔' : '○'), h('b', {}, 'Cuadrilla ' + (g.cuadrilla || '—')), h('span', { class: 'small' }, ' · ' + g.codigo + ' · ' + g.n + ' act.'), buscando ? h('span', { style: 'font-size:12px;font-weight:700;color:#8a5a00' }, ' · ' + FMRES[g.codigo] + ' coincid.') : null),
+        sop,
+        h('button', { class: 'sec fmDes', onclick: () => xlsxFormatos([g.codigo], orig) }, '⬇ Excel'),
+        h('button', { class: 'sec fmDes', onclick: () => xlsxFormatos([g.codigo], orig, 'pdf') }, '⬇ PDF')));
     });
     det.appendChild(cuerpo); cont.appendChild(det);
   });
   };
   lista();
+}
+async function fmControlCambios() { // Excel: estado de firma de cada formato (quién y cuándo subió el documento)
+  try {
+    const F = ((OEFM && OEFM.formatos) || []).slice().sort((a, b) => String(fmIso(b.ini)).localeCompare(fmIso(a.ini)) || String(a.cuadrilla).localeCompare(String(b.cuadrilla), 'es', { numeric: true }));
+    if (!F.length) { banner('Aún no hay formatos para mostrar', 'mal'); return; }
+    banner('Preparando el control de cambios…');
+    await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+    const VERDE = 'FF1B5E20', BORDE = { style: 'thin', color: { argb: 'FFB0BEC5' } }, B4 = { top: BORDE, left: BORDE, bottom: BORDE, right: BORDE }, rel = (c, x) => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: x } }; };
+    const wb = new ExcelJS.Workbook(); wb.created = new Date(); wb.creator = MARCA.s || MARCA.t;
+    const nFir = F.filter(f => f.firmado).length, H = [['Año', 8], ['Semana', 9], ['Del', 12], ['Al', 12], ['Cuadrilla', 12], ['Código del formato', 24], ['Actividades', 12], ['Estado', 14], ['Firmado el', 18], ['Subido por', 30], ['Tipo', 8]];
+    const ws = wb.addWorksheet('Control de cambios', { views: [{ state: 'frozen', ySplit: 4 }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+    ws.columns = H.map(x => ({ width: x[1] }));
+    ws.mergeCells(1, 1, 1, H.length); ws.getCell('A1').value = 'CONTROL DE CAMBIOS — FORMATOS SEMANALES FIRMADOS'; ws.getCell('A1').font = { bold: true, size: 15, color: { argb: VERDE } }; ws.getRow(1).height = 24;
+    ws.mergeCells(2, 1, 2, H.length); ws.getCell('A2').value = F.length + ' formatos  ·  ' + nFir + ' firmados  ·  ' + (F.length - nFir) + ' pendientes  ·  Generado ' + new Date().toLocaleString('es-CO'); ws.getCell('A2').font = { size: 10, color: { argb: 'FF455A64' } };
+    const hr = ws.getRow(4); H.forEach((x, i) => { const c = hr.getCell(i + 1); c.value = x[0]; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; rel(c, VERDE); c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; c.border = B4; }); hr.height = 24;
+    ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: H.length } };
+    F.forEach((f, i) => {
+      const u = f.firmado, row = ws.addRow([f.anio, f.semana, fmtF(fmIso(f.ini)), fmtF(fmIso(f.fin)), f.cuadrilla || '—', f.codigo, f.n, u ? 'FIRMADO' : 'PENDIENTE', u ? fmtTs(u.ts) : '', u ? u.por : '', u ? String(u.tipo || '').toUpperCase() : '']);
+      row.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; row.getCell(10).alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+      row.eachCell({ includeEmpty: true }, c => { c.border = B4; if (i % 2) rel(c, 'FFF1F8F1'); });
+      row.getCell(8).font = { bold: true, color: { argb: u ? 'FF2E7D32' : 'FFEF6C00' } };
+    });
+    const buf = await wb.xlsx.writeBuffer();
+    bajar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Control_de_cambios_formatos_' + ((OEFM && OEFM.hoy) || new Date().toISOString().slice(0, 10)) + '.xlsx');
+    banner('✔ Control de cambios descargado', 'ok');
+  } catch (e) { console.error(e); banner('Sin señal: no se pudo crear el Excel', 'mal'); }
 }
 function fmComprimir(src, max, q) { // foto → JPEG liviano (por defecto máx. 900 px para el Excel)
   max = typeof max === 'number' ? max : 900; q = typeof q === 'number' ? q : 0.62;

@@ -29,10 +29,9 @@
   const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
   function rotar(cv, g) { if (!g) return cv; const o = lienzo(g % 180 ? cv.height : cv.width, g % 180 ? cv.width : cv.height), x = o.getContext('2d'); x.translate(o.width / 2, o.height / 2); x.rotate(g * Math.PI / 180); x.drawImage(cv, -cv.width / 2, -cv.height / 2); return o; }
   function tope(cv) { const hh = Math.round(cv.height * 0.3), o = lienzo(cv.width, hh); o.getContext('2d').drawImage(cv, 0, 0, cv.width, hh, 0, 0, cv.width, hh); return o; }
-  function final(cv, g) { // hoja derecha, en gris y liviana (lado largo 1400 px)
+  function final(cv, g) { // hoja derecha, a color (se conservan los colores del original) y liviana (lado largo 1400 px)
     const r = rotar(cv, g), e = Math.min(1, 1400 / Math.max(r.width, r.height)), o = lienzo(r.width * e, r.height * e), x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(r, 0, 0, o.width, o.height);
-    const im = x.getImageData(0, 0, o.width, o.height), d = im.data; for (let i = 0; i < d.length; i += 4) { const y = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) | 0; d[i] = d[i + 1] = d[i + 2] = y; } x.putImageData(im, 0, 0);
-    return { jpg: o.toDataURL('image/jpeg', 0.62), w: o.width, h: o.height };
+    return { jpg: o.toDataURL('image/jpeg', 0.7), w: o.width, h: o.height };
   }
   const miniatura = jpg => new Promise(ok => { const i = new Image(); i.onload = () => { const e = 150 / i.naturalHeight, c = lienzo(i.naturalWidth * e, 150); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.6)); }; i.src = jpg; });
 
@@ -144,7 +143,7 @@
         cods.forEach(c => { const hs = P.filter(p => p.dest === c).sort((a, b) => a.n - b.n), ya = firmado(c), buenas = hs.every(p => p.manual || (p.d === 0 && p.leido === c));
           if (INC[c] === undefined) INC[c] = !ya;
           const chk = h('input', { type: 'checkbox', style: 'width:22px;height:22px;flex:none' }); chk.checked = !!INC[c]; chk.onchange = () => { INC[c] = chk.checked; calc(); };
-          const t = ya ? ['Ya tiene firmado', '#475569', '#eef2f6'] : buenas ? ['✔ Leído', '#1b5e20', '#e8f5e9'] : ['⚠ Revisa', '#8a5a00', '#fff3cd'];
+          const t = ya ? ['Ya firmado · marca para reemplazar', '#475569', '#eef2f6'] : buenas ? ['✔ Leído', '#1b5e20', '#e8f5e9'] : ['⚠ Revisa', '#8a5a00', '#fff3cd'];
           raiz.appendChild(h('div', { 'data-dest': c, style: 'border:1px solid #cfd8e3;border-radius:10px;padding:8px 10px;margin-bottom:8px;background:#fff' },
             h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' }, chk, h('b', { style: 'font-size:14.5px' }, nom(c)), h('span', { style: 'font-size:12.5px;font-weight:800;border-radius:8px;padding:2px 8px;white-space:nowrap;color:' + t[1] + ';background:' + t[2] }, t[0]), h('span', { class: 'small' }, hs.length + (hs.length === 1 ? ' hoja' : ' hojas'))),
             h('div', { style: 'display:flex;gap:10px;overflow-x:auto;padding:8px 6px 2px' }, hs.map(p => hoja(p))))); });
