@@ -158,9 +158,12 @@
       caja.textContent = ''; caja.appendChild(titulo('Esto encontré en el PDF'));
       caja.appendChild(h('div', { style: 'font-size:14px;color:#334155;margin-bottom:10px;line-height:1.45' }, P.length + ' hojas' + (nBl ? ' (' + nBl + ' en blanco, no se suben)' : '') + ' · peso total ≈ ' + (KB > 1024 ? (KB / 1024).toFixed(1) + ' MB' : KB + ' KB') + (lectorOk ? '' : ' · el lector de códigos no cargó: asigna cada hoja a mano') + '. Si una hoja quedó mal, arrástrala a su formato o quítala con la ✕.'));
       caja.appendChild(raiz);
-      btn.onclick = async () => { const sel = Object.keys(INC).filter(c => INC[c] && P.some(p => p.dest === c)); btn.disabled = true; const ok = [], mal = [];
+      btn.onclick = async () => { const sel = Object.keys(INC).filter(c => INC[c] && P.some(p => p.dest === c));
+        const yas = sel.filter(firmado); if (yas.length && !confirm((yas.length === 1 ? 'Este formato ya tiene un PDF firmado cargado' : 'Estos formatos ya tienen un PDF firmado cargado') + ':\n' + yas.map(nom).join('\n') + '\n\nSe reemplaza el PDF firmado cargado anteriormente: el anterior se elimina y queda solo el nuevo.\n\n¿Reemplazar?')) return;
+        btn.disabled = true; const ok = [], mal = [];
         for (const c of sel) { aviso.textContent = 'Subiendo ' + (ok.length + mal.length + 1) + ' de ' + sel.length + '…'; aviso.style.color = '#8a5a00';
-          try { const data = pdfDe(P.filter(p => p.dest === c).sort((a, b) => a.n - b.n)), r = await op.api({ accion: 'admin_oe_formato_firmado_subir', llave: op.llave(), codigo: c, tipo: 'application/pdf', data: data }, 120000);
+          try { const data = pdfDe(P.filter(p => p.dest === c).sort((a, b) => a.n - b.n)); let r = await op.api({ accion: 'admin_oe_formato_firmado_subir', llave: op.llave(), codigo: c, tipo: 'application/pdf', data: data, reemplazar: yas.includes(c) }, 120000);
+            if (!r.ok && r.existe) { if (confirm('El formato ' + c + ' ya tiene un PDF firmado cargado.\n\nSe reemplaza el PDF firmado cargado anteriormente.\n\n¿Reemplazar?')) r = await op.api({ accion: 'admin_oe_formato_firmado_subir', llave: op.llave(), codigo: c, tipo: 'application/pdf', data: data, reemplazar: true }, 120000); else { mal.push(c); continue; } }
             if (r.ok) { ok.push(c); op.alSubir(c, r.firmado); } else { mal.push(c); op.banner((r.mensaje || 'No se pudo subir') + ' (' + c + ')', 'mal'); } } catch (x) { mal.push(c); } }
         if (!mal.length) { caja.textContent = ''; caja.appendChild(titulo('✔ Listo'));
           caja.appendChild(h('div', { style: 'font-size:15px;line-height:1.5' }, ok.length + (ok.length === 1 ? ' formato quedó firmado' : ' formatos quedaron firmados') + '.'));

@@ -505,9 +505,14 @@ header>span{gap:6px!important;min-width:0}
 .fmSop{display:flex;gap:6px;align-items:center;min-width:0}
 .fmSop button{width:auto;min-height:32px;padding:0 10px;white-space:nowrap}
 .fmDes{width:100%!important;min-height:32px;padding:0 6px!important;white-space:nowrap}
+.fmNeutro{background:#fff!important;color:#334155!important;border:1px solid #cbd5e1!important;box-shadow:none!important;font-weight:600}.fmNeutro:hover:not(:disabled){background:#f1f5f9!important}
+.fmElim{color:#b3261e!important;border-color:#e6b8b4!important}
+.fmSec{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 10px;background:#fff;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fmSecT{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#64748b;min-width:108px}
+.fmSec button,.fmSec a{width:auto;min-height:34px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;border-radius:10px;font-size:14px;text-decoration:none;white-space:nowrap}
 .fmEst{font-size:13px;font-weight:700;white-space:nowrap}
 .fmOk{color:#1b5e20;font-weight:900;margin-right:6px}.fmNo{color:#b08900;font-weight:900;margin-right:6px}
-.fmCuerpo{margin:0 0 6px 30px;padding:0 12px 0 14px;border-left:3px solid #cfe8d6}@media (max-width:700px){.fmCuerpo{margin-left:14px;padding:0 6px 0 10px}}
+.fmCuerpo{margin:0 0 6px 30px;padding:0 12px 0 14px;border-left:3px solid #e2e8f0}@media (max-width:700px){.fmCuerpo{margin-left:14px;padding:0 6px 0 10px}}
 @media (max-width:899px){
   header .logo{display:none!important}
   .ayu{display:none!important}
@@ -795,7 +800,7 @@ function soloVer() { // marca la pantalla como solo lectura y esconde los botone
   if (ro) document.querySelectorAll('[data-m]:not([hidden]) button').forEach(b => { if (RX_ED.test(b.textContent || '') && !b.closest('#nav,#nav2,#nav3,#nav4,#arbolAdm,.leaflet-control')) b.style.display = 'none'; });
 }
 const RX_DESC = /^\s*(⬇|Descargar)/;
-function marcarDescarga() { document.querySelectorAll('button:not(.bd):not(.av-zip):not(.av-tbb)').forEach(x => { if (!x.style.background && RX_DESC.test(x.textContent || '')) x.classList.add('bd'); }); }
+function marcarDescarga() { document.querySelectorAll('button:not(.bd):not(.av-zip):not(.av-tbb):not(.fmNeutro)').forEach(x => { if (!x.style.background && RX_DESC.test(x.textContent || '')) x.classList.add('bd'); }); }
 new MutationObserver(() => { clearTimeout(window.__bdT); window.__bdT = setTimeout(marcarDescarga, 40); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 marcarDescarga();
 new MutationObserver(() => { if (document.body.classList.contains('ro')) { clearTimeout(window.__roT); window.__roT = setTimeout(soloVer, 30); } }).observe(document.documentElement, { childList: true, subtree: true });
@@ -3645,14 +3650,21 @@ const fmRango = (a, b) => fmCorto(a) + ' – ' + fmCorto(b);
 const fmDiaHora = ts => { const t = String(ts || ''), m = /^\d{4}-(\d{2})-(\d{2})/.exec(t); return m ? m[2] + '/' + m[1] : ''; };
 const fmAcceso = () => !!(D && D.oeform); // lo decide el servidor: super administrador o permiso de ver la vista Formatos
 let FMABIERTAS = {}, FMEDITA = false, FMQ = '', FMRES = null, FMSEQ = 0, FMT = 0;
-function fmFirmadoCorregir(g, ev) { // reemplaza el soporte firmado: se elimina el anterior y queda solo el nuevo (sin versiones)
-  if (!confirm('Vas a reemplazar el soporte firmado de la cuadrilla ' + (g.cuadrilla || '—') + ' (' + g.codigo + ').\n\nEl documento anterior se elimina y queda solo el nuevo, con el nombre ' + g.codigo + '.\n\n¿Continuar?')) return;
-  fmFirmadoSubir(g, ev);
+async function fmFirmadoEliminar(g) { // quita el soporte firmado: el formato vuelve a quedar pendiente de firma
+  if (!confirm('Vas a eliminar el soporte firmado de la cuadrilla ' + (g.cuadrilla || '—') + ' (' + g.codigo + ').\n\nEl formato queda pendiente de firma.\n\n¿Eliminar?')) return;
+  banner('Eliminando el documento firmado…');
+  try {
+    const r = await api({ accion: 'admin_oe_formato_firmado_eliminar', llave: LLAVE, codigo: g.codigo }, 60000);
+    if (!r.ok) { banner(r.mensaje || 'No se pudo eliminar', 'mal'); return; }
+    g.firmado = null; if (g._o) g._o.firmado = null; try { CDB.set('admin_oe_formatos', { llave: LLAVE, t: Date.now(), r: OEFM }); } catch (e) {} const y = window.scrollY; pintarOe(); window.scrollTo(0, y); banner('✔ Documento firmado eliminado', 'ok');
+  } catch (e) { banner('Sin señal: no se eliminó el documento', 'mal'); }
 }
 function fmFirmadoSubir(g, ev) {
+  const MSG_REEMP = 'Este formato ya tiene un PDF firmado cargado.\n\nSe reemplaza el PDF firmado cargado anteriormente: el anterior se elimina y queda solo el nuevo (' + g.codigo + ').\n\n¿Reemplazar?';
   const inp = h('input', { type: 'file', accept: 'application/pdf,image/jpeg,image/png', hidden: true });
   inp.onchange = async () => {
     const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+    let reemp = false; if (g.firmado) { if (!confirm(MSG_REEMP)) return; reemp = true; }
     const pdf = f.type === 'application/pdf'; if (!pdf && !/^image\/(jpeg|png)$/.test(f.type)) { banner('Sube el firmado en PDF, JPG o PNG', 'mal'); return; }
     if (f.size > 10 * 1024 * 1024) { banner('El archivo pesa más de 10 MB', 'mal'); return; }
     banner('Subiendo el documento firmado…');
@@ -3661,7 +3673,8 @@ function fmFirmadoSubir(g, ev) {
       const leer = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(b); });
       if (pdf) data = await leer(f);
       else { const url = URL.createObjectURL(f); try { const im = await fmComprimir(url, 1800, 0.7); tipo = 'image/jpeg'; data = im.data.split(',')[1]; } finally { URL.revokeObjectURL(url); } }
-      const r = await api({ accion: 'admin_oe_formato_firmado_subir', llave: LLAVE, codigo: g.codigo, tipo: tipo, data: data }, 120000);
+      let r = await api({ accion: 'admin_oe_formato_firmado_subir', llave: LLAVE, codigo: g.codigo, tipo: tipo, data: data, reemplazar: reemp }, 120000);
+      if (!r.ok && r.existe) { if (!confirm(MSG_REEMP)) { banner('No se subió: se conserva el PDF firmado anterior'); return; } r = await api({ accion: 'admin_oe_formato_firmado_subir', llave: LLAVE, codigo: g.codigo, tipo: tipo, data: data, reemplazar: true }, 120000); }
       if (!r.ok) { banner(r.mensaje || 'No se pudo subir', 'mal'); return; }
       g.firmado = r.firmado; if (g._o) g._o.firmado = r.firmado; CDB.set('admin_oe_formatos', { llave: LLAVE, t: Date.now(), r: OEFM }); const y = window.scrollY; pintarOe(); window.scrollTo(0, y); banner('✔ Documento firmado guardado', 'ok');
     } catch (e) { banner('Sin señal: no se subió el documento', 'mal'); }
@@ -3691,16 +3704,19 @@ function pintarOeFormatos(c) {
   const hoy = OEFM.hoy || new Date().toISOString().slice(0, 10), lun = fmLunes(hoy), fi = OEFM.firmas || { topo: {}, cg: {} };
   oeAvisoSinCuad(c, OEFM.sinCuad);
   const rep = () => { const y = window.scrollY; pintarOe(); window.scrollTo(0, y); };
-  // Firmantes: una línea; se edita solo al pulsar Editar
+  // Sección «Herramientas» (documentos firmados) y sección «Firmantes» (aparte); los firmantes se editan solo al pulsar Editar firmantes
   const nomF = k => (fi[k] && fi[k].nombre) || '—';
+  c.appendChild(h('div', { class: 'fmSec' },
+    h('span', { class: 'fmSecT' }, 'Documentos'),
+    OEFM.carpeta ? h('a', { class: 'fmNeutro', href: OEFM.carpeta, target: '_blank', rel: 'noopener noreferrer', title: 'Abre la carpeta de Drive con los formatos firmados (solo para ver)' }, '📁 Ver PDF firmados en Drive') : null,
+    !puedeEd('OE') ? null : h('button', { class: 'sec fmNeutro', title: 'Sube un solo PDF escaneado con varios formatos firmados: el Dashboard los separa y los asigna', onclick: () => fmEscaneoAbrir() }, '📥 Subir PDF escaneado'),
+    h('button', { class: 'sec fmNeutro', title: 'Excel con el estado de cada formato: si está firmado, quién y cuándo subió el documento', onclick: () => fmControlCambios() }, '📋 Control de cambios'),
+    h('span', { class: 'small', style: 'margin-left:auto' }, 'Semana en curso: ' + fmRango(lun, fmSuma(lun, 6)))));
   if (!FMEDITA) {
-    c.appendChild(h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:0 0 10px;background:#fff' },
-      h('span', { style: 'flex:1;min-width:200px;font-size:14px' }, '✍️ Firman: ', h('b', {}, 'el topógrafo de cada cuadrilla'), ' · ', h('b', {}, nomF('topo')), ' · ', h('b', {}, nomF('cg'))),
-      h('span', { class: 'small' }, 'En curso: ' + fmRango(lun, fmSuma(lun, 6))),
-      OEFM.carpeta ? h('a', { href: OEFM.carpeta, target: '_blank', rel: 'noopener noreferrer', title: 'Abre la carpeta de Drive con los formatos firmados (solo para ver)', style: 'display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid #bcd0e6;border-radius:10px;background:#eef5fc;color:#0d3c7a;font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap' }, '📁 Ver PDF firmados en Drive') : null,
-      !puedeEd('OE') ? '' : h('button', { class: 'sec', title: 'Sube un solo PDF escaneado con varios formatos firmados: el Dashboard los separa y los asigna', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => fmEscaneoAbrir() }, '📥 Subir PDF escaneado'),
-      h('button', { class: 'sec', title: 'Excel con el estado de cada formato: si está firmado, quién y cuándo subió el documento', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => fmControlCambios() }, '📋 Control de cambios'),
-      h('button', { class: 'sec', style: 'width:auto;min-height:34px;padding:0 12px', onclick: () => { FMEDITA = true; rep(); } }, 'Editar')));
+    c.appendChild(h('div', { class: 'fmSec' },
+      h('span', { class: 'fmSecT' }, 'Firmantes'),
+      h('span', { style: 'flex:1;min-width:200px;font-size:14px' }, '✍️ ', h('b', {}, 'El topógrafo de cada cuadrilla'), ' · ', h('b', {}, nomF('topo')), ' · ', h('b', {}, nomF('cg'))),
+      !puedeEd('OE') ? null : h('button', { class: 'sec fmNeutro', onclick: () => { FMEDITA = true; rep(); } }, '✏️ Editar firmantes')));
   } else {
     const cam = (k, cc, ph) => h('input', { type: 'text', value: (fi[k] && fi[k][cc]) || '', placeholder: ph, 'data-fk': k, 'data-fc': cc, style: 'flex:1;min-width:150px;min-height:36px;padding:4px 8px;font-size:14px' + (cc === 'nombre' ? ';text-transform:uppercase' : '') });
     c.appendChild(h('div', { style: 'border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:#fff' },
@@ -3743,7 +3759,7 @@ function pintarOeFormatos(c) {
     if (FMABIERTAS[ini] || buscando) det.open = true;
     det.addEventListener('toggle', () => { if (buscando) return; if (det.open) FMABIERTAS[ini] = 1; else delete FMABIERTAS[ini]; });
     const nomSem = 'AC-' + f0.anio + '-S' + String(f0.semana).padStart(2, '0'), codS = G.map(g => g.codigo);
-    const bt = (t, tipo) => h('button', { class: 'sec fmDes', 'data-sem': tipo || 'xlsx', onclick: ev => { ev.preventDefault(); ev.stopPropagation(); xlsxFormatos(codS, nomSem, tipo); } }, t);
+    const bt = (t, tipo) => h('button', { class: 'sec fmDes fmNeutro', 'data-sem': tipo || 'xlsx', onclick: ev => { ev.preventDefault(); ev.stopPropagation(); xlsxFormatos(codS, nomSem, tipo); } }, t);
     det.appendChild(h('summary', { class: 'fmSum fmGrid', style: 'padding:8px 12px;cursor:pointer;list-style:none' },
       h('b', { style: 'font-size:15px;min-width:0' }, 'Semana ' + f0.semana + ' · ' + fmRango(f0.ini, f0.fin)),
       h('span', { class: 'fmEst', style: 'color:' + (nF === G.length ? '#1b5e20' : '#8a5a00') }, (nF === G.length ? '✔ ' : '') + nF + '/' + G.length + ' firmados'),
@@ -3752,14 +3768,14 @@ function pintarOeFormatos(c) {
     G.forEach(g => {
       const fm = g.firmado, ed = puedeEd('OE'), orig = g._o ? g._o.codigo : g.codigo;
       const sop = h('div', { class: 'fmSop' }, fm ? [
-        h('button', { class: 'sec fmVer', style: 'color:#1b5e20;font-weight:700', title: 'Abre el soporte firmado', onclick: () => fmFirmadoVer(g) }, '👁 Ver'),
-        ed ? h('button', { class: 'sec fmCorr', style: 'color:#52606b', title: 'Sube otro documento: reemplaza al actual (el anterior se elimina)', onclick: ev => fmFirmadoCorregir(g, ev) }, '✏️ Corregir soporte firmado') : null
-      ] : [ed ? h('button', { class: 'fmSubir', onclick: ev => fmFirmadoSubir(g, ev) }, '📤 Subir firmado') : h('span', { class: 'small' }, 'Pendiente de firma')]);
+        h('button', { class: 'sec fmVer fmNeutro', title: 'Abre el soporte firmado', onclick: () => fmFirmadoVer(g) }, '👁 Ver'),
+        ed ? h('button', { class: 'sec fmElim fmNeutro', title: 'Elimina el soporte firmado: el formato queda pendiente de firma', onclick: () => fmFirmadoEliminar(g) }, '🗑 Eliminar') : null
+      ] : [ed ? h('button', { class: 'sec fmSubir fmNeutro', onclick: ev => fmFirmadoSubir(g, ev) }, '📤 Subir firmado') : h('span', { class: 'small' }, 'Pendiente de firma')]);
       cuerpo.appendChild(h('div', { class: 'fmFila fmGrid', 'data-c': g.codigo, style: 'padding:6px 0;border-top:1px solid var(--line)' },
         h('div', { class: 'fmNom', style: 'min-width:0' }, h('span', { class: fm ? 'fmOk' : 'fmNo', title: fm ? 'Firmado' : 'Pendiente de firma' }, fm ? '✔' : '○'), h('b', {}, 'Cuadrilla ' + (g.cuadrilla || '—')), h('span', { class: 'small' }, ' · ' + g.codigo + ' · ' + g.n + ' act.'), buscando ? h('span', { style: 'font-size:12px;font-weight:700;color:#8a5a00' }, ' · ' + FMRES[g.codigo] + ' coincid.') : null),
         sop,
-        h('button', { class: 'sec fmDes', onclick: () => xlsxFormatos([g.codigo], orig) }, '⬇ Excel'),
-        h('button', { class: 'sec fmDes', onclick: () => xlsxFormatos([g.codigo], orig, 'pdf') }, '⬇ PDF')));
+        h('button', { class: 'sec fmDes fmNeutro', onclick: () => xlsxFormatos([g.codigo], orig) }, '⬇ Excel'),
+        h('button', { class: 'sec fmDes fmNeutro', onclick: () => xlsxFormatos([g.codigo], orig, 'pdf') }, '⬇ PDF')));
     });
     det.appendChild(cuerpo); cont.appendChild(det);
   });
