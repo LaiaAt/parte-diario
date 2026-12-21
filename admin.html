@@ -4914,7 +4914,7 @@ async function oeSupGrupos(V, avance) { // puntos de los levantamientos visibles
 
 /* ---------- Avance AGRUPADO: una superficie por actividad con todos sus códigos juntos; donde dos levantamientos se traslapan manda el más reciente
    (así el área no se cuenta dos veces). Es solo una lectura: los TXT no cambian. «TXT crudo» conserva el dibujo por TXT y por código. ---------- */
-const OE_AGR_V = 3; // al cambiar la regla de agrupar se sube este número y se recalcula
+const OE_AGR_V = 4; // al cambiar la regla de agrupar se sube este número y se recalcula
 let OEMAPV = null; // vista del mapa (centro y zoom) que se conserva al cambiar de sector o de modo
 let OEMODO = 'agrupado'; // el Avance siempre se ve agrupado por actividad; un TXT suelto se ve tal cual con «Ver un solo TXT»
 const OE_BORDES = new Set(['PT', 'CT', 'CT-2', 'COR', 'PAT', 'PATA', 'CORONA', 'CR', 'CRN', '0']); // códigos de borde: no dicen la actividad del TXT
