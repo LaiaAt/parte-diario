@@ -1002,51 +1002,74 @@ function cuEditor(c, u) {
 }
 function cuRepTxt(u) { const r = Array.isArray(u && u.reporta) ? u.reporta : (u && u.reporta ? ['PARTE'] : []); return CU_VIS.filter(([m]) => r.indexOf(m) >= 0).map(x => x[1]).join(', '); }
 function cuCrear(c) {
-  const msg = h('div', { class: 'small', style: 'min-height:18px;font-weight:700' });
-  const nom = h('input', { type: 'text', maxlength: '60', placeholder: 'Nombre completo. Ej: JUAN PEREZ GOMEZ', style: 'width:100%;margin:0 0 8px' });
-  const rol = h('select', { style: 'width:auto;margin:0 0 8px' }, [['USUARIO', 'Usuario de campo'], ['ADMINISTRADOR', 'Administrador (ve el Dashboard)']].concat(CU.super ? [['SUPER ADMINISTRADOR', 'Super administrador']] : []).map(([v, t]) => h('option', { value: v }, t)));
+  const rolOf = { USUARIO: 'Usuario de campo', ADMINISTRADOR: 'Administrador', 'SUPER ADMINISTRADOR': 'Super administrador' };
+  const TIPOS = [['USUARIO', 'Usuario de campo', 'Reporta desde el celular en las apps (parte diario, transportes, etc.).'], ['ADMINISTRADOR', 'Administrador', 'Entra al Dashboard a ver y, si se le da, a editar.']].concat(CU.super ? [['SUPER ADMINISTRADOR', 'Super administrador', 'Todo: ve, edita y crea usuarios. Dar con cuidado.']] : []);
+  const st = { rol: 'USUARIO' };
+  const msg = h('div', { style: 'min-height:20px;font-weight:700;font-size:14px' });
+  const nom = h('input', { type: 'text', maxlength: '60', placeholder: 'Ej: JUAN PEREZ GOMEZ', style: 'width:100%;margin:0;font-size:16px' });
   const gen = () => { const A = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = new Uint32Array(10); crypto.getRandomValues(r); return Array.from(r).map(x => A[x % A.length]).join(''); };
-  const ll = h('input', { type: 'text', maxlength: '40', value: gen(), autocomplete: 'off', style: 'width:100%;margin:0 0 4px;font-family:monospace' });
-  const yo = CU.yo || {}, cub = (L, m) => CU.super || (L || []).indexOf('TODOS') >= 0 || (L || []).indexOf(m) >= 0; // lo que hereda: solo da lo que él ve / edita
-  const ap = {}, ed = {}; CU_VIS.forEach(([m]) => { const i = h('input', { type: 'checkbox' }), e = h('input', { type: 'checkbox' }); i.checked = cub(yo.mod, m); i.disabled = !cub(yo.mod, m); e.disabled = !cub(yo.edita, m) || !cub(yo.mod, m); ap[m] = i; ed[m] = e; e.onchange = () => { if (e.checked) i.checked = true; }; i.onchange = () => { if (!i.checked) e.checked = false; }; });
-  const bOk = h('button', { type: 'button', style: 'background:#0b5d1e;color:#fff;font-weight:700' }, 'Crear usuario');
-  const bNo = h('button', { type: 'button', class: 'sec', onclick: () => { CUNEW = false; pintarCuenta(); } }, 'Cancelar');
-  const dice = h('div', { class: 'small', style: 'margin:0 0 8px' }, '');
-  const info = () => { dice.textContent = rol.value === 'SUPER ADMINISTRADOR' ? 'Ve y edita todo, crea usuarios y da permisos. Crea su propia llave en su primer ingreso. Dé este permiso con cuidado.' : rol.value === 'ADMINISTRADOR' ? 'Entra al Dashboard con los permisos que usted le dé (nunca más de los suyos) y crea su propia llave en su primer ingreso.' : 'El usuario entra a las apps con esta llave. Entréguesela en privado.'; };
-  const bloqueEd = h('div', { style: 'margin:0 0 8px' });
-  const bloqueAp = h('div', {}, h('div', { style: 'font-weight:700;font-size:13px;margin:4px 0' }, 'Apps que puede ver:'), h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 8px' }, CU_VIS.map(([m, n]) => h('label', { style: 'display:flex;gap:6px;align-items:center;font-size:13px' }, ap[m], n))));
-  bloqueEd.hidden = true; bloqueEd.appendChild(h('div', { style: 'font-weight:700;font-size:13px;margin:4px 0' }, 'Apps que puede editar (si no marca, solo ve):')); bloqueEd.appendChild(h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px 14px' }, CU_VIS.map(([m, n]) => h('label', { style: 'display:flex;gap:6px;align-items:center;font-size:13px' }, ed[m], n)))); bloqueEd.appendChild(h('div', { class: 'small', style: 'margin-top:4px' }, CU.super ? 'Quien edita en una app también la ve.' : 'Solo puede darle permiso de edición donde usted edita.'));
-  rol.onchange = () => { info(); bloqueEd.hidden = rol.value !== 'ADMINISTRADOR'; bloqueAp.hidden = rol.value === 'SUPER ADMINISTRADOR'; }; info();
+  const ll = h('input', { type: 'text', maxlength: '40', value: gen(), autocomplete: 'off', style: 'flex:1;min-width:0;margin:0;font-family:monospace;font-size:17px;font-weight:700' });
+  const yo = CU.yo || {}, cub = (L, m) => CU.super || (L || []).indexOf('TODOS') >= 0 || (L || []).indexOf(m) >= 0; // hereda: solo da lo que él ve / edita
+  const ap = {}, ed = {};
+  CU_VIS.forEach(([m]) => { const i = h('input', { type: 'checkbox' }), e = h('input', { type: 'checkbox' }); i.checked = cub(yo.mod, m); i.disabled = !cub(yo.mod, m); e.disabled = !cub(yo.edita, m) || !cub(yo.mod, m); if (i.disabled) i.title = 'Usted no ve esta app'; if (e.disabled) e.title = 'Usted no edita en esta app'; [i, e].forEach(x => { x.style.cssText = 'width:22px;height:22px;margin:0'; }); ap[m] = i; ed[m] = e; e.onchange = () => { if (e.checked) i.checked = true; resumir(); }; i.onchange = () => { if (!i.checked) e.checked = false; resumir(); }; });
+  const num = (n, t, sub) => h('div', { style: 'display:flex;align-items:center;gap:10px;margin:16px 0 8px' }, h('span', { style: 'flex:none;width:26px;height:26px;border-radius:50%;background:#0b5d1e;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px' }, String(n)), h('div', {}, h('div', { style: 'font-weight:800;font-size:15px;color:#0f172a' }, t), sub ? h('div', { class: 'small' }, sub) : null));
+  // 2) tipo: tarjetas
+  const tarjetas = h('div', { style: 'display:grid;gap:8px' });
+  const pintaTipos = () => { tarjetas.textContent = ''; TIPOS.forEach(([v, t, d]) => { const on = st.rol === v; tarjetas.appendChild(h('div', { role: 'radio', tabindex: '0', style: 'cursor:pointer;border:2px solid ' + (on ? '#0b5d1e' : '#cbd5e1') + ';background:' + (on ? '#e8f5ec' : '#fff') + ';border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center', onclick: () => { st.rol = v; pintaTipos(); pintaMatriz(); resumir(); } },
+    h('span', { style: 'flex:none;width:20px;height:20px;border-radius:50%;border:2px solid ' + (on ? '#0b5d1e' : '#94a3b8') + ';display:flex;align-items:center;justify-content:center' }, on ? h('span', { style: 'width:10px;height:10px;border-radius:50%;background:#0b5d1e' }) : null),
+    h('div', {}, h('div', { style: 'font-weight:800;font-size:15px' }, t), h('div', { class: 'small', style: 'color:#334155' }, d)))); }); };
+  // 3) permisos: tabla app / ve / edita
+  const matriz = h('div', {});
+  const pintaMatriz = () => {
+    matriz.textContent = ''; const sup = st.rol === 'SUPER ADMINISTRADOR', adm = st.rol === 'ADMINISTRADOR';
+    if (sup) { matriz.appendChild(h('div', { style: 'background:#e8f5ec;border:1px solid #0b5d1e;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:700;color:#0b5d1e' }, 'Ve y edita todas las apps. No hay nada más que elegir.')); return; }
+    const col = adm ? '1fr 70px 70px' : '1fr 70px', cab = t => h('div', { style: 'text-align:center;font-weight:800;font-size:13px' }, t);
+    const g = h('div', { style: 'display:grid;grid-template-columns:' + col + ';align-items:center;border:1px solid #cbd5e1;border-radius:12px;overflow:hidden' });
+    g.appendChild(h('div', { style: 'background:#f1f5f9;padding:8px 12px;font-weight:800;font-size:13px' }, 'App')); g.appendChild(h('div', { style: 'background:#f1f5f9;padding:8px 0' }, cab(adm ? 'Ve' : 'Usa'))); if (adm) g.appendChild(h('div', { style: 'background:#f1f5f9;padding:8px 0' }, cab('Edita')));
+    CU_VIS.forEach(([m, n]) => { const off = ap[m].disabled; const b = 'border-top:1px solid #e2e8f0;padding:9px 0;' + (off ? 'opacity:.45;' : ''); g.appendChild(h('div', { style: b + 'padding-left:12px;font-weight:700;font-size:15px' }, n)); g.appendChild(h('div', { style: b + 'display:flex;justify-content:center' }, ap[m])); if (adm) g.appendChild(h('div', { style: b + 'display:flex;justify-content:center' }, ed[m])); });
+    matriz.appendChild(g);
+    if (!CU.super) matriz.appendChild(h('div', { class: 'small', style: 'margin-top:6px' }, 'Lo que sale apagado es porque usted no lo tiene: no puede darlo.'));
+    else if (adm) matriz.appendChild(h('div', { class: 'small', style: 'margin-top:6px' }, 'Marcar «Edita» activa también «Ve». Si deja «Edita» vacío, solo ve.'));
+  };
+  const dice = h('div', { style: 'background:#f1f5f9;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:14px' });
+  const resumir = () => { const sup = st.rol === 'SUPER ADMINISTRADOR', adm = st.rol === 'ADMINISTRADOR', ve = CU_VIS.filter(([m]) => ap[m].checked).map(x => x[1]), eo = CU_VIS.filter(([m]) => ed[m].checked).map(x => x[1]);
+    dice.textContent = ''; dice.appendChild(h('b', {}, 'Se creará: ')); dice.appendChild(document.createTextNode((nom.value.trim().toUpperCase() || '(falta el nombre)') + ' · ' + rolOf[st.rol] + (sup ? ' · ve y edita todo' : ' · ' + (adm ? 've: ' : 'usa: ') + (ve.join(', ') || '(ninguna app)') + (adm ? ' · edita: ' + (eo.join(', ') || 'nada (solo ve)') : '')))); };
+  nom.oninput = resumir;
+  const bOk = h('button', { type: 'button', style: 'background:#0b5d1e;color:#fff;font-weight:800;font-size:16px;min-height:46px;padding:0 24px;border:0;border-radius:10px' }, 'Crear usuario');
+  const bNo = h('button', { type: 'button', class: 'sec', style: 'min-height:46px;padding:0 20px;font-weight:700;border:2px solid #334155;color:#0f172a;background:#fff;border-radius:10px', onclick: () => { CUNEW = false; pintarCuenta(); } }, 'Cancelar');
   bOk.onclick = async () => {
-    const mod = rol.value === 'SUPER ADMINISTRADOR' ? ['TODOS'] : CU_VIS.map(x => x[0]).filter(m => ap[m].checked);
-    if (nom.value.trim().length < 3) { msg.style.color = '#b3261e'; msg.textContent = 'Escribe el nombre.'; return; }
-    if (!mod.length) { msg.style.color = '#b3261e'; msg.textContent = 'Elige al menos una app.'; return; }
+    const sup = st.rol === 'SUPER ADMINISTRADOR', adm = st.rol === 'ADMINISTRADOR', mod = sup ? ['TODOS'] : CU_VIS.map(x => x[0]).filter(m => ap[m].checked);
+    if (nom.value.trim().length < 3) { msg.style.color = '#b3261e'; msg.textContent = 'Falta el nombre (paso 1).'; nom.focus(); return; }
+    if (!mod.length) { msg.style.color = '#b3261e'; msg.textContent = 'Marque al menos una app (paso 3).'; return; }
+    if (ll.value.trim().length < 8) { msg.style.color = '#b3261e'; msg.textContent = 'La llave debe tener mínimo 8 caracteres (paso 4).'; return; }
     bOk.disabled = true; msg.style.color = '#334155'; msg.textContent = 'Creando usuario…';
     try {
-      const r = await api({ accion: 'admin_usuario_crear', llave: LLAVE, nombre: nom.value, rol: rol.value, llaveNueva: ll.value.trim(), mod: mod, edita: rol.value === 'ADMINISTRADOR' ? CU_VIS.map(x => x[0]).filter(m => ed[m].checked) : [] }, 60000);
+      const r = await api({ accion: 'admin_usuario_crear', llave: LLAVE, nombre: nom.value, rol: st.rol, llaveNueva: ll.value.trim(), mod: mod, edita: adm ? CU_VIS.map(x => x[0]).filter(m => ed[m].checked) : [] }, 60000);
       if (!r || !r.ok) { bOk.disabled = false; msg.style.color = '#b3261e'; msg.textContent = (r && r.mensaje) || 'No se pudo crear.'; return; }
       CU.usuarios = (CU.usuarios || []).concat([r.usuario]); CDB.del('admin');
       const k = ll.value.trim(); c.textContent = '';
-      c.appendChild(h('div', { class: 'cuEd' }, h('div', { style: 'font-weight:700;color:#0b5d1e;font-size:15px;margin-bottom:6px' }, '✔ Usuario creado: ' + r.usuario.cod + ' · ' + r.usuario.nombre),
-        h('div', { class: 'small', style: 'margin-bottom:4px' }, 'Llave para entregarle (no se vuelve a mostrar):'), h('div', { style: 'font-family:monospace;font-size:18px;font-weight:700;background:#f1f5f9;border:1px solid #94a3b8;border-radius:8px;padding:8px 10px;margin-bottom:8px;word-break:break-all' }, k),
-        h('div', { class: 'row', style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('button', { type: 'button', style: 'background:#0b5d1e;color:#fff;font-weight:700', onclick: async e => { try { await navigator.clipboard.writeText(k); e.target.textContent = '✔ Copiada'; } catch (x) { e.target.textContent = 'Cópiela a mano'; } } }, 'Copiar llave'),
-          h('button', { type: 'button', class: 'sec', onclick: () => { CUNEW = false; pintarCuenta(); } }, 'Listo'))));
+      c.appendChild(h('div', { class: 'cuEd' }, h('div', { style: 'font-weight:800;color:#0b5d1e;font-size:17px;margin-bottom:8px' }, '✔ Usuario creado'), h('div', { style: 'font-size:15px;margin-bottom:10px' }, h('b', {}, r.usuario.cod + ' · ' + r.usuario.nombre), ' · ' + rolOf[st.rol]),
+        h('div', { style: 'font-weight:700;font-size:14px;margin-bottom:4px' }, 'Llave para entregarle:'), h('div', { style: 'font-family:monospace;font-size:20px;font-weight:800;background:#f1f5f9;border:2px solid #334155;border-radius:10px;padding:10px 12px;margin-bottom:6px;word-break:break-all' }, k),
+        h('div', { class: 'small', style: 'margin-bottom:12px;color:#b3261e;font-weight:700' }, 'Cópiela ahora: no se vuelve a mostrar. Entréguesela en privado.' + (adm || sup ? ' Al entrar por primera vez creará su propia llave.' : '')),
+        h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('button', { type: 'button', style: 'background:#0b5d1e;color:#fff;font-weight:800;min-height:46px;padding:0 22px;border:0;border-radius:10px', onclick: async e => { try { await navigator.clipboard.writeText(k); e.target.textContent = '✔ Copiada'; } catch (x) { e.target.textContent = 'Cópiela a mano'; } } }, 'Copiar llave'),
+          h('button', { type: 'button', class: 'sec', style: 'min-height:46px;padding:0 20px;font-weight:700;border:2px solid #334155;color:#0f172a;background:#fff;border-radius:10px', onclick: () => { CUNEW = false; pintarCuenta(); } }, 'Listo, ver la lista'))));
     } catch (e) { bOk.disabled = false; msg.style.color = '#b3261e'; msg.textContent = 'Sin señal: no se creó.'; }
   };
-  c.appendChild(h('div', { class: 'cuEd' }, h('div', { class: 'cuQuien' }, 'Crear usuario nuevo'),
-    h('div', { style: 'margin:8px 0 2px;font-weight:700;font-size:13px' }, 'Nombre'), nom,
-    h('div', { style: 'font-weight:700;font-size:13px' }, 'Tipo ', rol), dice,
-    bloqueAp, bloqueEd,
-    h('div', { style: 'font-weight:700;font-size:13px' }, 'Llave inicial'), ll, h('div', { class: 'small', style: 'margin:0 0 8px' }, 'Ya viene una lista. Puede cambiarla (mínimo 8 caracteres).'),
-    msg, h('div', { style: 'display:flex;gap:8px;margin-top:8px' }, bOk, bNo)));
+  pintaTipos(); pintaMatriz(); resumir();
+  c.appendChild(h('div', { class: 'cuEd' }, h('div', { class: 'cuQuien', style: 'font-size:17px;font-weight:800' }, 'Crear usuario nuevo'),
+    num(1, 'Nombre', 'Nombre completo de la persona'), nom,
+    num(2, 'Tipo de usuario'), tarjetas,
+    num(3, 'Permisos', 'Marque las apps que podrá usar'), matriz,
+    num(4, 'Llave de acceso', 'Con esta llave entra a las apps. Ya viene una; puede cambiarla (mínimo 8 caracteres).'), h('div', { style: 'display:flex;gap:8px;align-items:center' }, ll, h('button', { type: 'button', class: 'sec', style: 'flex:none;min-height:40px;padding:0 12px;font-weight:700;border:2px solid #334155;color:#0f172a;background:#fff;border-radius:10px', onclick: () => { ll.value = gen(); } }, 'Otra llave')),
+    dice, h('div', { style: 'margin-top:10px' }, msg), h('div', { style: 'display:flex;gap:10px;margin-top:8px;flex-wrap:wrap' }, bOk, bNo)));
 }
 function cuUsuarios(c) {
   const U = CU.usuarios || [], sel = CUSEL ? U.find(u => u.cod === CUSEL) : null;
   if (CUNEW) { cuCrear(c); return; }
   if (sel) cuEditor(c, sel);
-  else c.appendChild(h('button', { type: 'button', style: 'width:auto;margin:0 0 8px;background:#0b5d1e;color:#fff;font-weight:700;padding:0 16px', onclick: () => { CUNEW = true; pintarCuenta(); } }, '➕ Crear usuario'));
-  const q = h('input', { type: 'search', placeholder: 'Buscar por nombre, código o rol', value: CUQ, style: 'margin:0 0 8px', oninput: e => { CUQ = e.target.value; pintaFilas(); } });
-  c.appendChild(q);
+  const q = h('input', { type: 'search', placeholder: 'Buscar por nombre, código o rol', value: CUQ, style: 'margin:0;flex:1;min-width:0', oninput: e => { CUQ = e.target.value; pintaFilas(); } });
+  if (!sel) c.appendChild(h('div', { style: 'display:flex;gap:10px;align-items:center;margin:0 0 10px;flex-wrap:wrap' }, q, h('button', { type: 'button', style: 'flex:none;width:auto;min-height:44px;margin:0;background:#0b5d1e;color:#fff;font-weight:800;font-size:15px;padding:0 18px;border:0;border-radius:10px', onclick: () => { CUNEW = true; pintarCuenta(); } }, '+ Crear usuario nuevo')));
+  else c.appendChild(q);
   const tb = h('tbody', {}), norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const pintaFilas = () => {
     tb.textContent = ''; const k = norm(CUQ);
