@@ -917,7 +917,7 @@ function cuMiCuenta(c) {
   c.appendChild(h('div', { class: 'cuF' },
     fila('Nombre de usuario', h('div', {}, h('div', { class: 'cuNom' }, inp, h('button', { type: 'button', onclick: () => { if (inp.value.trim() && inp.value.trim() !== y.nombre) cuGuardarNombre('', inp.value, msg); } }, 'Guardar nombre')), msg)),
     fila('Código único', h('span', {}, h('b', { style: 'font-size:16px;color:#223' }, y.cod || '—'), h('span', { class: 'small ayu' }, '  lo crea el sistema y no cambia aunque cambie la llave'))),
-    fila('Rol', y.rol), fila('Estado', y.estado), y.admin && y.reporta ? fila('Parte diario', 'También reporta con esta llave') : null, fila('Equipo de', y.equipo || '—'), fila('Responsabilidad', y.resp || '—'),
+    fila('Rol', y.rol), fila('Estado', y.estado), y.admin && cuRepTxt(y) ? fila('Reporta en', cuRepTxt(y)) : null, fila('Equipo de', y.equipo || '—'), fila('Responsabilidad', y.resp || '—'),
     fila('Puede ver', cuChips(y.mod, 'Todo')),
     fila('Puede editar', cuChips(y.edita, 'Solo ver')),
     fila('Mi llave', h('div', {}, h('div', { style: 'font-weight:700;color:' + (d !== null && d < 30 ? '#b36b00' : '#0a7a32') }, cuVence(y)), h('div', { style: 'margin-top:6px' }, h('button', { type: 'button', onclick: cambiarLlaveVoluntario }, '🔑 Cambiar mi llave')))),
@@ -939,9 +939,10 @@ function cuEditor(c, u) {
   const nom = h('input', { type: 'text', value: u.nombre, maxlength: '60', style: 'width:100%;margin:0 0 8px' });
   const est = h('select', { style: 'width:auto;margin:0 0 8px' }, ['ACTIVO', 'INACTIVO'].map(x => h('option', { value: x, selected: x === u.estado ? 'selected' : null }, x)));
   const caja = on => { const i = h('input', { type: 'checkbox' }); i.checked = !!on; return i; };
-  const cv = {}, ce = {}, adm = !!u.admin, repCk = caja(u.reporta), gesCk = caja((u.edita || []).indexOf('USUARIOS') >= 0);
+  const cv = {}, ce = {}, adm = !!u.admin, repTk = Array.isArray(u.reporta) ? u.reporta : (u.reporta ? ['PARTE'] : []), repCk = {}, gesCk = caja((u.edita || []).indexOf('USUARIOS') >= 0);
   CU_VIS.forEach(([m]) => { const V = cuVistasDe(u.mod, m, true), E = adm ? cuVistasDe(u.edita, m, false) : []; cv[m] = { m: caja(V.length), v: {} }; ce[m] = { m: caja(E.length), v: {} };
     CU_VIEWS[m].forEach(([k]) => { cv[m].v[k] = caja(V.indexOf(k) >= 0); ce[m].v[k] = caja(E.indexOf(k) >= 0); }); });
+  CU_VIS.forEach(([m]) => { repCk[m] = caja(repTk.indexOf(m) >= 0); });
   const resumen = h('div', { class: 'cuRes' });
   const marc = (o, m) => CU_VIEWS[m].filter(([k]) => o[m].v[k].checked).map(x => x[0]);
   const refrescar = () => {
@@ -973,7 +974,7 @@ function cuEditor(c, u) {
       if (nom.value.trim() !== u.nombre) { prog(15, 'Guardando el nombre…'); const ok = await cuGuardarNombre(u.cod, nom.value, msg); if (!ok) { fin(); barra.hidden = true; return; } }
       pct = 35; prog(pct, 'Aplicando los permisos…');
       tm = setInterval(() => { if (pct < 90) { pct += 3; prog(pct, 'Aplicando los permisos…'); } }, 400);
-      const campos = { estado: est.value, mod: ver }; if (adm) { if (CU.super && !u.super && gesCk.checked) ed.push('USUARIOS'); campos.edita = ed; if (!u.super) campos.reporta = repCk.checked; }
+      const campos = { estado: est.value, mod: ver }; if (adm) { if (CU.super && !u.super && gesCk.checked) ed.push('USUARIOS'); campos.edita = ed; if (!u.super) campos.reporta = CU_VIS.map(x => x[0]).filter(m => repCk[m].checked); }
       const r = await api({ accion: 'admin_cuenta_permisos', llave: LLAVE, cod: u.cod, campos: campos }, 60000);
       if (!r || !r.ok) { fin(); barra.hidden = true; msg.textContent = (r && r.mensaje) || 'No se pudo guardar.'; return; }
       clearInterval(tm); tm = null; prog(100, '✔ Cambios aplicados');
@@ -993,12 +994,13 @@ function cuEditor(c, u) {
   c.appendChild(h('div', { class: 'cuEd' }, h('div', { class: 'cuQuien' }, 'Editando: ', h('b', {}, u.cod + ' · ' + u.nombre), ' · ' + u.rol), h('div', { style: 'margin:8px 0 2px;font-weight:700;font-size:13px' }, 'Nombre de usuario'), nom,
     h('div', { style: 'font-weight:700;font-size:13px' }, 'Estado ', est),
     adm && !u.super && CU.super ? h('label', { style: 'display:flex;gap:8px;align-items:flex-start;margin:8px 0 4px;font-size:13px;font-weight:700' }, gesCk, h('span', {}, 'Puede gestionar usuarios', h('span', { class: 'small', style: 'display:block;font-weight:400' }, 'Cambia el estado, las apps y el nombre de los usuarios de campo. No toca administradores ni permisos de edición.'))) : null,
-    adm && !u.super ? h('div', { style: 'margin:10px 0 4px' }, h('div', { style: 'font-weight:700;font-size:13px' }, 'Reporta en:'), h('label', { style: 'display:flex;gap:8px;align-items:flex-start;margin:4px 0;font-size:13px;font-weight:700' }, repCk, h('span', {}, 'Parte diario', h('span', { class: 'small', style: 'display:block;font-weight:400' }, 'Al entrar elige entre Dashboard y Parte diario. Cuenta en el control diario de partes.')))) : null, mx,
+    adm && !u.super ? h('div', { style: 'margin:10px 0 4px' }, h('div', { style: 'font-weight:700;font-size:13px' }, 'Reporta en:'), h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0' }, CU_VIS.map(([m, nm]) => h('label', { style: 'display:inline-flex;gap:6px;align-items:center;font-size:13.5px;font-weight:700;margin:0' }, repCk[m], nm))), h('span', { class: 'small', style: 'display:block' }, 'Apps donde este administrador también reporta con su llave. En Parte diario, al entrar elige entre Dashboard y Parte diario.')) : null, mx,
     h('div', { style: 'display:flex;gap:8px;margin:6px 0;flex-wrap:wrap' }, bt(adm ? 'Ver todo' : 'Todas las apps', () => todo(true, false)), adm ? bt('Ver y editar todo', () => todo(true, true)) : null, bt('Quitar todo', () => todo(false, false))),
     resumen,
     h('div', { class: 'small', style: 'margin-top:6px' }, (adm ? 'Marcar una app marca todas sus vistas. Editar incluye ver. Sin editar marcado, solo mira. ' : '') + 'Un usuario INACTIVO no entra a ninguna aplicación. La llave no se toca desde aquí.'),
     h('div', { style: 'display:flex;gap:8px;margin-top:8px' }, bGuardar, bCancelar), barra, msg));
 }
+function cuRepTxt(u) { const r = Array.isArray(u && u.reporta) ? u.reporta : (u && u.reporta ? ['PARTE'] : []); return CU_VIS.filter(([m]) => r.indexOf(m) >= 0).map(x => x[1]).join(', '); }
 function cuUsuarios(c) {
   const U = CU.usuarios || [], sel = CUSEL ? U.find(u => u.cod === CUSEL) : null;
   if (sel) cuEditor(c, sel);
@@ -1008,7 +1010,7 @@ function cuUsuarios(c) {
   const pintaFilas = () => {
     tb.textContent = ''; const k = norm(CUQ);
     U.filter(u => !k || norm([u.cod, u.nombre, u.rol, u.estado].join(' ')).indexOf(k) >= 0).forEach(u => tb.appendChild(h('tr', { class: u.cod === CUSEL ? 'sel' : '' },
-      h('td', { class: 'sc1', style: 'white-space:nowrap;font-weight:700' }, u.cod), h('td', { class: 'sc2' }, u.nombre), h('td', { class: 'small' }, u.rol.replace('ADMINISTRADOR', 'ADMIN.') + (u.reporta ? ' + reporta parte' : '')),
+      h('td', { class: 'sc1', style: 'white-space:nowrap;font-weight:700' }, u.cod), h('td', { class: 'sc2' }, u.nombre), h('td', { class: 'small' }, u.rol.replace('ADMINISTRADOR', 'ADMIN.') + (cuRepTxt(u) ? ' + reporta en ' + cuRepTxt(u) : '')),
       h('td', { style: 'font-weight:700;color:' + (u.estado === 'ACTIVO' ? '#0a7a32' : '#b3261e') }, u.estado), h('td', {}, cuChips(u.mod, '—')), h('td', {}, u.admin ? cuChips(u.edita, 'Solo ver') : h('span', { class: 'small' }, '—')), h('td', { class: 'small' }, cuVence(u)),
       h('td', {}, u.super ? '' : !u.cod ? h('span', { class: 'small' }, 'Sin código: actualiza') : h('button', { type: 'button', style: 'width:auto;min-height:32px;padding:0 12px', onclick: () => { CUSEL = u.cod; pintarCuenta(); } }, 'Editar')))));
   };
