@@ -4914,7 +4914,7 @@ async function oeSupGrupos(V, avance) { // puntos de los levantamientos visibles
 
 /* ---------- Avance AGRUPADO: una superficie por actividad con todos sus códigos juntos; donde dos levantamientos se traslapan manda el más reciente
    (así el área no se cuenta dos veces). Es solo una lectura: los TXT no cambian. «TXT crudo» conserva el dibujo por TXT y por código. ---------- */
-const OE_AGR_V = 4; // al cambiar la regla de agrupar se sube este número y se recalcula
+const OE_AGR_V = 5; // al cambiar la regla de agrupar se sube este número y se recalcula
 let OEMAPV = null; // vista del mapa (centro y zoom) que se conserva al cambiar de sector o de modo
 let OEMODO = 'agrupado'; // el Avance siempre se ve agrupado por actividad; un TXT suelto se ve tal cual con «Ver un solo TXT»
 const OE_BORDES = new Set(['PT', 'CT', 'CT-2', 'COR', 'PAT', 'PATA', 'CORONA', 'CR', 'CRN', '0']); // códigos de borde: no dicen la actividad del TXT
@@ -5017,6 +5017,7 @@ async function oeAgrPre(rows) { // carga del cuaderno local, si ya se calculó a
   const rg = oeAgrRango(); if (!OEAGRM[sig]) { const c = await CDB.get('oeagr|' + sig); if (c && c.v === OE_AGR_V && c.sups) OEAGRM[sig] = c; }
   if (!OEAGRM[sig] && !OEAGRU[rg]) { const u = await CDB.get('oeagr_u|' + rg); if (u) { const c = await CDB.get('oeagr|' + u); if (c && c.v === OE_AGR_V && c.sups) { OEAGRM[u] = c; OEAGRU[rg] = u; } } } // lo último guardado de este rango: se ve mientras se actualiza
 }
+const OETXTERR = {}; // motivo por el que un TXT no se pudo bajar
 async function oeTxtLote(arch, ks, avance) { // → { clave: texto }. Los TXT no cambian: se guardan en este equipo y solo se bajan los que faltan, de a 30 por pedido
   const out = {}, falta = []; let hechos = 0, nuevos = [];
   await Promise.all(ks.map(async k => { const c = await CDB.get('oetxt|' + k + '|' + arch[k].h); if (c && c.t) { out[k] = c.t; hechos++; } else falta.push(k); })); if (avance) avance(hechos, ks.length);
@@ -5026,7 +5027,7 @@ async function oeTxtLote(arch, ks, avance) { // → { clave: texto }. Los TXT no
     try { const r = await api({ accion: 'admin_oe_lev_txts', llave: LLAVE, lista: lote.map(k => ({ fecha: arch[k].fecha, top: arch[k].llave, archivo: arch[k].archivo })) });
       if (r && r.ok) (r.archivos || []).forEach((x, i) => { if (x && x.ok && x.txt && lote[i]) { out[lote[i]] = x.txt; guardar(lote[i]); } else if (x && x.pend && lote[i]) lotes.push([lote[i]]); }); } catch (e) {} // pend: el servidor llegó a su tope de tamaño; ese TXT se pide en otro lote
     hechos += lote.length; if (avance) avance(Math.min(hechos, ks.length), ks.length); } }));
-  for (const k of falta) if (!out[k]) { try { out[k] = await oeTxtDe(arch[k]); guardar(k); } catch (e) {} } // los que no llegaron en lote se piden uno a uno
+  for (const k of falta) if (!out[k]) { try { out[k] = await oeTxtDe(arch[k]); guardar(k); } catch (e) { OETXTERR[k] = (e && e.message) || 'sin respuesta'; } } // los que no llegaron en lote se piden uno a uno
   if (nuevos.length) { try { const ix = ((await CDB.get('oetxt_ix')) || []).filter(q => Array.isArray(q)).concat(nuevos); let tot = ix.reduce((u, q) => u + q[1], 0); while (ix.length > 1 && (ix.length > 5000 || tot > 120e6)) { const q = ix.shift(); tot -= q[1]; CDB.del(q[0]); } await CDB.set('oetxt_ix', ix); } catch (e) {} } // tope: 120 MB de TXT guardados en el equipo; sale primero lo más viejo
   return out;
 }
@@ -5038,10 +5039,10 @@ async function oeAgrObtener(L0, avance, rango) { // L0: filas por TXT y código 
       const arch = {}; L0.forEach(x => { const k = oeAgrArchK(x); (arch[k] = arch[k] || { k: k, fecha: x.fecha, llave: x.llave, archivo: x.archivo, topografo: x.topografo, act: x.act || '', sec: x.sec || '', cods: new Set() }).cods.add(x.cod); });
       const hs = {}; L0.forEach(x => { const k = oeAgrArchK(x); (hs[k] = hs[k] || []).push((x.cod != null ? x.cod : x.capa) + '|' + x.n + '|' + x.zprom); }); Object.keys(arch).forEach(k => { arch[k].h = oeHash(hs[k].sort().join(';')); }); // un TXT reemplazado cambia sus puntos y, con eso, esta marca
       const ks = Object.keys(arch), files = [], crudos = [], T = await oeTxtLote(arch, ks, avance);
-      ks.forEach(k => { const a = arch[k], t = T[k]; if (!t) { crudos.push(k); return; } const porD = oePtsTxt(t); if (!porD) { crudos.push(k); return; } a.porD = porD; files.push(a); }); // a.h = marca del contenido del TXT (la usa el cuaderno de cada superficie)
+      const why = {}; ks.forEach(k => { const a = arch[k], t = T[k]; if (!t) { crudos.push(k); why[k] = 'no se pudo bajar: ' + (OETXTERR[k] || 'sin respuesta'); return; } const porD = oePtsTxt(t); if (!porD) { crudos.push(k); const pr = levParse(t); why[k] = pr.error ? 'formato: ' + pr.error : pr.geo ? 'coordenadas en lat/lon' : 'sin puntos válidos'; return; } a.porD = porD; files.push(a); }); // a.h = marca del contenido del TXT (la usa el cuaderno de cada superficie)
       files.sort((a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : 0);
       if (avance) avance(ks.length, ks.length, 'calc');
-      const res = await oeAgrCalc(files, true, (i, n, et) => { if (avance) avance(i, n, et === 1 ? 'c1' : 'c2'); }); res.crudos = crudos.sort(); res.sig = sig; OEAGRM[sig] = res; if (rango) { OEAGRU[rango] = sig; CDB.set('oeagr_u|' + rango, sig); }
+      const res = await oeAgrCalc(files, true, (i, n, et) => { if (avance) avance(i, n, et === 1 ? 'c1' : 'c2'); }); res.crudos = crudos.sort(); res.crudosWhy = why; res.sig = sig; OEAGRM[sig] = res; if (rango) { OEAGRU[rango] = sig; CDB.set('oeagr_u|' + rango, sig); }
       try { await CDB.set('oeagr|' + sig, res); const ix = (await CDB.get('oeagr_ix')) || []; ix.push(sig); while (ix.length > 6) CDB.del('oeagr|' + ix.shift()); await CDB.set('oeagr_ix', ix); } catch (e) {}
       return res;
     } finally { delete OEAGRB[sig]; }
@@ -5416,7 +5417,7 @@ async function pintarOeAvance(c) {
   const tarj = h('div', { class: 'av-tarj' }); c.appendChild(tarj);
   tarj.appendChild(h('div', { class: 'av-top av-bl-mapa' }, h('div', { class: 'av-res', style: 'flex:1;min-width:200px;margin:0' }, kA.el, ' · ', kD.el, ' · ', kC.el), selTop));
   if (modoAgr && (!AGR || AGRVIEJO)) tarj.appendChild(h('div', { class: 'av-agr-prog' }, OEAGRF[sigAgr] ? '⚠ No se pudo agrupar. Se ven los TXT tal cual.' : [h('span', {}, '⏳ Agrupando los TXT por actividad. '), h('b', {}, oeAgrTxt(OEAGRPROG)), h('small', { style: 'display:block;font-weight:400;margin-top:2px' }, 'Solo la primera vez en este equipo: queda guardado y después abre al instante. Este aviso se quita solo al terminar.')]));
-  if (AGR && (AGR.avisos.length || AGR.crudos.length)) tarj.appendChild(h('div', { class: 'av-agr-av' }, AGR.avisos.map(t => h('div', {}, '⚠ ' + t)), AGR.crudos.length ? h('div', {}, '⚠ ' + AGR.crudos.length + (AGR.crudos.length === 1 ? ' TXT sin agrupar.' : ' TXT sin agrupar.')) : null));
+  if (AGR && (AGR.avisos.length || AGR.crudos.length)) tarj.appendChild(h('div', { class: 'av-agr-av' }, AGR.avisos.map(t => h('div', {}, '⚠ ' + t)), AGR.crudos.length ? h('div', {}, '⚠ ' + AGR.crudos.length + ' TXT sin agrupar.') : null, AGR.crudos.slice(0, 60).map(k => h('div', { class: 'small' }, k.split('|').slice(2).join(' ') + ' · ' + k.split('|')[0] + ' · ' + ((AGR.crudosWhy || {})[k] || ''))) ));
   // panel de actividades (leyenda) + mapa
   const lista = h('div', { class: 'av-lista' + (AGR ? ' con-sec' : '') });
   let secAct = null;
