@@ -292,34 +292,50 @@ function vDia() { // los reportes solo se pueden hacer del día de hoy
   return '<div class="dia" style="justify-content:center"><b style="font-size:1.05rem">📅 Hoy · ' + fechaTxt(hoyISO()) + '</b></div>';
 }
 // Buscador general: busca la actividad en todos los hitos, UF, paquetes y estructuras; un toque arranca el reporte con todo eso elegido
+const sinTil = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const PAL_VACIAS = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'en', 'y', 'e', 'con', 'para', 'por', 'a', 'un', 'una', 'al']);
+// Palabras que se buscan: todas deben estar en el nombre o en el código (en cualquier orden), sin tildes ni «de, en, la…»: «entibado de madera» halla «ENTIBADO CONTINUO EN MADERA…»
+const palabras = q => { const t = sinTil(q).split(/[^a-z0-9ñ.+\-]+/).filter(Boolean), u = t.filter(w => !PAL_VACIAS.has(w)); return u.length ? u : t; };
+const coincide = (txt, pal) => { const x = sinTil(txt); return pal.length > 0 && pal.every(w => x.includes(w)); };
+const redNom = r => { const X = typeof MARCA !== 'undefined' && MARCA && MARCA.ext; return X ? String(r).replace(X + '_', X + ' ') : String(r); }; // nombre de la red como se ve en los botones
 function idxCat() {
   if (S.idx) return S.idx; const I = []; if (!S.cat) return I;
   S.cat.hitos.forEach(x => { const hh = x[0], ufs = esMant(hh) ? ['UF0'] : S.cat.ufs.filter(u => S.cat.cat[hh + '|' + u]); // solo UF con lista propia (UF6 y UF7 usan la de UF1: se eligen por el árbol)
     ufs.forEach(uf => pqs({ uf, red: 'CAPEX' }, hh).forEach((p, i) => p[1].forEach(a => I.push([hh, uf, i, p[0], a[0], a[1], a[2]])))); });
+  // Redes y subcuentas (ETB, ACUEDUCTO…): no llevan UF (se elige aparte); el 8.º dato es la red. Incluye lo que la oficina creó para cada red
+  const hum = r => /^(ACUEDUCTO|ALCANTARILLADO|EMSERSOPO)/.test(r);
+  [['2.11', true], ['2.12', false]].forEach(([hh, esH]) => (S.cat.redes || []).forEach(r => { if (hum(r[0]) !== esH) return;
+    pqs({ red: r[0] }, hh).forEach((p, i) => p[1].forEach(a => I.push([hh, '', i, p[0], a[0], a[1], a[2], r[0]]))); }));
   return (S.idx = I);
 }
 // Filtro de UF del buscador general (una fila de botones)
 function vUfG() {
-  const L = ['', ...Array.from(new Set(idxCat().map(e => e[1]))).sort()];
-  const q = String(S.qg || '').trim(), sinT = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), qq = sinT(q), n = {};
-  if (q.length >= 3) idxCat().forEach(e => { if (S.ufg && e[1] !== S.ufg) return; if (sinT(e[5]).includes(qq)) n[e[0]] = (n[e[0]] || 0) + 1; });
+  const L = ['', ...Array.from(new Set(idxCat().map(e => e[1]).filter(Boolean))).sort()];
+  const q = String(S.qg || '').trim(), pal = palabras(q), n = {};
+  if (q.length >= 3) idxCat().forEach(e => { if (S.ufg && e[1] && e[1] !== S.ufg) return; if (coincide(e[5] + ' ' + e[4], pal)) n[e[0]] = (n[e[0]] || 0) + 1; });
   const H = (S.cat ? S.cat.hitos : []).map(x => '<option value="' + x[0] + '"' + (S.hg === x[0] ? ' selected' : '') + '>' + esc(x[1]) + (q.length >= 3 ? ' (' + (n[x[0]] || 0) + ')' : '') + '</option>').join('');
   return '<div class="ufg">' + L.map(u => '<button type="button" class="' + ((S.ufg || '') === u ? 'on' : '') + '" data-a="ufG" data-v="' + u + '">' + (u || 'Todas') + '</button>').join('') + '</div>' +
     '<select id="hitoG" class="hitog' + (S.hg ? ' on' : '') + '"><option value="">Todos los hitos' + (q.length >= 3 ? ' (' + Object.keys(n).reduce((a, k) => a + n[k], 0) + ')' : '') + '</option>' + H + '</select>';
 }
 function vBusG() {
   const q = String(S.qg || '').trim(); if (q.length < 3) return '';
-  const sinT = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), qq = sinT(q), G = {}, orden = [];
-  idxCat().forEach(e => { if (S.ufg && e[1] !== S.ufg) return; if (S.hg && e[0] !== S.hg) return; if (!sinT(e[5]).includes(qq)) return; const k = e[5].trim().toUpperCase() + '|' + e[6]; if (!G[k]) { G[k] = { d: e[5], u: e[6], op: [] }; orden.push(k); } G[k].op.push(e); });
-  if (!orden.length) return '<div class="peq mut" style="margin:8px 2px 10px">No hay actividades con «' + esc(q) + '»' + (S.ufg ? ' en la ' + esc(S.ufg) : '') + (S.hg ? ' en ' + esc(nomHito(S.hg)) : '') + '. Cambia los filtros o elige el hito abajo.</div>';
+  const pal = palabras(q), fr = sinTil(q).trim(), G = {}, orden = [];
+  idxCat().forEach(e => { if (S.ufg && e[1] && e[1] !== S.ufg) return; if (S.hg && e[0] !== S.hg) return; if (!coincide(e[5] + ' ' + e[4], pal)) return; const k = e[5].trim().toUpperCase() + '|' + e[6]; if (!G[k]) { G[k] = { d: e[5], u: e[6], op: [] }; orden.push(k); } G[k].op.push(e); });
+  // lo más parecido primero: empieza con lo escrito, luego lo contiene seguido, luego las palabras sueltas; a igual parecido, el nombre más corto
+  const pt = g => { const n = sinTil(g.d); return n.indexOf(fr) === 0 ? 0 : n.includes(fr) ? 1 : 2; };
+  orden.sort((a, b) => pt(G[a]) - pt(G[b]) || G[a].d.length - G[b].d.length || G[a].d.localeCompare(G[b].d));
+  const fuera = '<button type="button" class="act otro" style="margin-top:10px" data-a="fuera">➕ Reportar una actividad fuera de estos resultados<small>No está o no está donde la hiciste: eliges el hito, la red, la UF y todo lo demás</small></button>';
+  if (!orden.length) return '<div class="peq mut" style="margin:8px 2px 10px">No hay actividades con «' + esc(q) + '»' + (S.ufg ? ' en la ' + esc(S.ufg) : '') + (S.hg ? ' en ' + esc(nomHito(S.hg)) : '') + '. Cambia los filtros o repórtala aparte.</div>' + fuera + '<div style="height:6px"></div>';
   return '<div class="peq mut" style="margin:10px 2px 6px;font-weight:800">Toca dónde hiciste la actividad</div>' + orden.slice(0, 15).map(k => { const g = G[k];
-    return '<div class="ag"><b>' + esc(g.d) + '</b><small>' + undTxt(g.u) + '</small>' + g.op.slice(0, 12).map(e => '<button type="button" class="agb" data-a="actGG" data-v="' + esc(e.slice(0, 3).join('|') + '|' + e[4]) + '">' + esc(nomHito(e[0]) + (esMant(e[0]) ? '' : ' · ' + e[1]) + ' · ' + e[3]) + (estDe(e[4]) ? '<small>' + esc(estDe(e[4])) + '</small>' : '') + '</button>').join('') +
-      (g.op.length > 12 ? '<div class="peq mut" style="margin-top:6px">Y ' + (g.op.length - 12) + ' lugares más: escribe más letras o elige el hito abajo.</div>' : '') + '</div>'; }).join('') +
-    (orden.length > 15 ? '<div class="peq mut">Hay más actividades: escribe más letras.</div>' : '') + '<div style="height:6px"></div>';
+    return '<div class="ag"><b>' + esc(g.d) + '</b><small>' + undTxt(g.u) + '</small>' + g.op.slice(0, 24).map(e => '<button type="button" class="agb" data-a="actGG" data-v="' + esc(e.slice(0, 3).join('|') + '|' + e[4]) + '"' + (e[7] ? ' data-r="' + esc(e[7]) + '"' : '') + '>' + esc(nomHito(e[0]) + (e[7] ? ' · ' + redNom(e[7]) : esMant(e[0]) ? '' : ' · ' + e[1]) + ' · ' + e[3]) + (estDe(e[4]) ? '<small>' + esc(estDe(e[4])) + '</small>' : '') + '</button>').join('') +
+      (g.op.length > 24 ? '<div class="peq mut" style="margin-top:6px">Y ' + (g.op.length - 24) + ' lugares más: escribe más letras o elige el hito abajo.</div>' : '') + '</div>'; }).join('') +
+    (orden.length > 15 ? '<div class="peq mut">Hay más actividades: escribe más letras.</div>' : '') + fuera + '<div style="height:6px"></div>';
 }
 function vInicio() {
   const reg = todosDia(), por = {}; reg.forEach(x => { por[x.hito] = (por[x.hito] || 0) + 1; });
-  let h = '<div class="ini">' + vDia() + '<input type="search" id="buscarG" class="bus" placeholder="🔍 Buscar actividad…" value="' + esc(S.qg || '') + '" autocomplete="off">' + vUfG() + vBusG() + '<h2 class="preg">¿En qué hito trabajaste?</h2><div class="hs">';
+  // «Reportar fuera de los resultados»: lo escrito en el buscador queda como nombre de la actividad y se elige el hito; sigue el formulario completo
+  const FU = '<div class="card" style="margin:8px 0;border:2.5px solid #0a7a32"><b>➕ Reportar fuera de los resultados</b><div style="margin:4px 0;font-size:1.05rem">«' + esc(S.fuera || '') + '»</div><div class="peq mut">Elige el hito abajo. Después eliges la red, la UF, el costado, las abscisas y el paquete, como siempre.</div><button type="button" class="btn chico sec" style="margin-top:8px" data-a="fueraNo">Cancelar</button></div>';
+  let h = '<div class="ini">' + vDia() + (S.fuera ? FU : '<input type="search" id="buscarG" class="bus" placeholder="🔍 Buscar actividad…" value="' + esc(S.qg || '') + '" autocomplete="off">' + vUfG() + vBusG()) + '<h2 class="preg">' + (S.fuera ? '¿En qué hito vas a reportarla?' : '¿En qué hito trabajaste?') + '</h2><div class="hs">';
   (S.cat ? S.cat.hitos : []).forEach(x => { const n = por[x[0]] || 0; h += '<button type="button" class="bg" data-a="hito" data-v="' + x[0] + '"><span class="bg-i">' + (ICO[x[0]] || '📍') + '</span><b>' + esc(x[1]) + '</b><small>' + (n ? n + (n === 1 ? ' registro' : ' registros') : '&nbsp;') + '</small>' + (n ? '<i class="n">' + n + '</i>' : '') + '</button>'; });
   h += '</div>';
   h += '</div>';
@@ -452,7 +468,7 @@ function vPaso() {
       // Buscador de actividad: con 3 letras o más muestra las actividades que coinciden y en qué paquete / estructura está cada una; un toque la deja elegida
       let GA = '';
       if (q.length >= 3) {
-        const G = {}; PQ.forEach((p, i) => p[1].forEach(a => { if (!sinT(a[1]).includes(sinT(q))) return; const k = a[1].trim().toUpperCase() + '|' + a[2]; (G[k] = G[k] || { d: a[1], u: a[2], op: [] }).op.push([i, a[0], p[0]]); }));
+        const G = {}, pal = palabras(q); PQ.forEach((p, i) => p[1].forEach(a => { if (!coincide(a[1] + ' ' + a[0], pal)) return; const k = a[1].trim().toUpperCase() + '|' + a[2]; (G[k] = G[k] || { d: a[1], u: a[2], op: [] }).op.push([i, a[0], p[0]]); }));
         const GL = Object.keys(G).map(k => G[k]).slice(0, 12);
         if (GL.length) GA = '<div class="peq mut" style="margin:12px 2px 6px;font-weight:800">Actividades que coinciden · toca dónde la hiciste</div>' + GL.map(g => '<div class="ag"><b>' + esc(g.d) + '</b><small>' + undTxt(g.u) + '</small>' +
           g.op.map(o => '<button type="button" class="agb" data-a="actG" data-v="' + o[0] + '|' + esc(o[1]) + '">' + esc(o[2]) + (g.op.filter(z => z[0] === o[0]).length > 1 || estDe(o[1]) ? '<small>' + esc(estDe(o[1]) || o[1]) + '</small>' : '') + '</button>').join('') + '</div>').join('') +
@@ -464,6 +480,7 @@ function vPaso() {
         '<button type="button" class="act otro' + (f.pq === 'O' ? ' on' : '') + '" data-a="pqOtro">➕ Otro paquete' + (f.pq === 'O' && f.pqOtro ? ': ' + esc(f.pqOtro) : '') + '<small>No está el paquete: escríbelo y verás todas las actividades</small></button>';
     } else h = (esRed(S.hito) && f.red !== 'CAPEX' ? '<div class="aviso">La red ' + esc(redTxt(f.red, S.hito)) + ' no tiene lista de actividades. Escribe la actividad que hiciste.</div><button type="button" class="btn blk" style="margin-top:10px" data-a="pqLibre">✍ Escribir la actividad</button>' : '<div class="aviso">Aún no está cargada la lista de actividades de este hito en la ' + esc(f.uf) + '. Escribe la actividad que hiciste.</div><button type="button" class="btn blk" style="margin-top:10px" data-a="pqLibre">✍ Escribir la actividad</button>');
   } else if (k === 'act') {
+    if (f.fuera && !f.otra && !f.act) { f.otra = true; if (!f.on) f.on = f.fuera; } // vino de «Reportar fuera de los resultados»: abre con el nombre escrito
     if (f.otra) {
       h = '<label class="f" style="margin-top:0">Nombre de la actividad (no está en la lista)</label><input type="text" data-f="on" value="' + esc(f.on) + '" maxlength="120" placeholder="Ej: Demolición de lindero" autocapitalize="sentences">' +
         '<label class="f">¿Cómo se mide?</label><div class="uch">' + UNID.concat([['OTRA', 'Otra unidad…']]).map(u => '<button type="button" class="' + (f.ou === u[0] ? 'on' : '') + '" data-a="ou" data-v="' + u[0] + '">' + u[1] + '</button>').join('') + '</div>' +
@@ -550,7 +567,7 @@ function reducirFoto(file) {
 }
 
 /* ---------- Acciones ---------- */
-function salir() { lsSet(LS, null); lsSet(LSC, null); lsSet(LSM, null); S.mis = {}; S.tab = 'rep'; S.ses = null; S.f = null; S.hito = ''; }
+function salir() { S.fuera = ''; lsSet(LS, null); lsSet(LSC, null); lsSet(LSM, null); S.mis = {}; S.tab = 'rep'; S.ses = null; S.f = null; S.hito = ''; }
 function ir(p) { S.f.p = p; S.f.msg = ''; S.q = ''; render(); window.scrollTo(0, 0); if (P()[p][0] === 'foto' && !S.f.gps) tomarGps(); }
 function validarPaso() {
   const f = S.f, k = P()[f.p][0];
@@ -654,11 +671,13 @@ document.addEventListener('click', async ev => {
   if (a === 'refrescar') { if (S.tab === 'res') pedirMis(); sincronizar(); if (!navigator.onLine) pedirDia(); return; }
   if (a === 'salir') { if (!S.pend.length || confirm('Hay registros sin subir en este equipo. No se pierden, pero no se subirán hasta que entres de nuevo. ¿Salir?')) { salir(); render(); } return; }
   if (a === 'ufG') { S.ufg = v; lsSet('oe_ufg', v); render(); return; }
-  if (a === 'actGG') { const [hh, uf, pi, ...rest] = v.split('|'), c = rest.join('|');
-    S.hito = hh; S.f = nuevoForm(); S.f.uf = uf; if (esRed(hh)) { S.f.red = 'CAPEX'; S.f.redTipo = 'CAPEX'; } S.f.pq = String(pi); S.f.atajo = true; S.qg = ''; S.q = '';
+  if (a === 'actGG') { const [hh, uf, pi, ...rest] = v.split('|'), c = rest.join('|'), rd = b.dataset.r || '';
+    S.hito = hh; S.f = nuevoForm(); S.f.uf = uf || (rd ? S.ufg : '') || ''; if (esRed(hh)) { S.f.red = rd || 'CAPEX'; if (!rd) S.f.redTipo = 'CAPEX'; } S.f.pq = String(pi); S.f.atajo = true; S.qg = ''; S.q = '';
     const x = actsPq().find(y => y[0] === c); if (!x) { toast('No se encontró la actividad.'); render(); return; } S.f.act = { c: x[0], d: x[1], u: x[2] };
-    ir(ix('costado')); return; }
-  if (a === 'hito') { S.hito = v; render(); window.scrollTo(0, 0); return; }
+    ir(ix(S.f.uf ? 'costado' : 'uf')); return; } // una red no trae UF: si no hay una elegida en el filtro, se pregunta
+  if (a === 'fuera') { S.fuera = String(S.qg || '').trim(); S.qg = ''; render(); window.scrollTo(0, 0); return; }
+  if (a === 'fueraNo') { S.qg = S.fuera || ''; S.fuera = ''; render(); return; }
+  if (a === 'hito') { S.hito = v; if (S.fuera) { S.f = nuevoForm(); S.f.fuera = S.fuera; S.fuera = ''; if (esMant(v)) S.f.uf = 'UF0'; S.q = ''; } render(); window.scrollTo(0, 0); return; }
   if (a === 'volver') { S.hito = ''; render(); window.scrollTo(0, 0); return; }
   if (a === 'nuevo') { S.f = nuevoForm(); if (esMant(S.hito)) S.f.uf = 'UF0'; S.q = ''; render(); window.scrollTo(0, 0); return; }
   if (a === 'redTipo') { S.f.redTipo = v; S.f.msg = ''; if (v === 'CAPEX') { if (S.f.red !== 'CAPEX') { S.f.pq = ''; S.f.act = null; S.f.otra = false; } S.f.red = 'CAPEX'; ir(ix('red') + 1); } else render(); return; }
@@ -673,7 +692,7 @@ document.addEventListener('click', async ev => {
   if (a === 'fotoQuitar') { S.f.fotos.splice(Number(v), 1); render(); return; }
   if (a === 'atras') { if (S.f.p > 0) { ir(S.f.p - 1); return; } if ((!S.f.uf && !S.f.fotos.length) || confirm(S.f.edit ? '¿Descartar los cambios?' : '¿Descartar este registro?')) { cerrarForm(); render(); } return; }
   if (a === 'sig') { sig(); return; }
-  if (a === 'uf') { if (S.f.uf !== v) { S.f.pq = ''; S.f.act = null; S.f.otra = false; } S.f.uf = v; ir(ix('costado')); return; }
+  if (a === 'uf') { if (S.f.uf !== v && !(esRed(S.hito) && S.f.red && S.f.red !== 'CAPEX')) { S.f.pq = ''; S.f.act = null; S.f.otra = false; } S.f.uf = v; ir(ix('costado')); return; }
   if (a === 'costado') { S.f.costado = v; ir(ix('abs')); return; }
   if (a === 'pq') { S.f.estOpc = null; if (String(S.f.pq) !== String(v)) { S.f.act = null; S.f.otra = false; } S.f.pqEsc = false; S.f.pq = v; ir(ix('act')); return; }
   if (a === 'act') { const x0 = actsPq().find(y => y[0] === v), igual = actsPq().filter(y => y[1].trim().toUpperCase() === x0[1].trim().toUpperCase() && y[2] === x0[2]);
@@ -683,7 +702,7 @@ document.addEventListener('click', async ev => {
   if (a === 'actG') { const i = v.indexOf('|'), pq = v.slice(0, i), c = v.slice(i + 1); if (String(S.f.pq) !== pq) { S.f.act = null; S.f.otra = false; } S.f.pqEsc = false; S.f.pq = pq; S.f.estOpc = null; S.q = ''; elegirAct(c); return; }
   if (a === 'act') { S.f.otra = false; const x = actsPq().find(y => y[0] === v); if (!S.f.act || S.f.act.c !== x[0]) { S.f.largo = S.f.ancho = S.f.alto = S.f.cant = S.f.desc = ''; S.f.fac = '1'; } S.f.act = { c: x[0], d: x[1], u: x[2] }; ir(ix('med')); return; }
   if (a === 'otra') { S.f.otra = true; if (!S.f.on) S.f.on = S.q.trim(); S.f.msg = ''; render(); window.scrollTo(0, 0); return; }
-  if (a === 'lista') { S.f.otra = false; S.f.msg = ''; render(); return; }
+  if (a === 'lista') { S.f.otra = false; S.f.fuera = ''; S.f.msg = ''; render(); return; }
   if (a === 'ou') { S.f.ou = v; render(); return; }
   if (a === 'ond') { S.f.ond = Number(v); render(); return; }
   if (a === 'usarOtra') { usarOtra(); return; }
