@@ -276,8 +276,13 @@
     var piezas = new Map(), usadoId = {}, idUnico = function (b) { var k = b, n = 1; while (usadoId[k]) k = b + '|' + (++n); usadoId[k] = 1; return k; };
     dudas.forEach(function (e) { var r = rzD(e.k), pz = piezas.get(r); if (!pz) piezas.set(r, pz = { act: e.act, items: [], area: 0, porSg: {}, cs: [] }); pz.items.push(e); pz.area += e.ar; pz.porSg[e.sg] = (pz.porSg[e.sg] || 0) + e.ar; pz.cs.push([e.cx, e.cy]); });
     var secs = {}; dash.forEach(function (s) { if (s.sec) secs[s.sec] = 1; }); (o.sectores || []).forEach(function (n) { if (n) secs[n] = 1; }); secs[sinSec] = 1;
-    var info = { sectores: Object.keys(secs).sort(), piezas: [], faltan: [] }, mayor = function (m) { return Object.keys(m).sort(function (x, y) { return m[y] - m[x]; })[0]; }, prom = function (cs, j) { return cs.length ? cs.reduce(function (u, c) { return u + c[j]; }, 0) / cs.length : 0; };
-    piezas.forEach(function (pz) { if (pz.area < MIN_PREG) return; pz.id = idUnico('S|' + pz.act + '|' + Math.round(prom(pz.cs, 0)) + '|' + Math.round(prom(pz.cs, 1))); info.piezas.push({ id: pz.id, act: pz.act, area: pz.area, tramo: tramoDe(pz.cs), sug: mayor(pz.porSg), dividida: Object.keys(pz.porSg).length > 1 }); });
+    var info = { sectores: Object.keys(secs).sort(), sinSector: sinSec, piezas: [], faltan: [] }, mayor = function (m) { return Object.keys(m).sort(function (x, y) { return m[y] - m[x]; })[0]; }, prom = function (cs, j) { return cs.length ? cs.reduce(function (u, c) { return u + c[j]; }, 0) / cs.length : 0; };
+    piezas.forEach(function (pz) { if (pz.area < MIN_PREG) return; pz.id = idUnico('S|' + pz.act + '|' + Math.round(prom(pz.cs, 0)) + '|' + Math.round(prom(pz.cs, 1))); info.piezas.push({ id: pz.id, act: pz.act, area: pz.area, tramo: tramoDe(pz.cs), sug: mayor(pz.porSg), dividida: Object.keys(pz.porSg).length > 1, tris: pz.items }); });
+    // lo que ya quedó en el corte, por sector, dentro de un recuadro (para dibujar el entorno de una zona dudosa): [[sector, ax, ay, bx, by, cx, cy], …]
+    info.contexto = function (x0, y0, x1, y1, max) { var L = [], i, j; orden.forEach(function (key) { var g = grupos[key]; if (g.k !== 't') return;
+      for (i = 0; i < g.T.length; i += 3) { var A = 3 * g.T[i], B = 3 * g.T[i + 1], C = 3 * g.T[i + 2], ax = g.P[A], ay = g.P[A + 1], bx = g.P[B], by = g.P[B + 1], cx = g.P[C], cy = g.P[C + 1];
+        if (Math.max(ax, bx, cx) < x0 || Math.min(ax, bx, cx) > x1 || Math.max(ay, by, cy) < y0 || Math.min(ay, by, cy) > y1) continue; L.push([g.sec, ax, ay, bx, by, cx, cy]); } });
+      if (max && L.length > max) { var paso = Math.ceil(L.length / max), M = []; for (j = 0; j < L.length; j += paso) M.push(L[j]); L = M; } return L; };
     faltan.forEach(function (fc) { fc.id = idUnico('F|' + fc.act + '|' + Math.round(prom(fc.cx, 0)) + '|' + Math.round(prom(fc.cx, 1))); info.faltan.push({ id: fc.id, act: fc.act, sec: mayor(fc.porSec), area: fc.area, tramo: tramoDe(fc.cx) }); });
     info.piezas.sort(function (x, y) { return y.area - x.area; }); info.faltan.sort(function (x, y) { return y.area - x.area; });
     res.preguntas = info.piezas.length + info.faltan.length; var resp = null;
@@ -361,12 +366,12 @@
   function cssUna() {
     if (document.getElementById('cs-css')) return; var st = document.createElement('style'); st.id = 'cs-css';
     st.textContent = '.cs{font-size:14px;color:#1d2b36}.cs .cs-nota{background:#eef6ff;border:1px solid #bcd7f5;border-radius:8px;padding:8px 10px;margin:0 0 10px}.cs .cs-fila{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0}.cs table{border-collapse:collapse;width:100%;font-size:13.5px}.cs th{text-align:left;font-size:12px;color:#4b5b67;padding:5px 7px;border-bottom:2px solid #cfd8e3;white-space:nowrap}.cs td{padding:5px 7px;border-bottom:1px solid #e3e9f0;vertical-align:middle}.cs td.n,.cs th.n{text-align:right;white-space:nowrap}.cs .cs-ok{color:#14744b;font-weight:800}.cs .cs-mal{color:#b3261e;font-weight:800}.cs .cs-av{color:#8a5a00;font-weight:800}.cs button.cs-b{min-height:38px;padding:0 14px;border-radius:8px;border:1px solid #2a6f4f;background:#fff;color:#14543a;font-weight:800;cursor:pointer}.cs button.cs-p{background:#14744b;color:#fff}.cs button.cs-x{min-height:28px;padding:0 8px;border-color:#b3261e;color:#b3261e;font-size:12px}.cs button:disabled{opacity:.5;cursor:default}.cs .cs-sc{overflow-x:auto}.cs select{max-width:240px}.cs .cs-res{background:#e9f7ef;border:1px solid #9fd5b6;border-radius:8px;padding:8px 10px;margin:10px 0}.cs .cs-res div{margin:2px 0}.cs .cs-cortes span{display:inline-flex;gap:8px;align-items:center;border:1px solid #cfd8e3;border-radius:999px;padding:3px 8px 3px 12px;margin:2px 6px 2px 0;background:#fff}';
-    st.textContent += '.cs .cs-preg{border:1px solid #f0c36d;background:#fffaf0;border-radius:8px;padding:10px 12px;margin:10px 0}.cs .cs-pt{font-weight:700;margin:0 0 6px}.cs .cs-ph{margin:10px 0 4px;font-weight:600}.cs .cs-ph .cs-b{margin-left:6px}.cs .cs-preg select{min-width:210px}';
+    st.textContent += '.cs .cs-preg{border:1px solid #f0c36d;background:#fffaf0;border-radius:8px;padding:10px 12px;margin:10px 0}.cs .cs-pt{font-weight:700;margin:0 0 6px}.cs .cs-ph{margin:10px 0 4px;font-weight:600}.cs .cs-ph .cs-b{margin-left:6px}.cs .cs-preg select{min-width:210px}.cs .cs-ley{font-size:12.5px;color:#4b5b67;margin:2px 0 6px}.cs .cs-chip{display:inline-flex;align-items:center;gap:4px;margin:0 8px 0 0;font-weight:600;color:#1d2b36}.cs .cs-chip i{display:inline-block;width:12px;height:12px;border-radius:3px}.cs .cs-mapa{min-width:440px}';
     document.head.appendChild(st);
   }
   var NF = null; function m2(v) { if (!NF) NF = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }); return NF.format(Math.round(v)); }
   /* ctx: { h, fmtF, hoy(), nombre(txt), actividades() → { acts, cods }, referencia() → { bb } | null, cortes() → [{ id, fecha, nombre, bytes }], puedeEditar,
-            estadoA(fecha, progreso) → Promise<sups>, zonasDe(sup), sectorEje(E, N), sinSector, guardar({ fecha, archivo, huella, bytes, datos, resumen }) → Promise,
+            estadoA(fecha, progreso) → Promise<sups>, zonasDe(sup), sectorEje(E, N), ejeCerca(x0, y0, x1, y1) → [[[E, N, abscisa], …], …] (opcional: dibuja el eje en el plano de cada zona dudosa), sinSector, guardar({ fecha, archivo, huella, bytes, datos, resumen }) → Promise,
             anular(id) → Promise, confirmar(texto) → Promise<bool>, banner(t, ok) } */
   function pestana(ctx) {
     cssUna(); var h = ctx.h, ST = G.CORTE_ST = G.CORTE_ST || { arch: '', bytes: 0, huella: '', info: null, sups: [], fecha: '', msg: '', calc: '', ok: null, preg: null };
@@ -409,16 +414,73 @@
         ST.preg = P; ST.calc = 'Esperando tu respuesta…'; render(); setTimeout(function () { var e = raiz.querySelector('.cs-preg'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' }); }, 0); });
     }
     function responder(r) { var P = ST.preg; if (!P) return; ST.preg = null; ST.calc = r ? 'Armando el corte…' : ''; render(); P.ok(r ? { sector: P.sec, falt: P.falt } : null); }
+
+    /* ---- Plano de una zona dudosa: la zona resaltada, el eje con sus abscisas, el sector que dice el eje (fondo suave) y lo que ya quedó en el corte, por sector ---- */
+    var PAL = ['#1b8a5a', '#e08a1e', '#2f6fd0', '#b03fa0', '#d9453b', '#8a8a1a', '#1f9fa6', '#6b4eaa'];
+    function colSec(I, n) { var L = (I.sectores || []).filter(function (x) { return x !== I.sinSector; }), i = L.indexOf(n); return i < 0 ? '#8c8c8c' : PAL[i % PAL.length]; }
+    function escX(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    var PW = 440, PH = 150;
+    function planoBase(p, I) { // lo que no cambia al elegir otro sector: la ventana, el fondo por eje, los vecinos y el eje
+      var tr = p.tris, n = tr.length, cxm = 0, cym = 0, i, k, x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18;
+      tr.forEach(function (e) { cxm += e.cx; cym += e.cy; for (k = 0; k < 3; k++) { var x = e.co[3 * k], y = e.co[3 * k + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }); cxm /= n; cym /= n;
+      var ext = Math.max(x1 - x0, y1 - y0), mgE = Math.max(80, ext), ejes = ctx.ejeCerca ? ctx.ejeCerca(x0 - mgE, y0 - mgE, x1 + mgE, y1 + mgE) : null, th = 0, rot = false;
+      if (ejes && ejes.length) { var mejor = 1e18; ejes.forEach(function (L) { for (i = 0; i + 1 < L.length; i++) { var a = L[i], b = L[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy; if (!l2) continue; var t = Math.max(0, Math.min(1, ((cxm - a[0]) * dx + (cym - a[1]) * dy) / l2)), d = Math.hypot(cxm - a[0] - t * dx, cym - a[1] - t * dy); if (d < mejor) { mejor = d; th = Math.atan2(dy, dx); rot = true; } } }); }
+      var ct = Math.cos(th), st = Math.sin(th), U = function (x, y) { return (x - cxm) * ct + (y - cym) * st; }, V = function (x, y) { return -(x - cxm) * st + (y - cym) * ct; };
+      var u0 = 1e18, u1 = -1e18, v0 = 1e18, v1 = -1e18; tr.forEach(function (e) { for (k = 0; k < 3; k++) { var u = U(e.co[3 * k], e.co[3 * k + 1]), v = V(e.co[3 * k], e.co[3 * k + 1]); if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; } });
+      var m = Math.max(14, 0.2 * Math.max(u1 - u0, v1 - v0)), gu0 = u0 - m, gu1 = u1 + m, gv0 = v0 - m, gv1 = v1 + m, gw = gu1 - gu0, gh = gv1 - gv0, c;
+      if (gw < 70) { c = (gu0 + gu1) / 2; gu0 = c - 35; gu1 = c + 35; gw = 70; } if (gh < 28) { c = (gv0 + gv1) / 2; gv0 = c - 14; gv1 = c + 14; gh = 28; }
+      if (gw / gh > PW / PH) { var nh = gw * PH / PW; c = (gv0 + gv1) / 2; gv0 = c - nh / 2; gv1 = c + nh / 2; gh = nh; } else { var nw = gh * PW / PH; c = (gu0 + gu1) / 2; gu0 = c - nw / 2; gu1 = c + nw / 2; gw = nw; }
+      var sc = PW / gw, uc = (gu0 + gu1) / 2, vc = (gv0 + gv1) / 2;
+      var sx = function (u) { return (u - uc) * sc + PW / 2; }, sy = function (v) { return PH / 2 - (v - vc) * sc; }, f1 = function (z) { return (Math.round(z * 10) / 10); };
+      var px = function (x, y) { return f1(sx(U(x, y))) + ',' + f1(sy(V(x, y))); };
+      var aPlano = function (u, v) { return [cxm + u * ct - v * st, cym + u * st + v * ct]; };
+      var esq = [aPlano(gu0, gv0), aPlano(gu1, gv0), aPlano(gu0, gv1), aPlano(gu1, gv1)], bx0 = Math.min.apply(null, esq.map(function (q) { return q[0]; })), bx1 = Math.max.apply(null, esq.map(function (q) { return q[0]; })), by0 = Math.min.apply(null, esq.map(function (q) { return q[1]; })), by1 = Math.max.apply(null, esq.map(function (q) { return q[1]; }));
+      var out = [], enc = [];
+      // fondo: el sector que da el eje en cada punto del recuadro
+      if (ctx.sectorEje) { var cw = 10, nx = Math.round(PW / cw), ny = Math.round(PH / cw), ww = PW / nx, hh = PH / ny, fila, j;
+        for (j = 0; j < ny; j++) { var run = null; for (i = 0; i <= nx; i++) { var sec = null; if (i < nx) { var q = aPlano((i + 0.5) * ww / sc + gu0, gv1 - (j + 0.5) * hh / sc); sec = ctx.sectorEje(q[0], q[1]); }
+            if (run && run.sec === sec) { run.n++; continue; } if (run && run.sec) out.push('<rect x="' + f1(run.i * ww) + '" y="' + f1(j * hh) + '" width="' + f1(run.n * ww) + '" height="' + f1(hh) + '" fill="' + colSec(I, run.sec) + '" fill-opacity=".2" shape-rendering="crispEdges"/>'); run = { sec: sec, i: i, n: 1 }; } } }
+      // lo que ya quedó en el corte, por sector
+      var ctxT = I.contexto ? I.contexto(bx0, by0, bx1, by1, 2500) : [], por = {};
+      ctxT.forEach(function (t) { var d = 'M' + px(t[1], t[2]) + 'L' + px(t[3], t[4]) + 'L' + px(t[5], t[6]) + 'Z'; por[t[0]] = (por[t[0]] || '') + d; });
+      Object.keys(por).forEach(function (sn) { out.push('<path d="' + por[sn] + '" fill="' + colSec(I, sn) + '" fill-opacity=".38" stroke="' + colSec(I, sn) + '" stroke-opacity=".28" stroke-width=".4"/>'); });
+      // el eje, con sus abscisas
+      if (ejes) ejes.forEach(function (L) { var d = '', ult = null; L.forEach(function (q, ii) { d += (ii ? 'L' : 'M') + px(q[0], q[1]); }); enc.push('<path d="' + d + '" fill="none" stroke="#1d2b36" stroke-width="1.3"/>');
+        L.forEach(function (q) { var X = sx(U(q[0], q[1])), Y = sy(V(q[0], q[1])); if (X < 14 || X > PW - 14 || Y < 10 || Y > PH - 10) return; if (ult && Math.hypot(X - ult[0], Y - ult[1]) < 70) return; ult = [X, Y];
+          enc.push('<circle cx="' + f1(X) + '" cy="' + f1(Y) + '" r="2" fill="#1d2b36"/><text x="' + f1(X) + '" y="' + f1(Y - 5) + '" font-size="9" text-anchor="middle" fill="#1d2b36" stroke="#fff" stroke-width="2.4" paint-order="stroke">' + escX(ctx.kFmt ? ctx.kFmt(q[2]) : Math.round(q[2])) + '</text>'); }); });
+      // escala, norte y sentido
+      var nice = [5, 10, 20, 50, 100, 200, 500], Ls = 10, z; for (z = 0; z < nice.length; z++) { Ls = nice[z]; if (Ls * sc >= 40) break; }
+      enc.push('<g font-size="9" fill="#1d2b36"><line x1="' + (PW - 10 - Ls * sc) + '" y1="' + (PH - 9) + '" x2="' + (PW - 10) + '" y2="' + (PH - 9) + '" stroke="#1d2b36" stroke-width="2"/><text x="' + (PW - 10 - Ls * sc / 2) + '" y="' + (PH - 13) + '" text-anchor="middle" stroke="#fff" stroke-width="2.4" paint-order="stroke">' + Ls + ' m</text>');
+      var nu = st, nv = ct; enc.push('<line x1="' + (PW - 30) + '" y1="26" x2="' + f1(PW - 30 + 13 * nu) + '" y2="' + f1(26 - 13 * nv) + '" stroke="#1d2b36" stroke-width="1.4"/><text x="' + f1(PW - 30 + 21 * nu) + '" y="' + f1(30 - 21 * nv) + '" text-anchor="middle" font-weight="700" stroke="#fff" stroke-width="2.4" paint-order="stroke">N</text>');
+      if (rot) enc.push('<text x="6" y="12" fill="#52606b" stroke="#fff" stroke-width="2.4" paint-order="stroke">↑ izquierda</text><text x="6" y="' + (PH - 6) + '" fill="#52606b" stroke="#fff" stroke-width="2.4" paint-order="stroke">↓ derecha</text><text x="' + (PW / 2) + '" y="' + (PH - 6) + '" text-anchor="middle" fill="#52606b" stroke="#fff" stroke-width="2.4" paint-order="stroke">abscisa mayor →</text>');
+      enc.push('</g>');
+      return { fondo: out.join(''), encima: enc.join(''), px: px };
+    }
+    function planoSVG(B, p, I, ch) { // ch: sector elegido, o '*eje' para el que da el eje en cada triángulo
+      var por = {}, ar = {}, bor = {}, key = function (x, y) { return Math.round(x * 100) + '_' + Math.round(y * 100); };
+      p.tris.forEach(function (e) { var col = colSec(I, ch && ch !== '*eje' ? ch : e.sg), d = 'M' + B.px(e.co[0], e.co[1]) + 'L' + B.px(e.co[3], e.co[4]) + 'L' + B.px(e.co[6], e.co[7]) + 'Z'; por[col] = (por[col] || '') + d;
+        for (var k = 0; k < 3; k++) { var a = key(e.co[3 * k], e.co[3 * k + 1]), b = key(e.co[3 * ((k + 1) % 3)], e.co[3 * ((k + 1) % 3) + 1]), kk = a < b ? a + '|' + b : b + '|' + a; if (!bor[kk]) bor[kk] = { c: 0, d: 'M' + B.px(e.co[3 * k], e.co[3 * k + 1]) + 'L' + B.px(e.co[3 * ((k + 1) % 3)], e.co[3 * ((k + 1) % 3) + 1]) }; bor[kk].c++; } });
+      var dB = ''; Object.keys(bor).forEach(function (kk) { if (bor[kk].c === 1) dB += bor[kk].d; });
+      var cap = ''; Object.keys(por).forEach(function (col) { cap += '<path d="' + por[col] + '" fill="' + col + '" fill-opacity=".88" stroke="' + col + '" stroke-width=".5"/>'; });
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + PW + ' ' + PH + '" width="' + PW + '" height="' + PH + '" font-family="Arial,Helvetica,sans-serif" role="img" aria-label="Plano de la zona" style="display:block;background:#fff;border:1px solid #cfd8e3;border-radius:6px">' + B.fondo + cap + '<path d="' + dB + '" fill="none" stroke="#000" stroke-width="1.8" stroke-linejoin="round"/>' + B.encima + '</svg>';
+    }
+    function leyendaPlano(I, P) {
+      var usados = {}; I.piezas.forEach(function (q) { (q.tris || []).forEach(function (e) { usados[e.sg] = 1; }); }); (I.sectores || []).forEach(function (n) { if (n !== I.sinSector) usados[n] = 1; });
+      var caja = h('div', { class: 'cs-ley' }, 'En cada plano: la zona va con contorno negro; el color es el sector; el fondo suave es el sector que da el eje; los vecinos son lo que ya quedó en el corte; la línea con K es el eje. Sectores: ');
+      Object.keys(usados).sort().forEach(function (n) { var sp = h('span', { class: 'cs-chip' }, h('i', { style: 'background:' + colSec(I, n) }), n); caja.appendChild(sp); }); return caja;
+    }
     function panelPreg() {
       var P = ST.preg, I = P.info, MAX = 40, caja = h('div', { class: 'cs-preg' }), th = function (t, i) { return h('th', { class: i === 2 ? 'n' : '' }, t); };
       caja.appendChild(h('div', { class: 'cs-pt' }, 'Antes de guardar, confirma esto.'));
       if (I.piezas.length) {
         caja.appendChild(h('div', { class: 'cs-ph' }, '1. Civil 3D trae estas zonas y los TXT no dicen en qué sector van.'));
+        P.base = P.base || {}; caja.appendChild(leyendaPlano(I, P));
         var f1 = I.piezas.slice(0, MAX).map(function (p) {
           var sel = h('select', {}, h('option', { value: '*eje' }, 'Según el eje' + (p.sug ? ' (' + (p.dividida ? 'cada lado' : p.sug) + ')' : '')), I.sectores.map(function (n) { return h('option', { value: n }, n); }));
-          sel.value = P.sec[p.id] || '*eje'; sel.onchange = function () { P.sec[p.id] = sel.value; };
-          return h('tr', {}, h('td', {}, h('b', {}, p.act)), h('td', {}, p.tramo || '—'), h('td', { class: 'n' }, m2(p.area)), h('td', {}, sel)); });
-        caja.appendChild(h('div', { class: 'cs-sc' }, h('table', {}, h('thead', {}, h('tr', {}, ['Actividad', 'Dónde', 'Área m²', 'Sector'].map(th))), h('tbody', {}, f1))));
+          var mapa = h('div', { class: 'cs-mapa' }), pinta = function () { try { var B = P.base[p.id] || (P.base[p.id] = planoBase(p, I)); mapa.innerHTML = planoSVG(B, p, I, P.sec[p.id] || '*eje'); } catch (e) { mapa.textContent = 'No se pudo dibujar la zona.'; } };
+          sel.value = P.sec[p.id] || '*eje'; sel.onchange = function () { P.sec[p.id] = sel.value; pinta(); }; pinta();
+          return h('tr', {}, h('td', {}, h('b', {}, p.act)), h('td', {}, p.tramo || '—'), h('td', { class: 'n' }, m2(p.area)), h('td', {}, sel), h('td', {}, mapa)); });
+        caja.appendChild(h('div', { class: 'cs-sc' }, h('table', {}, h('thead', {}, h('tr', {}, ['Actividad', 'Dónde', 'Área m²', 'Sector', 'Plano de la zona'].map(th))), h('tbody', {}, f1))));
         if (I.piezas.length > MAX) caja.appendChild(h('div', { class: 'small' }, 'Otras ' + (I.piezas.length - MAX) + ' zonas más pequeñas van según el eje del plano.'));
       }
       if (I.faltan.length) {

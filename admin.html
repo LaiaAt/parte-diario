@@ -5692,6 +5692,12 @@ async function pintarOeAvance(c) {
         estadoA: async (f, prog) => { const r = await oeEstadoA(f, prog); OECBASE = r.base; return r.sups; },
         zonasDe: oeZonasDe,
         sectorEje: (E, N) => { const q = oeSectorDe([[E, N, 0]]); return q && q.sec !== OE_SEC_NING ? q.sec : null; }, sinSector: OE_SEC_NING,
+        ejeCerca: (x0, y0, x1, y1) => { // tramos del eje (en el plano) que caen dentro del recuadro, cada punto con su abscisa: [[[E, N, abscisa], …], …]
+          const cx = 111320 * Math.cos(4.8 * Math.PI / 180), R = [];
+          oeEjesObra().forEach(e => { if (!e._pl) e._pl = e.P.map(p => { const q = tmDir(p.y / 110574, p.x / cx); return [q[0], q[1], p.v]; });
+            const A = e._pl, d = A.map(q => q[0] >= x0 && q[0] <= x1 && q[1] >= y0 && q[1] <= y1); let cur = null;
+            A.forEach((q, i) => { const ver = d[i] || (i > 0 && d[i - 1]) || (i + 1 < A.length && d[i + 1]); if (ver) { (cur = cur || []).push(q); } else if (cur) { R.push(cur); cur = null; } }); if (cur) R.push(cur); });
+          return R; },
         abscisa: (E, N) => { const g = tmInv(E, N), q = oeAbsLL(g[0], g[1]); return q ? q.v : null; }, kFmt: oeK, sectores: () => { const cf = oeSecCfg(); return [cf.izq, cf.der, cf.ini].filter(Boolean); },
         guardar: async m => { const r = await api({ accion: 'admin_oe_corte_guardar', llave: LLAVE, fecha: m.fecha, archivo: m.archivo, huella: m.huella, bytes: m.bytes, base: OECBASE, datos: JSON.stringify(m.datos), resumen: m.resumen });
           if (!r || !r.ok) throw new Error((r && r.mensaje) || 'sin respuesta'); if (OEAV) OEAV.cortes = r.cortes || []; if (!r.repetido) OECORTED[r.id] = m.datos; return r; },
