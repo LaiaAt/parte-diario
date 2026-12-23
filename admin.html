@@ -5007,10 +5007,41 @@ async function oeAgrCalc(files, usarCache, prog) { // files: [{ k, fecha, llave,
 function oeDistBorde(x, y, R) { let m = 1e18; R.forEach(r => { for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[j], b = r[i], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l2)) : 0, d = Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); if (d < m) m = d; } }); return m; }
 const oeHash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) + c | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
 const oeAgrArchK = x => x.fecha + '|' + x.llave + '|' + x.archivo;
-function oeAgrSig(L0) { // identifica lo que se agrupa: los archivos, sus códigos y su actividad/sector elegidos, más las equivalencias de actividad y el eje vigentes
-  const al = D && D.oealias || OEALIAS || {}, ks = Object.keys(al).sort().map(k => k + '=' + al[k]).join(','), ej = (OEEJES || []).map(e => e.P.length + '@' + Math.round(e.P[0].x) + ',' + Math.round(e.P[0].y) + ',' + Math.round(e.P[e.P.length - 1].v)).join(';');
+/* ---------- Corte semanal (Civil 3D): el Avance parte del último corte y solo agrupa los TXT posteriores ---------- */
+const OECORTED = {}; // datos de cada corte ya leído en esta sesión (por id)
+let OECBASE = ''; // marca de carga de los TXT con que se armó el corte que se está consolidando
+const oeCorteLib = () => window.CORTE && window.CORTE.componer ? Promise.resolve() : (window.OECORTELIB = window.OECORTELIB || new Promise((ok, no) => { const sc = h('script', { src: 'corte.js?v=' + ((window.MARCA && window.MARCA.version) || '') }); sc.onload = () => ok(); sc.onerror = () => { window.OECORTELIB = null; no(new Error('No se pudo cargar el módulo de corte semanal.')); }; document.head.appendChild(sc); }));
+function oeCorteRecorte(L0, o) { // → { cut, L1 }: el corte más reciente con fecha ≤ Hasta y los TXT que quedan por agrupar (posteriores al corte, o cargados después de armarlo). Con filtro de topógrafo no hay corte.
+  o = o || {}; const cs = (OEAV && OEAV.cortes) || [], hasta = o.hasta !== undefined ? o.hasta : $('hasta').value;
+  if (o.sinCorte || !cs.length || (OEAVF.top && !o.ignorarTop)) return { cut: null, L1: L0 };
+  const ok = cs.filter(c => !hasta || (o.antes ? c.fecha < hasta : c.fecha <= hasta)); if (!ok.length) return { cut: null, L1: L0 };
+  const cut = ok[ok.length - 1]; // viene ordenado por fecha
+  return { cut: cut, L1: L0.filter(x => x.fecha > cut.fecha || (!!x.creado && !!cut.base && x.creado > cut.base)) };
+}
+async function oeCorteDatos(cut) { // triángulos y fechas del corte: se bajan una vez y quedan en este equipo
+  if (OECORTED[cut.id]) return OECORTED[cut.id];
+  const k = 'oecorte|' + cut.id + '|' + cut.huella; let d = null; try { d = await CDB.get(k); } catch (e) {}
+  if (!d || !d.g) { const r = await api({ accion: 'admin_oe_corte_leer', llave: LLAVE, id: cut.id }); if (!r || !r.ok) throw new Error((r && r.mensaje) || 'sin respuesta'); d = JSON.parse(r.datos);
+    try { await CDB.set(k, d); const ix = ((await CDB.get('oecorte_ix')) || []).filter(q => q !== k); ix.push(k); while (ix.length > 4) CDB.del(ix.shift()); await CDB.set('oecorte_ix', ix); } catch (e) {} }
+  return (OECORTED[cut.id] = d);
+}
+// Zonas de una superficie del Avance: si viene de un corte son sus triángulos exactos (cada uno con su fecha); si viene de TXT, la regla de siempre
+function oeZonasDe(x) {
+  if (x.tris && x.pts) { if (!window.CORTE) throw new Error('Falta cargar el módulo de corte semanal'); if (!x._ZC) Object.defineProperty(x, '_ZC', { value: window.CORTE.zonasDeTris(x.pts, x.tris.T, x.tris.TD), enumerable: false, writable: true }); return x._ZC; }
+  return supZonas(x.pts, OE_OPT);
+}
+async function oeEstadoA(fecha, progreso) { // el Avance a esa fecha (todo lo levantado hasta ahí, sin filtro Desde): lo que se consolida con Civil 3D → { sups, base }
+  await oeCorteLib(); await oeEjesEsperar(20000); if (!OEEJES) throw new Error('Falta cargar el eje del plano. Abre el mapa del Avance y vuelve a intentar.');
+  const r = await api({ accion: 'admin_oe_lev', llave: LLAVE, desde: '2020-01-01', hasta: fecha }); if (!r || !r.ok) throw new Error((r && r.mensaje) || 'No se pudieron leer los levantamientos');
+  OEAV.cortes = r.cortes || OEAV.cortes || [];
+  const L0 = (r.lev || []).map(x => Object.assign({}, x, { cod: x.capa, capa: oeNom(x.capa) })).map(x => oePts(x.capa) ? Object.assign(x, { area: 0, area3: 0, tipo: 'pts' }) : x), base = L0.reduce((m, x) => x.creado && x.creado > m ? x.creado : m, '');
+  const res = await oeAgrObtener(L0, (i, n, fase) => { if (!progreso) return; progreso(fase === 'calc' || fase === 'c1' || fase === 'c2' ? 'Agrupando los TXT después del último corte… (' + i + ' de ' + n + ')' : 'Bajando TXT… (' + i + ' de ' + n + ')'); }, '', { hasta: fecha, desde: '', antes: true, ignorarTop: true });
+  return { sups: res.sups, base: base };
+}
+function oeAgrSig(L0, o) { // identifica lo que se agrupa: los archivos, sus códigos y su actividad/sector elegidos, más las equivalencias de actividad y el eje vigentes (con un corte semanal: el corte y los TXT que quedan después)
+  const rc = oeCorteRecorte(L0, o), al = D && D.oealias || OEALIAS || {}, ks = Object.keys(al).sort().map(k => k + '=' + al[k]).join(','), ej = (OEEJES || []).map(e => e.P.length + '@' + Math.round(e.P[0].x) + ',' + Math.round(e.P[0].y) + ',' + Math.round(e.P[e.P.length - 1].v)).join(';');
   const fo = Object.keys((D && D.oeforma) || {}).filter(k => D.oeforma[k] === 'pts').sort().join(',');
-  return oeHash(OE_AGR_V + '#' + ks + (fo ? '#F' + fo : '') + '#' + ej + '#' + JSON.stringify(oeSecCfg()) + '#' + L0.map(x => oeAgrArchK(x) + '|' + (x.cod != null ? x.cod : x.capa) + '|' + x.n + '|' + x.zprom + '|' + (x.act || '') + '|' + (x.sec || '')).sort().join(';'));
+  return oeHash(OE_AGR_V + '#' + ks + (fo ? '#F' + fo : '') + '#' + ej + '#' + JSON.stringify(oeSecCfg()) + '#' + rc.L1.map(x => oeAgrArchK(x) + '|' + (x.cod != null ? x.cod : x.capa) + '|' + x.n + '|' + x.zprom + '|' + (x.act || '') + '|' + (x.sec || '')).sort().join(';') + (rc.cut ? '#K' + rc.cut.id + '|' + rc.cut.huella + '|' + (o && o.desde !== undefined ? o.desde : $('desde').value) : ''));
 }
 const OEAGRM = {}, OEAGRB = {}, OEAGRU = {}; // resultados de la sesión por firma / cálculos en curso / última firma lista de cada rango de fechas
 const oeAgrRango = () => $('desde').value + '|' + $('hasta').value + '|' + (OEAVF.top || '');
@@ -5034,31 +5065,35 @@ async function oeTxtLote(arch, ks, avance) { // → { clave: texto }. Los TXT no
   if (nuevos.length) { try { const ix = ((await CDB.get('oetxt_ix')) || []).filter(q => Array.isArray(q)).concat(nuevos); let tot = ix.reduce((u, q) => u + q[1], 0); while (ix.length > 1 && (ix.length > 5000 || tot > 120e6)) { const q = ix.shift(); tot -= q[1]; CDB.del(q[0]); } await CDB.set('oetxt_ix', ix); } catch (e) {} } // tope: 120 MB de TXT guardados en el equipo; sale primero lo más viejo
   return out;
 }
-async function oeAgrObtener(L0, avance, rango) { // L0: filas por TXT y código (ya con cod/capa) → resultado agrupado (se guarda en el equipo)
-  await oeEjesEsperar(20000); const sig = oeAgrSig(L0); if (OEAGRM[sig]) return OEAGRM[sig]; if (OEAGRB[sig]) return OEAGRB[sig];
+async function oeAgrObtener(L0, avance, rango, o) { // L0: filas por TXT y código (ya con cod/capa) → resultado agrupado (se guarda en el equipo). o: el estado a una fecha (ver oeCorteRecorte)
+  await oeEjesEsperar(20000); const sig = oeAgrSig(L0, o); if (OEAGRM[sig]) return OEAGRM[sig]; if (OEAGRB[sig]) return OEAGRB[sig];
   return (OEAGRB[sig] = (async () => {
     try {
       const c = await CDB.get('oeagr|' + sig); if (c && c.v === OE_AGR_V && c.sups) { OEAGRM[sig] = c; if (rango) { OEAGRU[rango] = sig; CDB.set('oeagr_u|' + rango, sig); } return c; }
-      const arch = {}; L0.forEach(x => { const k = oeAgrArchK(x); (arch[k] = arch[k] || { k: k, fecha: x.fecha, llave: x.llave, archivo: x.archivo, topografo: x.topografo, act: x.act || '', sec: x.sec || '', cods: new Set() }).cods.add(x.cod); });
-      const hs = {}; L0.forEach(x => { const k = oeAgrArchK(x); (hs[k] = hs[k] || []).push((x.cod != null ? x.cod : x.capa) + '|' + x.n + '|' + x.zprom); }); Object.keys(arch).forEach(k => { arch[k].h = oeHash(hs[k].sort().join(';')); }); // un TXT reemplazado cambia sus puntos y, con eso, esta marca
+      let rc = oeCorteRecorte(L0, o), datosC = null, falloCorte = false; // con corte: solo se bajan y agrupan los TXT posteriores; si el corte no se puede leer, se agrupa todo como antes
+      if (rc.cut) { try { await oeCorteLib(); datosC = await oeCorteDatos(rc.cut); } catch (e) { falloCorte = true; rc = { cut: null, L1: L0 }; banner('No se pudo leer el corte semanal (' + ((e && e.message) || 'sin conexión') + '). El Avance se arma con todos los TXT, como antes.'); } }
+      const arch = {}; rc.L1.forEach(x => { const k = oeAgrArchK(x); (arch[k] = arch[k] || { k: k, fecha: x.fecha, llave: x.llave, archivo: x.archivo, topografo: x.topografo, act: x.act || '', sec: x.sec || '', cods: new Set() }).cods.add(x.cod); });
+      const hs = {}; rc.L1.forEach(x => { const k = oeAgrArchK(x); (hs[k] = hs[k] || []).push((x.cod != null ? x.cod : x.capa) + '|' + x.n + '|' + x.zprom); }); Object.keys(arch).forEach(k => { arch[k].h = oeHash(hs[k].sort().join(';')); }); // un TXT reemplazado cambia sus puntos y, con eso, esta marca
       const ks = Object.keys(arch), files = [], crudos = [], T = await oeTxtLote(arch, ks, avance);
       const why = {}; ks.forEach(k => { const a = arch[k], t = T[k]; if (!t) { crudos.push(k); why[k] = 'no se pudo bajar: ' + (OETXTERR[k] || 'sin respuesta'); return; } const porD = oePtsTxt(t); if (!porD) { crudos.push(k); const pr = levParse(t); why[k] = pr.error ? 'formato: ' + pr.error : pr.geo ? 'coordenadas en lat/lon' : 'sin puntos válidos'; return; } a.porD = porD; files.push(a); }); // a.h = marca del contenido del TXT (la usa el cuaderno de cada superficie)
       files.sort((a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : 0);
       if (avance) avance(ks.length, ks.length, 'calc');
-      const res = await oeAgrCalc(files, true, (i, n, et) => { if (avance) avance(i, n, et === 1 ? 'c1' : 'c2'); }); res.crudos = crudos.sort(); res.crudosWhy = why; res.sig = sig; OEAGRM[sig] = res; if (rango) { OEAGRU[rango] = sig; CDB.set('oeagr_u|' + rango, sig); }
-      try { await CDB.set('oeagr|' + sig, res); const ix = (await CDB.get('oeagr_ix')) || []; ix.push(sig); while (ix.length > 6) CDB.del('oeagr|' + ix.shift()); await CDB.set('oeagr_ix', ix); } catch (e) {}
+      const res = await oeAgrCalc(files, true, (i, n, et) => { if (avance) avance(i, n, et === 1 ? 'c1' : 'c2'); }); if (rc.cut && datosC) { const ll = p => { const g = tmInv(p[0], p[1]); return [Math.round(g[0] * 1e6) / 1e6, Math.round(g[1] * 1e6) / 1e6]; }; res.sups = window.CORTE.componer({ corte: { id: rc.cut.id, fecha: rc.cut.fecha, datos: datosC }, tx: res, desde: o && o.desde !== undefined ? o.desde : $('desde').value, supZonas: supZonas, opt: OE_OPT, ll: ll, fmtF: fmtF }); res.corte = { id: rc.cut.id, fecha: rc.cut.fecha }; }
+      res.crudos = crudos.sort(); res.crudosWhy = why; res.sig = sig; OEAGRM[sig] = res; if (rango) { OEAGRU[rango] = sig; CDB.set('oeagr_u|' + rango, sig); }
+      if (!falloCorte) try { await CDB.set('oeagr|' + sig, res); const ix = (await CDB.get('oeagr_ix')) || []; ix.push(sig); while (ix.length > 6) CDB.del('oeagr|' + ix.shift()); await CDB.set('oeagr_ix', ix); } catch (e) {}
       return res;
     } finally { delete OEAGRB[sig]; }
   })());
 }
+const oeAgrNTxt = s => { const t = s.fl.filter(f => !f.corte).length; return s.tris || s.fl.some(f => f.corte) ? 'Corte semanal' + (t ? ' + ' + t + ' TXT' : '') : s.fl.length + (s.fl.length === 1 ? ' archivo TXT' : ' archivos TXT'); };
 function oeAgrFilas(res) { // superficies → filas con la misma forma que las de cada TXT, para que el mapa, la leyenda y los totales las usen igual
-  return res.sups.map(s => ({ _agr: true, cod: s.cods[0], cods: s.cods, capa: s.nom, act: s.act, sec: s.sec, tipo: s.tipo, tipoSup: s.tipoSup, fecha: s.f1, f0: s.f0, f1: s.f1, llave: '', topografo: '', archivo: s.fl.length + (s.fl.length === 1 ? ' archivo TXT' : ' archivos TXT'), n: s.n, area: s.area, area3: s.area3, zmin: s.zmin, zmax: s.zmax, zprom: s.zprom, poly: s.poly, fl: s.fl, pts: s.pts }));
+  return res.sups.map(s => ({ _agr: true, cod: s.cods[0], cods: s.cods, capa: s.nom, act: s.act, sec: s.sec, tipo: s.tipo, tipoSup: s.tipoSup, fecha: s.f1, f0: s.f0, f1: s.f1, llave: '', topografo: '', archivo: oeAgrNTxt(s), tris: s.tris, n: s.n, area: s.area, area3: s.area3, zmin: s.zmin, zmax: s.zmax, zprom: s.zprom, poly: s.poly, fl: s.fl, pts: s.pts }));
 }
 function oeAreaPorDia(Zn, fl, f1, AB) { // zona de supZonas → { fecha: [{ a: m², i, f, eje }] }. Cada triángulo cuenta el día en que ya estaban levantados sus tres vértices (el más reciente): los días suman exactamente el área de la zona.
   // AB: abscisa de cada punto de la zona ({ v, eje } o null). El área de un día se parte en tramos: los triángulos a ≤10 m uno de otro sobre el eje van en el mismo tramo.
   const fe = p => { const f = fl[p[4]]; return f ? f.fecha : f1; }, P = Zn.Z, out = {}, tri = {};
   const iv = (ks, i) => { const q = ks.map(k => AB[k]).filter(Boolean); return q.length ? { i: Math.min.apply(null, q.map(a => a.v)), f: Math.max.apply(null, q.map(a => a.v)), eje: q[0].eje } : null; };
-  if (Zn.T.length) Zn.T.forEach(t => { const A = P[t[0]], B = P[t[1]], C = P[t[2]], a = Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1])) / 2; let d = fe(A); const d2 = fe(B), d3 = fe(C); if (d2 > d) d = d2; if (d3 > d) d = d3; (tri[d] = tri[d] || []).push({ a: a, t: iv(t) }); });
+  if (Zn.T.length) Zn.T.forEach((t, ti) => { const A = P[t[0]], B = P[t[1]], C = P[t[2]], a = Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1])) / 2; let d = fe(A); const d2 = fe(B), d3 = fe(C); if (d2 > d) d = d2; if (d3 > d) d = d3; if (Zn.TD && Zn.TD[ti]) d = Zn.TD[ti]; /* corte: la fecha viene en cada triángulo */ (tri[d] = tri[d] || []).push({ a: a, t: iv(t) }); });
   else { // zona muy grande (solo envolvente): área acumulada de los puntos hasta cada día, en el tramo de los puntos de ese día
     let prev = 0; Array.from(new Set(P.map(fe))).sort().forEach(d => { const H = levCasco(P.filter(p => fe(p) <= d)); let ar = 0; for (let i = 0; i < H.length; i++) { const a = H[i], b = H[(i + 1) % H.length]; ar += a[0] * b[1] - b[0] * a[1]; } ar = Math.abs(ar) / 2; if (ar > prev) { tri[d] = [{ a: ar - prev, t: iv(P.map((p, k) => k).filter(k => fe(P[k]) === d)) || iv(P.map((p, k) => k)) }]; prev = ar; } }); }
   Object.keys(tri).forEach(d => { const G = [], L = tri[d].slice().sort((u, v) => (u.t ? u.t.i : -1e18) - (v.t ? v.t.i : -1e18));
@@ -5070,7 +5105,7 @@ function oeAreaPorDia(Zn, fl, f1, AB) { // zona de supZonas → { fecha: [{ a: m
 function oeXlsAgr(V, filtros, rango) { // Excel simple del modo agrupado, 3 hojas: Método · Avance (una fila por polígono, sin sumar dos veces lo traslapado, con el encabezado del Dashboard y el filtro usado) · Avance área por día (el área levantada cada día, con su abscisa inicial y final)
   const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, rows = [], dias = [];
   V.filter(x => x.pts && x.tipo !== 'pts').slice().sort((a, b) => (a.sec || '') < (b.sec || '') ? -1 : (a.sec || '') > (b.sec || '') ? 1 : (a.act || a.capa) < (b.act || b.capa) ? -1 : (a.act || a.capa) > (b.act || b.capa) ? 1 : 0).forEach(x => {
-    const Zs = supZonas(x.pts, OE_OPT).filter(z => z.Z.length >= 3 && z.a2 > 0);
+    const Zs = oeZonasDe(x).filter(z => z.Z.length >= 3 && z.a2 > 0);
     Zs.map(z => { const AB = z.Z.map(p => { const g = tmInv(p[0], p[1]); return isFinite(g[0]) && isFinite(g[1]) ? oeAbsLL(g[0], g[1]) : null; }), q = AB.filter(Boolean), vs = q.map(a => a.v); return { z: z, AB: AB, t: q.length ? { i: Math.min.apply(null, vs), f: Math.max.apply(null, vs), eje: q[0].eje } : null }; }).sort((a, b) => (a.t ? a.t.i : 0) - (b.t ? b.t.i : 0)).forEach(o => { const z = o.z, t = o.t, zs = z.Z.map(p => p[2]), n = rows.length + 1, act = x.act || x.capa;
       rows.push([n, x.sec || '', act, t ? oeK(t.i) : '', t ? oeK(t.f) : '', t ? r2(t.f - t.i) : '', r2(z.a2), r3(Math.min.apply(null, zs)), r3(Math.max.apply(null, zs))]);
       const pd = oeAreaPorDia(z, x.fl || [], x.f1, o.AB); let ac = 0, acR = 0; // el día = diferencia de acumulados redondeados: la suma de los días da justo el área del polígono
@@ -5288,8 +5323,9 @@ async function pintarOeAvance(c) {
   const dA = $('desde').value, hA = $('hasta').value, k = dA + '|' + hA; // avance del rango del filtro (Desde – Hasta), igual que los demás módulos
   if (!OEAV || OEAV.k !== k) {
     if (!OEAV || OEAV.k !== k) { OEAV = { k: k, cargando: true }; c.appendChild(h('div', { class: 'trok' }, 'Cargando levantamientos…')); 
-      try { const r = await api({ accion: 'admin_oe_lev', llave: LLAVE, desde: dA, hasta: hA }); if (OEAV && OEAV.k === k) { OEOCULTAS = new Set(); Object.keys(OETXT).forEach(q => { delete OETXT[q]; }); /* un TXT recargado con el mismo nombre no debe leerse de la copia vieja */ if (r.ok && r.sectores) OESEC_CFG = r.sectores; OEAV = { k: k, sectores: r.ok ? r.sectores : null, lev: r.ok ? (r.lev || []) : [], anul: r.ok ? (r.anul || []) : [], err: r.ok ? '' : (r.mensaje || 'No se pudo cargar') }; } }
+      try { const r = await api({ accion: 'admin_oe_lev', llave: LLAVE, desde: dA, hasta: hA }); if (OEAV && OEAV.k === k) { OEOCULTAS = new Set(); Object.keys(OETXT).forEach(q => { delete OETXT[q]; }); /* un TXT recargado con el mismo nombre no debe leerse de la copia vieja */ if (r.ok && r.sectores) OESEC_CFG = r.sectores; OEAV = { k: k, sectores: r.ok ? r.sectores : null, lev: r.ok ? (r.lev || []) : [], anul: r.ok ? (r.anul || []) : [], cortes: r.ok ? (r.cortes || []) : [], err: r.ok ? '' : (r.mensaje || 'No se pudo cargar') }; } }
       catch (e) { if (OEAV && OEAV.k === k) OEAV = { k: k, lev: [], err: 'No se pudo conectar.' }; }
+      try { if (OEAV && OEAV.cortes && OEAV.cortes.length) await oeCorteLib(); } catch (e3) {} // con corte, el módulo se necesita para dibujar y exportar
       try { if (OEMODO === 'agrupado' && OEAV && OEAV.lev && OEAV.lev.length) await oeAgrPre(OEAV.lev); } catch (e2) {} // si ya se agrupó antes en este equipo, abre al instante
       if (OETAB === 'avance') pintarOe();
     }
@@ -5335,8 +5371,8 @@ async function pintarOeAvance(c) {
   const refrescar = ajustar => {
     if (alCambiar) setTimeout(alCambiar, 0);
     const V = L.filter(vis);
-    const fa = x => x.fl || [x]; // en agrupado una fila reúne varios TXT
-    kA.set(new Set([].concat.apply([], V.map(x => fa(x).map(f => f.fecha + f.llave + f.archivo)))).size); kD.set(new Set([].concat.apply([], V.map(x => fa(x).map(f => f.fecha)))).size); kC.set(new Set(V.map(x => x.act || x.capa)).size);
+    const fa = x => (x.fl || [x]).filter(f => !f.corte), dias = x => x.tris ? (x._dias || (x._dias = Array.from(new Set(x.tris.TD))).slice()) : fa(x).map(f => f.fecha); // en agrupado una fila reúne varios TXT; con corte, los días salen de la fecha de cada triángulo
+    kA.set(new Set([].concat.apply([], V.map(x => fa(x).map(f => f.fecha + f.llave + f.archivo)))).size); kD.set(new Set([].concat.apply([], V.map(x => dias(x).concat(fa(x).map(f => f.fecha))))).size); kC.set(new Set(V.map(x => x.act || x.capa)).size);
     capas.forEach(cp => { if (chips[cp]) chips[cp](!OEOCULTAS.has(cp)); }); chipsSec.forEach(f => f());
     tbody.textContent = '';
     V.slice().sort((x, y) => y.fecha.localeCompare(x.fecha) || x.capa.localeCompare(y.capa)).forEach(x => tbody.appendChild(h('tr', {}, h('td', {}, fmtF(x.fecha)), h('td', {}, x.capa), h('td', {}, nomTop(x.topografo, x.llave)), h('td', {}, x.archivo), h('td', {}, String(x.n)), h('td', {}, x.area ? oeFmt(x.area) : '—'), h('td', {}, oeR(x.zprom) + ' m'))));
@@ -5356,7 +5392,7 @@ async function pintarOeAvance(c) {
     const t0 = btn.innerHTML; dxfOcupado = true;
     try {
       if (AGR) { // agrupado: una superficie por actividad (todos sus códigos), la misma del mapa y del 3D
-        const gr = {}; V.filter(x => x.pts).forEach(x => { gr[x.act ? x.act + '_' + x.sec : x.capa] = { pts: x.pts, anillos: [], zonas: x.tipo === 'pts' ? [] : supZonas(x.pts, OE_OPT) }; });
+        const gr = {}; V.filter(x => x.pts).forEach(x => { gr[x.act ? x.act + '_' + x.sec : x.capa] = { pts: x.pts, anillos: [], zonas: x.tipo === 'pts' ? [] : oeZonasDe(x) }; });
         if (!Object.keys(gr).length) { banner('No hay superficies para descargar.'); return; }
         const dx = dxfArmar(gr, null), fs = V.map(x => x.f0 || x.fecha).concat(V.map(x => x.f1 || x.fecha)).sort(), nom = 'SUPERFICIE_OE_AGRUPADA_' + fs[0] + (fs[fs.length - 1] !== fs[0] ? '_a_' + fs[fs.length - 1] : '') + '.dxf';
         const u = URL.createObjectURL(new Blob([dx.txt], { type: 'application/dxf' })), l = h('a', { href: u, download: nom }); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
@@ -5540,7 +5576,7 @@ async function pintarOeAvance(c) {
     if (!V.length) { msg.classList.remove('carga'); msg.textContent = 'No hay nada marcado. Marca algo en «Qué ver».'; return; }
     let r = null; if (!AGR) r = await oeSupGrupos(V, (i, n) => { if (yo === v3n) msg.textContent = 'Cargando superficies… ' + i + ' de ' + n; });
     if (yo !== v3n || OEVISTA !== '3d') return;
-    const capasD = AGR ? V.filter(x => x.pts).map(x => ({ nom: x.capa, color: col(x.capa), zonas: x.tipo === 'pts' ? [{ Z: x.pts, T: [], B: [], a2: 0, a3: 0 }] : supZonas(x.pts, OE_OPT) })) // una superficie por actividad, la misma del mapa (las de puntos, solo puntos)
+    const capasD = AGR ? V.filter(x => x.pts).map(x => ({ nom: x.capa, color: col(x.capa), zonas: x.tipo === 'pts' ? [{ Z: x.pts, T: [], B: [], a2: 0, a3: 0 }] : oeZonasDe(x) })) // una superficie por actividad, la misma del mapa (las de puntos, solo puntos)
       : OEUNIR ? r.txts.map(t => ({ nom: t.archivo, color: '#475569', colorDe: col, zonas: supZonas(t.pts) })) // una superficie por TXT con todos sus códigos
       : Object.keys(r.grupos).sort().map(nm => ({ nom: nm, color: col(nm), zonas: [].concat.apply([], (r.grupos[nm].lotes || [r.grupos[nm].pts]).map(lt => supZonas(lt))) }));
     v3 = oe3d(box3, capasD); v3k = k;
@@ -5647,15 +5683,22 @@ async function pintarOeAvance(c) {
     else { const cb = h('tbody', {}); AN.slice().sort((x, y) => y.cambio.localeCompare(x.cambio)).forEach(x => cb.appendChild(h('tr', {}, h('td', {}, /^\d{4}-\d{2}-\d{2}/.test(x.cambio) ? x.cambio.slice(8, 10) + '/' + x.cambio.slice(5, 7) + '/' + x.cambio.slice(0, 4) + ' ' + x.cambio.slice(11, 16) : '—'), h('td', {}, fmtF(x.fecha)), h('td', {}, x.archivo), h('td', { style: 'font-weight:800' }, x.resultado), h('td', {}, sinLlaveTxt(x.usuario)), h('td', {}, x.motivo))));
       cuerpoC = h('div', { class: 'tw' }, h('table', {}, h('thead', {}, h('tr', {}, ['Cuándo', 'Fecha del TXT', 'Archivo', 'Qué se hizo', 'Quién', 'Por qué'].map(t => h('th', {}, t)))), cb)); }
     if (OEBUSCA) setTimeout(() => buscar.oninput(), 0);
-    const cuerpoCorte = h('div', { class: 'cs-wrap' }); // «Corte semanal»: compara el LandXML de Civil 3D con el Avance (Fase 1: solo mira, no guarda nada)
+    const cuerpoCorte = h('div', { class: 'cs-wrap' }); // «Corte semanal»: el archivo de Civil 3D se consolida con el Avance y el Avance parte de ese corte
     const corteMontar = () => {
-      const ctxC = { h: h, fmtF: fmtF, fmtK: oeK, banner: banner, tmInv: tmInv, hoy: bogota, L: window.L, mapa: () => mapa,
-        avance: () => ({ res: OEMODO === 'agrupado' ? (OEAGRM[OEAGRACT] || null) : null, desde: $('desde').value, hasta: $('hasta').value }),
-        abscisa: (E, N) => { const g = tmInv(E, N), q = oeAbsLL(g[0], g[1]); return q ? q.v : null; },
-        sectorEje: (E, N) => { const q = oeSectorDe([[E, N, 0]]); return q && q.sec !== OE_SEC_NING ? q.sec : null; } };
+      const ctxC = { h: h, fmtF: fmtF, hoy: bogota, nombre: oeNom, puedeEditar: ed,
+        actividades: () => { const res = OEMODO === 'agrupado' ? (OEAGRM[OEAGRACT] || null) : null, cods = {}; if (res) res.sups.forEach(s => { if (s.tipoSup !== 'Puntos') (cods[s.act] = cods[s.act] || []).push.apply(cods[s.act], s.cods || []); }); return { acts: oeListaSeg().acts, cods: cods }; },
+        referencia: () => { const res = OEMODO === 'agrupado' ? (OEAGRM[OEAGRACT] || null) : null; return res && window.CORTE ? window.CORTE.cajaDash(res.sups) : null; },
+        cortes: () => (OEAV && OEAV.cortes) || [],
+        estadoA: async (f, prog) => { const r = await oeEstadoA(f, prog); OECBASE = r.base; return r.sups; },
+        zonasDe: oeZonasDe,
+        sectorEje: (E, N) => { const q = oeSectorDe([[E, N, 0]]); return q && q.sec !== OE_SEC_NING ? q.sec : null; }, sinSector: OE_SEC_NING,
+        guardar: async m => { const r = await api({ accion: 'admin_oe_corte_guardar', llave: LLAVE, fecha: m.fecha, archivo: m.archivo, huella: m.huella, bytes: m.bytes, base: OECBASE, datos: JSON.stringify(m.datos), resumen: m.resumen });
+          if (!r || !r.ok) throw new Error((r && r.mensaje) || 'sin respuesta'); if (OEAV) OEAV.cortes = r.cortes || []; if (!r.repetido) OECORTED[r.id] = m.datos; return r; },
+        repintar: () => { const y = window.scrollY; pintarOe(); window.scrollTo(0, y); }, // el Avance se vuelve a armar desde el corte nuevo (o sin el anulado)
+        anular: async id => { const r = await api({ accion: 'admin_oe_corte_anular', llave: LLAVE, id: id }); if (!r || !r.ok) throw new Error((r && r.mensaje) || 'sin respuesta'); if (OEAV) OEAV.cortes = r.cortes || []; delete OECORTED[id]; },
+        confirmar: async t => !!(await avDialogo({ titulo: 'Anular el corte', ayuda: t, ok: 'Anular', peligro: true })), banner: banner };
       const poner = () => { cuerpoCorte.textContent = ''; cuerpoCorte.appendChild(window.CORTE.pestana(ctxC)); };
-      if (window.CORTE && window.CORTE.pestana) { poner(); return; }
-      cuerpoCorte.textContent = 'Cargando…'; const sc = h('script', { src: 'corte.js?v=' + ((window.MARCA && window.MARCA.version) || '') }); sc.onload = poner; sc.onerror = () => { cuerpoCorte.textContent = 'No se pudo cargar el módulo de corte semanal.'; }; document.head.appendChild(sc);
+      oeCorteLib().then(poner).catch(() => { cuerpoCorte.textContent = 'No se pudo cargar el módulo de corte semanal.'; }); if (!(window.CORTE && window.CORTE.pestana)) cuerpoCorte.textContent = 'Cargando…';
     };
     const cuerpos = { txt: h('div', {}, h('div', { class: 'av-tx-top' }, buscar, nA && ed ? bZip : null), listaTx, sinRes), conv: cv.cuerpo, camb: h('div', {}, h('div', { class: 'small', style: 'margin:0 0 6px' }, ''), cuerpoC) };
     if (ed) cuerpos.corte = cuerpoCorte;
