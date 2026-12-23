@@ -480,11 +480,18 @@ async function biblioteca(sinRed) {
     } catch (e) {}
   }
 }
+// Borrador que no se llegó a guardar: abre el parte tal cual quedó y lo guarda y envía de una vez. Si falta algún dato, queda en la sección donde falta.
+async function reintentarGuardado(btn, n, existe, fx) {
+  btn.disabled = true;
+  try { await editarHoy(n, existe, fx); await guardar(); }
+  catch (e) { console.error(e); aviso('No se pudo guardar. Intenta de nuevo.', 'err'); biblioteca(true); }
+}
 function filaParte(x, esHoy, varios) {
   const n = x.n || 1;
   const bs = h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' });
   if (x.pend) bs.appendChild(h('button', { class: 'env', 'aria-label': 'Enviar este parte a la oficina', title: 'Enviar a la oficina', onclick: ev => { ev.currentTarget.disabled = true; sincronizar(true, true); } }, '🔄 Enviar'));
   if (esHoy) bs.appendChild(h('button', { onclick: () => editarHoy(n, !x.pend || !x.local, x.fecha) }, 'Editar'));
+  if (esHoy && x.borr) bs.appendChild(h('button', { class: 'env', 'aria-label': 'Reintentar el guardado de este parte', title: 'Guardar y enviar este parte sin pasar por las secciones', onclick: ev => reintentarGuardado(ev.currentTarget, n, !x.pend || !x.local, x.fecha) }, '🔄 Reintentar'));
   if (x.pdf || x.local) {
     bs.appendChild(h('button', { class: 'sec', onclick: () => verDe(x.fecha, n) }, 'Ver'));
     bs.appendChild(h('button', { class: 'sec', onclick: () => compDe(x.fecha, n) }, 'Compartir'));
