@@ -5027,7 +5027,7 @@ async function oeCorteDatos(cut) { // triángulos y fechas del corte: se bajan u
 }
 // Zonas de una superficie del Avance: si viene de un corte son sus triángulos exactos (cada uno con su fecha); si viene de TXT, la regla de siempre
 function oeZonasDe(x) {
-  if (x.tris && x.pts) { if (!window.CORTE) throw new Error('Falta cargar el módulo de corte semanal'); if (!x._ZC) Object.defineProperty(x, '_ZC', { value: window.CORTE.zonasDeTris(x.pts, x.tris.T, x.tris.TD), enumerable: false, writable: true }); return x._ZC; }
+  if (x.tris && x.pts) { if (!window.CORTE) throw new Error('Falta cargar el módulo de corte semanal'); if (!x._ZC) Object.defineProperty(x, '_ZC', { value: window.CORTE.zonasDeTris(x.pts, x.tris.T, x.tris.TD, x.tris.O), enumerable: false, writable: true }); return x._ZC; }
   return supZonas(x.pts, OE_OPT);
 }
 async function oeEstadoA(fecha, progreso) { // el Avance a esa fecha (todo lo levantado hasta ahí, sin filtro Desde): lo que se consolida con Civil 3D → { sups, base }
@@ -5692,6 +5692,7 @@ async function pintarOeAvance(c) {
         estadoA: async (f, prog) => { const r = await oeEstadoA(f, prog); OECBASE = r.base; return r.sups; },
         zonasDe: oeZonasDe,
         sectorEje: (E, N) => { const q = oeSectorDe([[E, N, 0]]); return q && q.sec !== OE_SEC_NING ? q.sec : null; }, sinSector: OE_SEC_NING,
+        abscisa: (E, N) => { const g = tmInv(E, N), q = oeAbsLL(g[0], g[1]); return q ? q.v : null; }, kFmt: oeK, sectores: () => { const cf = oeSecCfg(); return [cf.izq, cf.der, cf.ini].filter(Boolean); },
         guardar: async m => { const r = await api({ accion: 'admin_oe_corte_guardar', llave: LLAVE, fecha: m.fecha, archivo: m.archivo, huella: m.huella, bytes: m.bytes, base: OECBASE, datos: JSON.stringify(m.datos), resumen: m.resumen });
           if (!r || !r.ok) throw new Error((r && r.mensaje) || 'sin respuesta'); if (OEAV) OEAV.cortes = r.cortes || []; if (!r.repetido) OECORTED[r.id] = m.datos; return r; },
         repintar: () => { const y = window.scrollY; pintarOe(); window.scrollTo(0, y); }, // el Avance se vuelve a armar desde el corte nuevo (o sin el anulado)

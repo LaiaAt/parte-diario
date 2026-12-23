@@ -5,6 +5,7 @@
   'use strict';
   var TOL = { coincide: 0.02, igual: 0.10 };               // m: cota que coincide / cota que se considera igual
   var UM_SECTOR = 15, VOTOS = 0.8, K_VEC = 8, MIN_VEC = 3;  // sector por cercanía: radio (m), parte de votos, vecinos
+  var MIN_PREG = 25;                                       // pieza (m²) a partir de la cual se le pregunta al usuario
   var ASTILLA = 5;                                         // pedazo que solo tiene el Dashboard y se ignora si es menor (m²)
 
   /* ---------- 1. Lectura del LandXML ---------- */
@@ -154,7 +155,7 @@
   /* ---------- 3c. Zonas a partir de triángulos exactos (lo que el Avance usa cuando una superficie viene de un corte) ----------
      P: vértices [[x,y,z,...]]; T: índices de a tres (plano); TD: fecha de ejecución de cada triángulo.
      Devuelve lo mismo que supZonas: [{ Z, T, B, a2, a3, TD }], una zona por cada grupo de triángulos conectados. */
-  function zonasDeTris(P, T, TD) {
+  function zonasDeTris(P, T, TD, O) {
     var nt = Math.floor(T.length / 3), n = P.length, par = new Int32Array(n), i, j;
     for (i = 0; i < n; i++) par[i] = i;
     var raiz = function (a) { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
@@ -162,12 +163,12 @@
     var gr = new Map(); for (i = 0; i < nt; i++) { var rr = raiz(T[3 * i]), l = gr.get(rr); if (!l) gr.set(rr, l = []); l.push(i); }
     var out = [];
     gr.forEach(function (lista) {
-      var loc = new Map(), Z = [], Tl = [], TDl = [], a2 = 0, a3 = 0;
+      var loc = new Map(), Z = [], Tl = [], TDl = [], Ol = [], a2 = 0, a3 = 0;
       lista.forEach(function (ti) { var v = [T[3 * ti], T[3 * ti + 1], T[3 * ti + 2]], k;
         for (k = 0; k < 3; k++) if (!loc.has(v[k])) { loc.set(v[k], Z.length); Z.push(P[v[k]]); }
         var A = Z[loc.get(v[0])], B = Z[loc.get(v[1])], C = Z[loc.get(v[2])], ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2], cz = ux * vy - uy * vx;
         if (Math.abs(cz) < 1e-9) return; var t = cz > 0 ? [loc.get(v[0]), loc.get(v[1]), loc.get(v[2])] : [loc.get(v[0]), loc.get(v[2]), loc.get(v[1])];
-        Tl.push(t); TDl.push(TD ? TD[ti] : ''); a2 += Math.abs(cz) / 2; a3 += Math.sqrt(Math.pow(uy * vz - uz * vy, 2) + Math.pow(uz * vx - ux * vz, 2) + cz * cz) / 2; });
+        Tl.push(t); TDl.push(TD ? TD[ti] : ''); Ol.push(O ? O[ti] : 1); a2 += Math.abs(cz) / 2; a3 += Math.sqrt(Math.pow(uy * vz - uz * vy, 2) + Math.pow(uz * vx - ux * vz, 2) + cz * cz) / 2; });
       if (!Tl.length) return;
       // borde: aristas dirigidas cuyo opuesto no existe; donde dos lóbulos se tocan en un punto se gira siempre hacia el mismo lado (igual que supZonas)
       var N = Z.length, dir = new Set(); Tl.forEach(function (t) { for (var k = 0; k < 3; k++) dir.add(t[k] * N + t[(k + 1) % 3]); });
@@ -179,7 +180,7 @@
           if (c.length > 1) { var aU = Math.atan2(Z[u][1] - Z[v][1], Z[u][0] - Z[v][0]), mejor = 1e9; c.forEach(function (ix) { var w = bd[ix][1], aW = Math.atan2(Z[w][1] - Z[v][1], Z[w][0] - Z[v][0]), d = (aU - aW) % (2 * Math.PI); if (d < 0) d += 2 * Math.PI; if (d <= 1e-12) d += 2 * Math.PI; if (d < mejor) { mejor = d; sig = ix; } }); }
           usado[sig] = true; u = v; v = bd[sig][1]; }
         if (an.length >= 3) B.push(an.map(function (ix) { return Z[ix]; })); });
-      out.push({ Z: Z, T: Tl, B: B, a2: a2, a3: a3, TD: TDl });
+      out.push({ Z: Z, T: Tl, B: B, a2: a2, a3: a3, TD: TDl, O: Ol });
     });
     return out;
   }
@@ -198,16 +199,17 @@
     var dash = (o.dash || []).filter(function (s) { return s && (s.pts && s.pts.length); });
     var fechas = [], fIdx = {}, fi = function (f) { var q = fIdx[f]; if (q === undefined) { q = fIdx[f] = fechas.length; fechas.push(f); } return q; };
     var grupos = {}, orden = [];
-    var grupo = function (act, sec, k) { var key = act + '|' + sec + '|' + k, g = grupos[key]; if (!g) { g = grupos[key] = { act: act, sec: sec, k: k, cods: [], tipoSup: '', vm: new Map(), P: [], T: [], D: [], C: [] }; orden.push(key); } return g; };
+    var grupo = function (act, sec, k) { var key = act + '|' + sec + '|' + k, g = grupos[key]; if (!g) { g = grupos[key] = { act: act, sec: sec, k: k, cods: [], tipoSup: '', vm: new Map(), P: [], T: [], D: [], C: [], O: [] }; orden.push(key); } return g; };
     var vert = function (g, x, y, z) { var key = Math.round(x * 1000) + '_' + Math.round(y * 1000) + '_' + Math.round(z * 1000), i = g.vm.get(key); if (i === undefined) { i = g.P.length / 3; g.vm.set(key, i); g.P.push(r3(x), r3(y), r3(z)); } return i; };
-    var res = { civ: 0, soloDash: 0, porTxt: 0, porVotos: 0, porEje: 0, sinSector: 0, actividades: 0, nuevas: [], pts: 0 };
+    var res = { porUsuario: 0, quitado: 0, preguntas: 0, civ: 0, soloDash: 0, porTxt: 0, porVotos: 0, porEje: 0, sinSector: 0, actividades: 0, nuevas: [], pts: 0 };
     // Avance a la fecha del corte: triángulos con su fecha y sector, por actividad
     var polSups = dash.filter(function (s) { return s.tipo === 'pol' && s.tipoSup !== 'Puntos'; }), ptSups = dash.filter(function (s) { return !(s.tipo === 'pol' && s.tipoSup !== 'Puntos'); });
     var DP = indexarPuntos(polSups), DT = {};
-    polSups.forEach(function (s) { var d = DT[s.act] = DT[s.act] || { tr: [], fe: [], se: [], sup: [] };
+    polSups.forEach(function (s) { var d = DT[s.act] = DT[s.act] || { tr: [], fe: [], se: [], sup: [], or: [] };
       o.zonasDe(s).forEach(function (z) { for (var i = 0; i < z.T.length; i++) { var t = z.T[i], A = z.Z[t[0]], B = z.Z[t[1]], C = z.Z[t[2]];
-        d.tr.push(A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2]); d.fe.push((z.TD && z.TD[i]) || fechaTri(s, A, B, C)); d.se.push(s.sec); d.sup.push(s); } }); });
+        d.tr.push(A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2]); d.fe.push((z.TD && z.TD[i]) || fechaTri(s, A, B, C)); d.se.push(s.sec); d.sup.push(s); d.or.push(z.O ? z.O[i] : 1); } }); });
     var ptsAct = {}; ptSups.forEach(function (s) { ptsAct[s.act] = true; });
+    var dudas = [], faltan = [];
     var porAct = {}, actsJ = []; o.superficies.forEach(function (x) { if (!porAct[x.act]) { porAct[x.act] = []; actsJ.push(x.act); } porAct[x.act].push(x.sup); });
     var notaSup = function (g, s) { (s.cods || []).forEach(function (c) { if (g.cods.indexOf(c) < 0) g.cods.push(c); }); if (!g.tipoSup && s.tipoSup) g.tipoSup = s.tipoSup; };
     for (var ia = 0; ia < actsJ.length; ia++) {
@@ -220,15 +222,16 @@
       var secSug = null;
       for (q = 0; q < nJ; q++) {
         if (q % 3000 === 0) await ced();
-        var b = 9 * q, cx = (TRJ[b] + TRJ[b + 3] + TRJ[b + 6]) / 3, cy = (TRJ[b + 1] + TRJ[b + 4] + TRJ[b + 7]) / 3, cz = (TRJ[b + 2] + TRJ[b + 5] + TRJ[b + 8]) / 3, sec = null, fe = corte, ar = areaTR(TRJ, q);
+        secSug = null; var b = 9 * q, cx = (TRJ[b] + TRJ[b + 3] + TRJ[b + 6]) / 3, cy = (TRJ[b + 1] + TRJ[b + 4] + TRJ[b + 7]) / 3, cz = (TRJ[b + 2] + TRJ[b + 5] + TRJ[b + 8]) / 3, sec = null, fe = corte, ar = areaTR(TRJ, q);
         var t = LD ? LD.en(cx, cy) : -1;
         if (t >= 0) { sec = d.se[t]; res.porTxt += ar; if (Math.abs(cz - LD.z(t, cx, cy)) <= TOL.igual) { fe = d.fe[t]; if (fe > corte) fe = corte; } }
         else { // sin triángulo del Dashboard encima: el sector sale de los TXT cercanos; si no queda claro, del eje del plano
           var v = vecinos(DP, cx, cy, UM_SECTOR, K_VEC, iaD); if (v.length < MIN_VEC) v = vecinos(DP, cx, cy, UM_SECTOR, K_VEC, -1);
           if (v.length >= MIN_VEC) { var vt = {}, bs = null; v.forEach(function (e) { var sn = DP.secs[DP.S[e[1]]]; vt[sn] = (vt[sn] || 0) + 1; if (bs === null || vt[sn] > vt[bs]) bs = sn; }); if (vt[bs] / v.length >= VOTOS) { sec = bs; res.porVotos += ar; } else secSug = bs; }
-          if (!sec) { var ej = o.sectorEje ? o.sectorEje(cx, cy) : null; if (ej) { sec = ej; res.porEje += ar; } else if (secSug) { sec = secSug; res.porEje += ar; } else { sec = sinSec; res.sinSector += ar; } } }
+          if (!sec) { var ej = o.sectorEje ? o.sectorEje(cx, cy) : null; // sin sector claro por los TXT: queda para preguntar (por defecto, el eje del plano)
+            dudas.push({ act: act, ar: ar, fe: fe, sg: ej || secSug || sinSec, eje: !!(ej || secSug), co: [TRJ[b], TRJ[b + 1], TRJ[b + 2], TRJ[b + 3], TRJ[b + 4], TRJ[b + 5], TRJ[b + 6], TRJ[b + 7], TRJ[b + 8]], cx: cx, cy: cy, sup: d ? d.sup[0] : null }); res.civ += ar; continue; } }
         var g = grupo(act, sec, 't'); if (d) notaSup(g, d.sup[t >= 0 ? t : 0]);
-        g.T.push(vert(g, TRJ[b], TRJ[b + 1], TRJ[b + 2]), vert(g, TRJ[b + 3], TRJ[b + 4], TRJ[b + 5]), vert(g, TRJ[b + 6], TRJ[b + 7], TRJ[b + 8])); g.D.push(fi(fe)); res.civ += ar;
+        g.T.push(vert(g, TRJ[b], TRJ[b + 1], TRJ[b + 2]), vert(g, TRJ[b + 3], TRJ[b + 4], TRJ[b + 5]), vert(g, TRJ[b + 6], TRJ[b + 7], TRJ[b + 8])); g.D.push(fi(fe)); g.O.push(0); res.civ += ar;
       }
       // lo que solo tiene el Dashboard se mantiene: triángulos que Civil 3D no cubre en su mayor parte
       if (nD) {
@@ -236,23 +239,60 @@
         var par = new Map(), raiz = function (k) { var r = k; while (par.get(r) !== r) r = par.get(r); while (par.get(k) !== r) { var nx = par.get(k); par.set(k, r); k = nx; } return r; }, vk = function (x, y) { return Math.round(x * 100) + '_' + Math.round(y * 100); };
         cand.forEach(function (qd) { var b = 9 * qd; [vk(TRD[b], TRD[b + 1]), vk(TRD[b + 3], TRD[b + 4]), vk(TRD[b + 6], TRD[b + 7])].forEach(function (k) { if (!par.has(k)) par.set(k, k); }); var k0 = raiz(vk(TRD[b], TRD[b + 1])), k1 = raiz(vk(TRD[b + 3], TRD[b + 4])), k2 = raiz(vk(TRD[b + 6], TRD[b + 7])); if (k1 !== k0) par.set(k1, k0); k2 = raiz(vk(TRD[b + 6], TRD[b + 7])); k0 = raiz(vk(TRD[b], TRD[b + 1])); if (k2 !== k0) par.set(k2, k0); });
         var areaC = new Map(), toca = new Map(), tocaJ = function (x, y) { if (LJ.en(x, y) >= 0) return true; for (var r = 2.5; r <= 5; r += 2.5) for (var a = 0; a < 8; a++) if (LJ.en(x + r * Math.cos(a * Math.PI / 4), y + r * Math.sin(a * Math.PI / 4)) >= 0) return true; return false; };
-        cand.forEach(function (qd) { var k = raiz(vk(TRD[9 * qd], TRD[9 * qd + 1])); areaC.set(k, (areaC.get(k) || 0) + areaTR(TRD, qd)); });
+        var bbm = new Map(); cand.forEach(function (qd) { var k = raiz(vk(TRD[9 * qd], TRD[9 * qd + 1])), bq = bbm.get(k); areaC.set(k, (areaC.get(k) || 0) + areaTR(TRD, qd)); if (!bq) bbm.set(k, bq = [1e18, 1e18, -1e18, -1e18]);
+          for (var vq = 0; vq < 3; vq++) { var xq = TRD[9 * qd + 3 * vq], yq = TRD[9 * qd + 3 * vq + 1]; if (xq < bq[0]) bq[0] = xq; if (xq > bq[2]) bq[2] = xq; if (yq < bq[1]) bq[1] = yq; if (yq > bq[3]) bq[3] = yq; } });
         // Un pedazo del Dashboard pegado al borde de Civil 3D (a menos de 5 m) no se conserva: ahí manda Civil 3D, que recorta el borde. Solo se conservan las zonas aparte.
         cand.forEach(function (qd) { var k = raiz(vk(TRD[9 * qd], TRD[9 * qd + 1])); if (toca.get(k)) return; var b = 9 * qd; for (var v = 0; v < 3; v++) if (tocaJ(TRD[b + 3 * v], TRD[b + 3 * v + 1])) { toca.set(k, true); return; } });
-        cand.forEach(function (qd) { var k0 = raiz(vk(TRD[9 * qd], TRD[9 * qd + 1])); if (areaC.get(k0) < ASTILLA || toca.get(k0)) return; // astillas y bordes de Civil 3D: no
-          var b = 9 * qd, g = grupo(act, d.se[qd], 't'); notaSup(g, d.sup[qd]); g.T.push(vert(g, TRD[b], TRD[b + 1], TRD[b + 2]), vert(g, TRD[b + 3], TRD[b + 4], TRD[b + 5]), vert(g, TRD[b + 6], TRD[b + 7], TRD[b + 8])); g.D.push(fi(d.fe[qd])); res.soloDash += areaTR(TRD, qd); });
+        var a0 = new Map(), a2 = new Map(), fcomp = new Map(); // origen de cada triángulo: 0 = Civil 3D, 1 = solo Dashboard (TXT), 2 = lo conservó el usuario
+        cand.forEach(function (qd) { var kk = raiz(vk(TRD[9 * qd], TRD[9 * qd + 1])); if (d.or[qd] === 0) a0.set(kk, (a0.get(kk) || 0) + areaTR(TRD, qd)); else if (d.or[qd] === 2) a2.set(kk, (a2.get(kk) || 0) + areaTR(TRD, qd)); });
+        cand.forEach(function (qd) { var k0 = raiz(vk(TRD[9 * qd], TRD[9 * qd + 1])), aC = areaC.get(k0), bq = bbm.get(k0), ancho = aC / Math.max(1, Math.hypot(bq[2] - bq[0], bq[3] - bq[1])), pregunta = (a0.get(k0) || 0) >= 0.5 * aC && aC >= MIN_PREG, fijo = (a2.get(k0) || 0) >= 0.5 * aC;
+          if (aC < ASTILLA || (toca.get(k0) && !fijo && !(pregunta && ancho >= 10))) return; // astillas y franjas pegadas al borde de Civil 3D: no (un pedazo ancho que traía Civil 3D sí se pregunta)
+          var b = 9 * qd;
+          if (pregunta) { // lo traía Civil 3D el corte pasado y ya no lo trae: se le pregunta al usuario
+            var fc = fcomp.get(k0); if (!fc) { fc = { act: act, tr: [], fe: [], se: [], sup: [], cx: [], area: 0, porSec: {} }; fcomp.set(k0, fc); faltan.push(fc); }
+            for (var w = 0; w < 9; w++) fc.tr.push(TRD[b + w]); fc.fe.push(d.fe[qd]); fc.se.push(d.se[qd]); fc.sup.push(d.sup[qd]); var ar2 = areaTR(TRD, qd); fc.area += ar2; fc.porSec[d.se[qd]] = (fc.porSec[d.se[qd]] || 0) + ar2; fc.cx.push([(TRD[b] + TRD[b + 3] + TRD[b + 6]) / 3, (TRD[b + 1] + TRD[b + 4] + TRD[b + 7]) / 3]);
+            return; }
+          var g = grupo(act, d.se[qd], 't'); notaSup(g, d.sup[qd]); g.T.push(vert(g, TRD[b], TRD[b + 1], TRD[b + 2]), vert(g, TRD[b + 3], TRD[b + 4], TRD[b + 5]), vert(g, TRD[b + 6], TRD[b + 7], TRD[b + 8])); g.D.push(fi(d.fe[qd])); g.O.push(d.or[qd] === 2 ? 2 : 1); res.soloDash += areaTR(TRD, qd); });
       }
     }
     // actividades del Dashboard que Civil 3D no trae: se mantienen completas
-    polSups.forEach(function (s) { if (porAct[s.act]) return; var g = grupo(s.act, s.sec, 't'); notaSup(g, s);
-      o.zonasDe(s).forEach(function (z) { for (var i = 0; i < z.T.length; i++) { var t = z.T[i], A = z.Z[t[0]], B = z.Z[t[1]], C = z.Z[t[2]]; g.T.push(vert(g, A[0], A[1], A[2]), vert(g, B[0], B[1], B[2]), vert(g, C[0], C[1], C[2])); g.D.push(fi((z.TD && z.TD[i]) || fechaTri(s, A, B, C))); res.soloDash += Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1])) / 2; } }); });
+    polSups.forEach(function (s) { if (porAct[s.act]) return;
+      o.zonasDe(s).forEach(function (z) { var tot = 0, z0 = 0, i, t, A, B, C, ar3, ars = [];
+        for (i = 0; i < z.T.length; i++) { t = z.T[i]; A = z.Z[t[0]]; B = z.Z[t[1]]; C = z.Z[t[2]]; ar3 = Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1])) / 2; ars.push(ar3); tot += ar3; if (z.O && z.O[i] === 0) z0 += ar3; }
+        var preg = z0 >= 0.5 * tot && tot >= MIN_PREG, fc = preg ? { act: s.act, tr: [], fe: [], se: [], sup: [], cx: [], area: tot, porSec: {} } : null, g = preg ? null : grupo(s.act, s.sec, 't'); if (g) notaSup(g, s); if (fc) fc.porSec[s.sec] = tot;
+        for (i = 0; i < z.T.length; i++) { t = z.T[i]; A = z.Z[t[0]]; B = z.Z[t[1]]; C = z.Z[t[2]]; var fz = (z.TD && z.TD[i]) || fechaTri(s, A, B, C);
+          if (fc) { fc.tr.push(A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2]); fc.fe.push(fz); fc.se.push(s.sec); fc.sup.push(s); fc.cx.push([(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3]); }
+          else { g.T.push(vert(g, A[0], A[1], A[2]), vert(g, B[0], B[1], B[2]), vert(g, C[0], C[1], C[2])); g.D.push(fi(fz)); g.O.push(z.O && z.O[i] === 2 ? 2 : 1); res.soloDash += ars[i]; } }
+        if (fc) faltan.push(fc); }); });
     // actividades de puntos (y lo que no formó polígono): se mantienen con la fecha de cada punto
     ptSups.forEach(function (s) { if (porAct[s.act] && DT[s.act]) return; var g = grupo(s.act, s.sec, 'p'); notaSup(g, s);
       s.pts.forEach(function (p) { var f = s.fl && s.fl[p[4]] ? s.fl[p[4]].fecha : (s.f1 || corte); g.P.push(r3(p[0]), r3(p[1]), r3(p[2])); g.C.push(p[3] == null ? '' : String(p[3])); g.D.push(fi(f)); res.pts++; }); });
+    // ---- Preguntas: sector de las piezas dudosas y polígonos que Civil 3D traía el corte pasado y ya no trae ----
+    var tramoDe = function (cs) { if (!o.abscisa || !cs.length) return ''; var vs = [], paso = Math.max(1, Math.floor(cs.length / 40)), i2; for (i2 = 0; i2 < cs.length; i2 += paso) { var av = o.abscisa(cs[i2][0], cs[i2][1]); if (av !== null && av !== undefined && isFinite(av)) vs.push(av); }
+      if (!vs.length) return ''; var kf = o.kFmt || function (v) { return Math.round(v) + ' m'; }; return kf(Math.min.apply(null, vs)) + ' → ' + kf(Math.max.apply(null, vs)); };
+    var parD = new Map(), rzD = function (k) { var r = k; while (parD.get(r) !== r) r = parD.get(r); while (parD.get(k) !== r) { var nx = parD.get(k); parD.set(k, r); k = nx; } return r; }, vkD = function (x, y) { return Math.round(x * 100) + '_' + Math.round(y * 100); };
+    dudas.forEach(function (e) { var ks = [0, 3, 6].map(function (i3) { return e.act + '|' + vkD(e.co[i3], e.co[i3 + 1]); }); ks.forEach(function (k) { if (!parD.has(k)) parD.set(k, k); });
+      var ra = rzD(ks[0]), rb = rzD(ks[1]); if (ra !== rb) parD.set(rb, ra); rb = rzD(ks[2]); ra = rzD(ks[0]); if (ra !== rb) parD.set(rb, ra); e.k = ks[0]; });
+    var piezas = new Map(), usadoId = {}, idUnico = function (b) { var k = b, n = 1; while (usadoId[k]) k = b + '|' + (++n); usadoId[k] = 1; return k; };
+    dudas.forEach(function (e) { var r = rzD(e.k), pz = piezas.get(r); if (!pz) piezas.set(r, pz = { act: e.act, items: [], area: 0, porSg: {}, cs: [] }); pz.items.push(e); pz.area += e.ar; pz.porSg[e.sg] = (pz.porSg[e.sg] || 0) + e.ar; pz.cs.push([e.cx, e.cy]); });
+    var secs = {}; dash.forEach(function (s) { if (s.sec) secs[s.sec] = 1; }); (o.sectores || []).forEach(function (n) { if (n) secs[n] = 1; }); secs[sinSec] = 1;
+    var info = { sectores: Object.keys(secs).sort(), piezas: [], faltan: [] }, mayor = function (m) { return Object.keys(m).sort(function (x, y) { return m[y] - m[x]; })[0]; }, prom = function (cs, j) { return cs.length ? cs.reduce(function (u, c) { return u + c[j]; }, 0) / cs.length : 0; };
+    piezas.forEach(function (pz) { if (pz.area < MIN_PREG) return; pz.id = idUnico('S|' + pz.act + '|' + Math.round(prom(pz.cs, 0)) + '|' + Math.round(prom(pz.cs, 1))); info.piezas.push({ id: pz.id, act: pz.act, area: pz.area, tramo: tramoDe(pz.cs), sug: mayor(pz.porSg), dividida: Object.keys(pz.porSg).length > 1 }); });
+    faltan.forEach(function (fc) { fc.id = idUnico('F|' + fc.act + '|' + Math.round(prom(fc.cx, 0)) + '|' + Math.round(prom(fc.cx, 1))); info.faltan.push({ id: fc.id, act: fc.act, sec: mayor(fc.porSec), area: fc.area, tramo: tramoDe(fc.cx) }); });
+    info.piezas.sort(function (x, y) { return y.area - x.area; }); info.faltan.sort(function (x, y) { return y.area - x.area; });
+    res.preguntas = info.piezas.length + info.faltan.length; var resp = null;
+    if (res.preguntas && o.decidir) { resp = await o.decidir(info); if (!resp) throw new Error('CANCELADO'); }
+    var rs = (resp && resp.sector) || {}, rf = (resp && resp.falt) || {};
+    piezas.forEach(function (pz) { var ch = pz.id ? rs[pz.id] : null; if (ch === '*eje') ch = null;
+      pz.items.forEach(function (e) { var sec = ch || e.sg; if (ch) res.porUsuario += e.ar; else if (e.eje) res.porEje += e.ar; else res.sinSector += e.ar;
+        var g = grupo(e.act, sec, 't'); if (e.sup) notaSup(g, e.sup); g.T.push(vert(g, e.co[0], e.co[1], e.co[2]), vert(g, e.co[3], e.co[4], e.co[5]), vert(g, e.co[6], e.co[7], e.co[8])); g.D.push(fi(e.fe)); g.O.push(0); }); });
+    faltan.forEach(function (fc) { if (rf[fc.id] === false) { res.quitado += fc.area; return; }
+      for (var i4 = 0; i4 < fc.fe.length; i4++) { var b4 = 9 * i4, g = grupo(fc.act, fc.se[i4], 't'); notaSup(g, fc.sup[i4]); g.T.push(vert(g, fc.tr[b4], fc.tr[b4 + 1], fc.tr[b4 + 2]), vert(g, fc.tr[b4 + 3], fc.tr[b4 + 4], fc.tr[b4 + 5]), vert(g, fc.tr[b4 + 6], fc.tr[b4 + 7], fc.tr[b4 + 8])); g.D.push(fi(fc.fe[i4])); g.O.push(2); }
+      res.soloDash += fc.area; });
     var out = [], area = 0;
     orden.forEach(function (key) { var g = grupos[key]; if (!g.cods.length) g.cods = [g.act]; if (!g.tipoSup) g.tipoSup = tipoSupDe(g.act, g.cods);
       var o2 = { act: g.act, sec: g.sec, k: g.k, cods: g.cods, tipoSup: g.tipoSup, P: g.P, D: g.D };
-      if (g.k === 't') { o2.T = g.T; for (var i = 0; i < g.T.length; i += 3) { var A = 3 * g.T[i], B = 3 * g.T[i + 1], C = 3 * g.T[i + 2]; area += Math.abs((g.P[B] - g.P[A]) * (g.P[C + 1] - g.P[A + 1]) - (g.P[C] - g.P[A]) * (g.P[B + 1] - g.P[A + 1])) / 2; } } else o2.C = g.C;
+      if (g.k === 't') { o2.T = g.T; o2.O = g.O; for (var i = 0; i < g.T.length; i += 3) { var A = 3 * g.T[i], B = 3 * g.T[i + 1], C = 3 * g.T[i + 2]; area += Math.abs((g.P[B] - g.P[A]) * (g.P[C + 1] - g.P[A + 1]) - (g.P[C] - g.P[A]) * (g.P[B + 1] - g.P[A + 1])) / 2; } } else o2.C = g.C;
       out.push(o2); });
     res.actividades = out.filter(function (g) { return g.k === 't'; }).map(function (g) { return g.act; }).filter(function (a, i, L) { return L.indexOf(a) === i; }).length; res.area = area;
     return { datos: { v: 1, fecha: corte, d: fechas, g: out }, resumen: res, avisos: avisos };
@@ -280,9 +320,9 @@
         sups.push({ nom: nom, act: g.act, sec: g.sec, cods: cods, tipoSup: g.tipoSup, tipo: 'pts', fl: fl2, f0: fs[0], f1: fs[fs.length - 1], pts: pts.map(function (p) { return [r3(p[0]), r3(p[1]), r3(p[2]), p[3], p[4]]; }), poly: pts.slice(0, 5000).map(function (p) { var q = ll(p); return q; }), area: 0, area3: 0, n: pts.length, zmin: mnx(zs)[0], zmax: mnx(zs)[1], zprom: r3(zs.reduce(function (u, v) { return u + v; }, 0) / zs.length) });
         return; }
       // superficie: triángulos exactos del corte (con su fecha) + los de los TXT posteriores
-      var nb = g.D.length, bTR = [], bFe = [], bV = [];
+      var nb = g.D.length, bTR = [], bFe = [], bO = [];
       for (var q = 0; q < nb; q++) { var f2 = datos.d[g.D[q]]; if (desde && f2 < desde) continue; var a = 3 * g.T[3 * q], b2 = 3 * g.T[3 * q + 1], c = 3 * g.T[3 * q + 2];
-        bTR.push(g.P[a], g.P[a + 1], g.P[a + 2], g.P[b2], g.P[b2 + 1], g.P[b2 + 2], g.P[c], g.P[c + 1], g.P[c + 2]); bFe.push(f2); }
+        bTR.push(g.P[a], g.P[a + 1], g.P[a + 2], g.P[b2], g.P[b2 + 1], g.P[b2 + 2], g.P[c], g.P[c + 1], g.P[c + 2]); bFe.push(f2); bO.push(g.O ? g.O[q] : 1); }
       var tTR = [], tFe = [], tV = [], flT2 = s1 ? s1.fl : [];
       if (s1 && s1.tipo !== 'pol') extra.push(s1);
       if (s1 && s1.tipo === 'pol') o.supZonas(s1.pts, o.opt).forEach(function (z) { for (var i = 0; i < z.T.length; i++) { var t = z.T[i], A = z.Z[t[0]], B = z.Z[t[1]], C = z.Z[t[2]], fe = '';
@@ -291,14 +331,14 @@
       if (nB && nT) { var LB = new Loc(BR, nB), LT = new Loc(TRt, nT), qq, cub;
         for (qq = 0; qq < nB; qq++) { cub = 0; muestras(BR, qq, function (x, y) { var t = LT.en(x, y); if (t >= 0 && tFe[t] >= bFe[qq]) cub++; }); if (cub >= 2) keepB[qq] = 0; }
         for (qq = 0; qq < nT; qq++) { cub = 0; muestras(TRt, qq, function (x, y) { var t = LB.en(x, y); if (t >= 0 && bFe[t] > tFe[qq]) cub++; }); if (cub >= 2) keepT[qq] = 0; } }
-      var vm = new Map(), pts2 = [], T = [], TD = [], vv = function (x, y, z, desc, fx) { var k = Math.round(x * 1000) + '_' + Math.round(y * 1000) + '_' + Math.round(z * 1000), i = vm.get(k); if (i === undefined) { i = pts2.length; vm.set(k, i); pts2.push([r3(x), r3(y), r3(z), desc, fx]); } return i; };
-      var nvB = 0; for (var q1 = 0; q1 < nB; q1++) { if (!keepB[q1]) continue; var bb = 9 * q1; T.push(vv(BR[bb], BR[bb + 1], BR[bb + 2], null, 0), vv(BR[bb + 3], BR[bb + 4], BR[bb + 5], null, 0), vv(BR[bb + 6], BR[bb + 7], BR[bb + 8], null, 0)); TD.push(bFe[q1]); }
+      var vm = new Map(), pts2 = [], T = [], TD = [], OO = [], vv = function (x, y, z, desc, fx) { var k = Math.round(x * 1000) + '_' + Math.round(y * 1000) + '_' + Math.round(z * 1000), i = vm.get(k); if (i === undefined) { i = pts2.length; vm.set(k, i); pts2.push([r3(x), r3(y), r3(z), desc, fx]); } return i; };
+      var nvB = 0; for (var q1 = 0; q1 < nB; q1++) { if (!keepB[q1]) continue; var bb = 9 * q1; T.push(vv(BR[bb], BR[bb + 1], BR[bb + 2], null, 0), vv(BR[bb + 3], BR[bb + 4], BR[bb + 5], null, 0), vv(BR[bb + 6], BR[bb + 7], BR[bb + 8], null, 0)); TD.push(bFe[q1]); OO.push(bO[q1]); }
       nvB = pts2.length;
-      for (var q2 = 0; q2 < nT; q2++) { if (!keepT[q2]) continue; var P3 = tV[q2]; T.push(vv(P3[0][0], P3[0][1], P3[0][2], P3[0][3], 1 + (P3[0][4] || 0)), vv(P3[1][0], P3[1][1], P3[1][2], P3[1][3], 1 + (P3[1][4] || 0)), vv(P3[2][0], P3[2][1], P3[2][2], P3[2][3], 1 + (P3[2][4] || 0))); TD.push(tFe[q2]); }
+      for (var q2 = 0; q2 < nT; q2++) { if (!keepT[q2]) continue; var P3 = tV[q2]; T.push(vv(P3[0][0], P3[0][1], P3[0][2], P3[0][3], 1 + (P3[0][4] || 0)), vv(P3[1][0], P3[1][1], P3[1][2], P3[1][3], 1 + (P3[1][4] || 0)), vv(P3[2][0], P3[2][1], P3[2][2], P3[2][3], 1 + (P3[2][4] || 0))); TD.push(tFe[q2]); OO.push(1); }
       if (!T.length) { if (s1 && s1.tipo === 'pol') sups.push(s1); return; }
-      var zonas = zonasDeTris(pts2, T, TD), a2 = 0, a3 = 0, rings = [], R = []; zonas.forEach(function (z) { a2 += z.a2; a3 += z.a3; z.B.forEach(function (r) { R.push(r); rings.push(r.map(ll)); }); });
+      var zonas = zonasDeTris(pts2, T, TD, OO), a2 = 0, a3 = 0, rings = [], R = []; zonas.forEach(function (z) { a2 += z.a2; a3 += z.a3; z.B.forEach(function (r) { R.push(r); rings.push(r.map(ll)); }); });
       var fl3 = [virtual(g.sec, nvB)].concat(flT2.map(function (q) { return Object.assign({}, q); })), fs2 = TD.concat(fl3.slice(1).map(function (q) { return q.fecha; })).filter(Boolean).sort(), zs2 = pts2.map(function (p) { return p[2]; });
-      var sup = { nom: nom, act: g.act, sec: g.sec, cods: cods, tipoSup: g.tipoSup, tipo: rings.length ? 'pol' : 'pts', fl: fl3, f0: fs2[0], f1: fs2[fs2.length - 1], pts: pts2, poly: rings, area: Math.round(a2 * 100) / 100, area3: Math.round(a3 * 100) / 100, n: pts2.length, zmin: mnx(zs2)[0], zmax: mnx(zs2)[1], zprom: r3(zs2.reduce(function (u, v) { return u + v; }, 0) / zs2.length), tris: { T: T, TD: TD } };
+      var sup = { nom: nom, act: g.act, sec: g.sec, cods: cods, tipoSup: g.tipoSup, tipo: rings.length ? 'pol' : 'pts', fl: fl3, f0: fs2[0], f1: fs2[fs2.length - 1], pts: pts2, poly: rings, area: Math.round(a2 * 100) / 100, area3: Math.round(a3 * 100) / 100, n: pts2.length, zmin: mnx(zs2)[0], zmax: mnx(zs2)[1], zprom: r3(zs2.reduce(function (u, v) { return u + v; }, 0) / zs2.length), tris: { T: T, TD: TD, O: OO } };
       Object.defineProperty(sup, '_R', { value: R, enumerable: false }); sups.push(sup);
     });
     tx.sups.forEach(function (s) { if (!usados[s.act + '|' + s.sec]) sups.push(s); });
@@ -321,6 +361,7 @@
   function cssUna() {
     if (document.getElementById('cs-css')) return; var st = document.createElement('style'); st.id = 'cs-css';
     st.textContent = '.cs{font-size:14px;color:#1d2b36}.cs .cs-nota{background:#eef6ff;border:1px solid #bcd7f5;border-radius:8px;padding:8px 10px;margin:0 0 10px}.cs .cs-fila{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0}.cs table{border-collapse:collapse;width:100%;font-size:13.5px}.cs th{text-align:left;font-size:12px;color:#4b5b67;padding:5px 7px;border-bottom:2px solid #cfd8e3;white-space:nowrap}.cs td{padding:5px 7px;border-bottom:1px solid #e3e9f0;vertical-align:middle}.cs td.n,.cs th.n{text-align:right;white-space:nowrap}.cs .cs-ok{color:#14744b;font-weight:800}.cs .cs-mal{color:#b3261e;font-weight:800}.cs .cs-av{color:#8a5a00;font-weight:800}.cs button.cs-b{min-height:38px;padding:0 14px;border-radius:8px;border:1px solid #2a6f4f;background:#fff;color:#14543a;font-weight:800;cursor:pointer}.cs button.cs-p{background:#14744b;color:#fff}.cs button.cs-x{min-height:28px;padding:0 8px;border-color:#b3261e;color:#b3261e;font-size:12px}.cs button:disabled{opacity:.5;cursor:default}.cs .cs-sc{overflow-x:auto}.cs select{max-width:240px}.cs .cs-res{background:#e9f7ef;border:1px solid #9fd5b6;border-radius:8px;padding:8px 10px;margin:10px 0}.cs .cs-res div{margin:2px 0}.cs .cs-cortes span{display:inline-flex;gap:8px;align-items:center;border:1px solid #cfd8e3;border-radius:999px;padding:3px 8px 3px 12px;margin:2px 6px 2px 0;background:#fff}';
+    st.textContent += '.cs .cs-preg{border:1px solid #f0c36d;background:#fffaf0;border-radius:8px;padding:10px 12px;margin:10px 0}.cs .cs-pt{font-weight:700;margin:0 0 6px}.cs .cs-ph{margin:10px 0 4px;font-weight:600}.cs .cs-ph .cs-b{margin-left:6px}.cs .cs-preg select{min-width:210px}';
     document.head.appendChild(st);
   }
   var NF = null; function m2(v) { if (!NF) NF = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }); return NF.format(Math.round(v)); }
@@ -328,7 +369,7 @@
             estadoA(fecha, progreso) → Promise<sups>, zonasDe(sup), sectorEje(E, N), sinSector, guardar({ fecha, archivo, huella, bytes, datos, resumen }) → Promise,
             anular(id) → Promise, confirmar(texto) → Promise<bool>, banner(t, ok) } */
   function pestana(ctx) {
-    cssUna(); var h = ctx.h, ST = G.CORTE_ST = G.CORTE_ST || { arch: '', bytes: 0, huella: '', info: null, sups: [], fecha: '', msg: '', calc: '', ok: null };
+    cssUna(); var h = ctx.h, ST = G.CORTE_ST = G.CORTE_ST || { arch: '', bytes: 0, huella: '', info: null, sups: [], fecha: '', msg: '', calc: '', ok: null, preg: null };
     var raiz = h('div', { class: 'cs' });
     function memo() { try { return JSON.parse(localStorage.getItem('corte_map') || '{}'); } catch (e) { return {}; } }
     function guardaMemo(nom, act) { try { var m = memo(); m[norm(nom)] = act; localStorage.setItem('corte_map', JSON.stringify(m)); } catch (e) {} }
@@ -362,6 +403,36 @@
       return caja;
     }
     function avisoProg(t) { ST.calc = t; var e = raiz.querySelector('.cs-prog'); if (e) e.textContent = t; }
+    function preguntar(info) { // el motor necesita que el usuario confirme sectores dudosos y polígonos que Civil 3D ya no trae
+      return new Promise(function (ok) { var P = { info: info, sec: {}, falt: {}, ok: ok };
+        info.piezas.forEach(function (p) { P.sec[p.id] = '*eje'; }); info.faltan.forEach(function (p) { P.falt[p.id] = true; });
+        ST.preg = P; ST.calc = 'Esperando tu respuesta…'; render(); setTimeout(function () { var e = raiz.querySelector('.cs-preg'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' }); }, 0); });
+    }
+    function responder(r) { var P = ST.preg; if (!P) return; ST.preg = null; ST.calc = r ? 'Armando el corte…' : ''; render(); P.ok(r ? { sector: P.sec, falt: P.falt } : null); }
+    function panelPreg() {
+      var P = ST.preg, I = P.info, MAX = 40, caja = h('div', { class: 'cs-preg' }), th = function (t, i) { return h('th', { class: i === 2 ? 'n' : '' }, t); };
+      caja.appendChild(h('div', { class: 'cs-pt' }, 'Antes de guardar, confirma esto.'));
+      if (I.piezas.length) {
+        caja.appendChild(h('div', { class: 'cs-ph' }, '1. Civil 3D trae estas zonas y los TXT no dicen en qué sector van.'));
+        var f1 = I.piezas.slice(0, MAX).map(function (p) {
+          var sel = h('select', {}, h('option', { value: '*eje' }, 'Según el eje' + (p.sug ? ' (' + (p.dividida ? 'cada lado' : p.sug) + ')' : '')), I.sectores.map(function (n) { return h('option', { value: n }, n); }));
+          sel.value = P.sec[p.id] || '*eje'; sel.onchange = function () { P.sec[p.id] = sel.value; };
+          return h('tr', {}, h('td', {}, h('b', {}, p.act)), h('td', {}, p.tramo || '—'), h('td', { class: 'n' }, m2(p.area)), h('td', {}, sel)); });
+        caja.appendChild(h('div', { class: 'cs-sc' }, h('table', {}, h('thead', {}, h('tr', {}, ['Actividad', 'Dónde', 'Área m²', 'Sector'].map(th))), h('tbody', {}, f1))));
+        if (I.piezas.length > MAX) caja.appendChild(h('div', { class: 'small' }, 'Otras ' + (I.piezas.length - MAX) + ' zonas más pequeñas van según el eje del plano.'));
+      }
+      if (I.faltan.length) {
+        var todas = function (v) { return function () { I.faltan.forEach(function (p) { P.falt[p.id] = v; }); render(); }; };
+        caja.appendChild(h('div', { class: 'cs-ph' }, '2. Estaban en el corte anterior y este archivo ya no las trae. ', h('button', { class: 'cs-b', type: 'button', onclick: todas(true) }, 'Conservar todas'), ' ', h('button', { class: 'cs-b', type: 'button', onclick: todas(false) }, 'Quitar todas')));
+        var f2 = I.faltan.slice(0, MAX).map(function (p) {
+          var sel = h('select', {}, h('option', { value: 'c' }, 'Conservar'), h('option', { value: 'q' }, 'Quitar')); sel.value = P.falt[p.id] === false ? 'q' : 'c'; sel.onchange = function () { P.falt[p.id] = sel.value === 'c'; };
+          return h('tr', {}, h('td', {}, h('b', {}, p.act), h('div', { class: 'small' }, p.sec)), h('td', {}, p.tramo || '—'), h('td', { class: 'n' }, m2(p.area)), h('td', {}, sel)); });
+        caja.appendChild(h('div', { class: 'cs-sc' }, h('table', {}, h('thead', {}, h('tr', {}, ['Actividad y sector', 'Dónde', 'Área m²', 'Qué hago'].map(th))), h('tbody', {}, f2))));
+        if (I.faltan.length > MAX) caja.appendChild(h('div', { class: 'small' }, 'Otros ' + (I.faltan.length - MAX) + ' pedazos más pequeños se conservan.'));
+      }
+      caja.appendChild(h('div', { class: 'cs-fila' }, h('button', { class: 'cs-b cs-p', type: 'button', onclick: function () { responder(true); } }, 'Continuar'), h('button', { class: 'cs-b', type: 'button', onclick: function () { responder(false); } }, 'Cancelar (no se guarda nada)')));
+      return caja;
+    }
     async function consolidar() {
       var lista = ST.sups.filter(function (x) { return x.usar; }); if (!lista.length) { ST.msg = 'Marca al menos una superficie.'; render(); return; }
       if (lista.some(function (x) { return !x.act; })) { ST.msg = 'Elige la actividad de cada superficie marcada.'; render(); return; }
@@ -372,14 +443,16 @@
       ST.msg = ''; ST.ok = null; ST.calc = 'Leyendo el Avance a la fecha del corte…'; render(); var t0 = Date.now();
       try {
         var dash = await ctx.estadoA(f, function (t) { avisoProg(t); });
-        avisoProg('Armando el corte…'); var r = await construir({ superficies: sup, dash: dash, zonasDe: ctx.zonasDe, corte: f, sectorEje: ctx.sectorEje, sinSector: ctx.sinSector, ceder: function () { return new Promise(function (ok) { setTimeout(ok, 0); }); } });
-        var R = r.resumen, resumen = { area: Math.round(R.area), civ: Math.round(R.civ), soloDash: Math.round(R.soloDash), eje: Math.round(R.porEje), sinSector: Math.round(R.sinSector), actividades: R.actividades };
+        avisoProg('Armando el corte…'); var r = await construir({ superficies: sup, dash: dash, zonasDe: ctx.zonasDe, corte: f, sectorEje: ctx.sectorEje, sinSector: ctx.sinSector, abscisa: ctx.abscisa, kFmt: ctx.kFmt, sectores: ctx.sectores ? ctx.sectores() : [], decidir: preguntar, ceder: function () { return new Promise(function (ok) { setTimeout(ok, 0); }); } });
+        var R = r.resumen, resumen = { area: Math.round(R.area), civ: Math.round(R.civ), soloDash: Math.round(R.soloDash), eje: Math.round(R.porEje), sinSector: Math.round(R.sinSector), quitado: Math.round(R.quitado), actividades: R.actividades };
         avisoProg('Guardando…'); await ctx.guardar({ fecha: f, archivo: ST.arch, huella: ST.huella, bytes: ST.bytes, datos: r.datos, resumen: resumen });
         var L = ['✔ Corte del ' + ctx.fmtF(f) + ' guardado: ' + R.actividades + (R.actividades === 1 ? ' actividad' : ' actividades') + ' · ' + m2(R.area) + ' m².', 'Lo que trae Civil 3D (' + m2(R.civ) + ' m²) manda' + (R.soloDash >= 1 ? '; se mantuvieron ' + m2(R.soloDash) + ' m² que solo tenía el Dashboard.' : '.')];
         if (R.porEje >= 1 || R.sinSector >= 1) L.push((R.porEje >= 1 ? m2(R.porEje) + ' m² quedaron en el sector que da el eje del plano' : '') + (R.porEje >= 1 && R.sinSector >= 1 ? ' y ' : '') + (R.sinSector >= 1 ? m2(R.sinSector) + ' m² quedaron sin sector' : '') + '.');
+        if (R.porUsuario >= 1) L.push(m2(R.porUsuario) + ' m² quedaron en el sector que elegiste.');
+        if (R.quitado >= 1) L.push('Quitaste ' + m2(R.quitado) + ' m² que ya no venían en Civil 3D.');
         if (R.nuevas.length) L.push('Actividad nueva: ' + R.nuevas.join(', ') + '.'); r.avisos.forEach(function (t) { L.push(t); });
         ST.ok = { lineas: L, seg: (Date.now() - t0) / 1000 }; ST.sups = []; ST.arch = ''; ST.info = null; ST.calc = ''; ST.huella = ''; try { ctx.repintar(); } catch (e2) {}
-      } catch (e) { ST.calc = ''; ST.msg = 'No se pudo consolidar. ' + (e && e.message || ''); }
+      } catch (e) { ST.calc = ''; ST.preg = null; ST.msg = e && e.message === 'CANCELADO' ? 'No se guardó nada.' : 'No se pudo consolidar. ' + (e && e.message || ''); }
       render();
     }
     function render() {
@@ -397,11 +470,12 @@
         var bt = h('button', { class: 'cs-b cs-p', type: 'button', disabled: !!ST.calc, onclick: consolidar }, ST.calc ? 'Consolidando…' : 'Consolidar');
         raiz.appendChild(h('div', { class: 'cs-fila' }, h('span', {}, 'Corte a:'), fe, bt));
         if (ST.calc) raiz.appendChild(h('div', { class: 'small cs-prog' }, ST.calc));
+        if (ST.preg) raiz.appendChild(panelPreg());
       } else if (ST.calc) raiz.appendChild(h('div', { class: 'small cs-prog' }, ST.calc));
     }
     render(); return raiz;
   }
 
-  G.CORTE = { leerLandXML: leerLandXML, verificar: verificar, anillosDeTriangulos: anillosDeTriangulos, zonasDeTris: zonasDeTris, construir: construir, componer: componer, cajaDash: cajaDash, huellaTexto: huellaTexto, pestana: pestana, TOL: TOL, UM_SECTOR: UM_SECTOR, VOTOS: VOTOS };
+  G.CORTE = { leerLandXML: leerLandXML, verificar: verificar, anillosDeTriangulos: anillosDeTriangulos, zonasDeTris: zonasDeTris, construir: construir, componer: componer, cajaDash: cajaDash, huellaTexto: huellaTexto, MIN_PREG: MIN_PREG, pestana: pestana, TOL: TOL, UM_SECTOR: UM_SECTOR, VOTOS: VOTOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = G.CORTE;
 })(typeof window !== 'undefined' ? window : globalThis);
