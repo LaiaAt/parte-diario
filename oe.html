@@ -38,7 +38,7 @@ main.oe{max-width:640px;margin:0 auto;padding:14px 14px 40px}main.oe.conbar{padd
 
 .fts{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}.ft{position:relative}.ft img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block;background:#000}.ft button{position:absolute;top:4px;right:4px;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:0;background:rgba(179,38,30,.92);color:#fff;font-weight:900;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 
-.ag{border:1.5px solid #d6dde3;border-radius:14px;padding:10px 12px;margin:0 0 8px;background:#fff}.ag>b{display:block;font-size:15px}.ag>small{display:block;color:#5b6b78;margin-bottom:6px}.agb{display:block;width:100%;text-align:left;margin-top:6px;padding:9px 12px;border-radius:10px;border:1.5px solid #0a7a32;background:#eef8f1;color:#0a4d22;font-weight:800;font-size:14px}.agb small{display:block;font-weight:500;color:#4a5a66;font-size:12px}
+.ag{border:1.5px solid #d6dde3;border-radius:14px;padding:10px 12px;margin:0 0 8px;background:#fff}.ag>b{display:block;font-size:15px}.ag>small{display:block;color:#5b6b78;margin-bottom:6px}.agb{display:block;width:100%;text-align:left;margin-top:6px;padding:9px 12px;border-radius:10px;border:1.5px solid #0a7a32;background:#eef8f1;color:#0a4d22;font-weight:800;font-size:14px}.agb small{display:block;font-weight:500;color:#4a5a66;font-size:12px}.plg{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin:0 0 6px;padding:11px 12px;border-radius:12px;border:2px solid #0a7a32;background:#fff;color:#0a4d22;font-weight:800;font-size:15px}.plg .fl{font-size:13px}.plg .tx{flex:1;font-size:15px;line-height:1.25}.plg .nn{background:#0a7a32;color:#fff;border-radius:12px;padding:2px 9px;font-size:13px;font-weight:800;white-space:nowrap}.plg.on{background:#eef8f1}.plc{margin:0 0 10px 6px;padding-left:8px;border-left:3px solid #b8dcc3}
 
 #buscar,#buscarG{border:2.5px solid #0a7a32!important;background:#fff!important;color:#10202c!important;font-weight:700;font-size:1.05rem;box-shadow:0 2px 8px rgba(10,122,50,.18)}#buscar::placeholder,#buscarG::placeholder{color:#3d4b56;opacity:1;font-weight:600}#buscar,#buscarG{display:block;width:100%;max-width:100%;box-sizing:border-box;margin-left:auto;margin-right:auto}#buscarG{margin:4px auto 6px;min-height:50px;text-align:center}#buscarG:focus{text-align:left}
 
@@ -319,17 +319,26 @@ function vUfG() {
 }
 function vBusG() {
   const q = String(S.qg || '').trim(); if (q.length < 3) return '';
-  const pal = palabras(q), fr = sinTil(q).trim(), G = {}, orden = [];
-  idxCat().forEach(e => { if (S.ufg && e[1] && e[1] !== S.ufg) return; if (S.hg && e[0] !== S.hg) return; if (!coincide(e[5] + ' ' + e[4], pal)) return; const k = e[5].trim().toUpperCase() + '|' + e[6]; if (!G[k]) { G[k] = { d: e[5], u: e[6], op: [] }; orden.push(k); } G[k].op.push(e); });
-  // lo más parecido primero: empieza con lo escrito, luego lo contiene seguido, luego las palabras sueltas; a igual parecido, el nombre más corto
-  const pt = g => { const n = sinTil(g.d); return n.indexOf(fr) === 0 ? 0 : n.includes(fr) ? 1 : 2; };
-  orden.sort((a, b) => pt(G[a]) - pt(G[b]) || G[a].d.length - G[b].d.length || G[a].d.localeCompare(G[b].d));
-  const fuera = '<button type="button" class="act otro" style="margin-top:10px" data-a="fuera">➕ Reportar una actividad fuera de estos resultados<small>No está o no está donde la hiciste: eliges el hito, la red, la UF y todo lo demás</small></button>';
+  const pal = palabras(q), fr = sinTil(q).trim(), P = {}, orden = [];
+  // Se agrupa por lugar (hito, o hito · red en las redes): cada lugar dice cuántas actividades coinciden y se despliega con un toque
+  idxCat().forEach(e => { if (S.ufg && e[1] && e[1] !== S.ufg) return; if (S.hg && e[0] !== S.hg) return; if (!coincide(e[5] + ' ' + e[4], pal)) return;
+    const pk = e[7] ? e[0] + '|' + e[7] : e[0]; if (!P[pk]) { P[pk] = { k: pk, e0: e[0], red: e[7] || '', A: {}, ord: [], mejor: 2 }; orden.push(pk); }
+    const g = P[pk], ak = e[5].trim().toUpperCase() + '|' + e[6]; if (!g.A[ak]) { g.A[ak] = { d: e[5], u: e[6], op: [] }; g.ord.push(ak); } g.A[ak].op.push(e);
+    const n = sinTil(e[5]), sc = n.indexOf(fr) === 0 ? 0 : n.includes(fr) ? 1 : 2; if (sc < g.mejor) g.mejor = sc; });
   if (!orden.length) return ''; // sin resultados no se muestra nada: se entiende que no hay
-  return '<div class="peq mut" style="margin:10px 2px 6px;font-weight:800">Toca dónde hiciste la actividad</div>' + orden.slice(0, 15).map(k => { const g = G[k];
-    return '<div class="ag"><b>' + esc(g.d) + '</b><small>' + undTxt(g.u) + '</small>' + g.op.slice(0, 24).map(e => '<button type="button" class="agb" data-a="actGG" data-v="' + esc(e.slice(0, 3).join('|') + '|' + e[4]) + '"' + (e[7] ? ' data-r="' + esc(e[7]) + '"' : '') + '>' + esc(nomHito(e[0]) + (e[7] ? ' · ' + redNom(e[7]) : esMant(e[0]) ? '' : ' · ' + e[1]) + ' · ' + e[3]) + (estDe(e[4]) ? '<small>' + esc(estDe(e[4])) + '</small>' : '') + '</button>').join('') +
-      (g.op.length > 24 ? '<div class="peq mut" style="margin-top:6px">Y ' + (g.op.length - 24) + ' lugares más: escribe más letras o elige el hito abajo.</div>' : '') + '</div>'; }).join('') +
-    (orden.length > 15 ? '<div class="peq mut">Hay más actividades: escribe más letras.</div>' : '') + fuera + '<div style="height:6px"></div>';
+  const fuera = '<button type="button" class="act otro" style="margin-top:10px" data-a="fuera">➕ Reportar una actividad fuera de estos resultados<small>No está o no está donde la hiciste: eliges el hito, la red, la UF y todo lo demás</small></button>';
+  const hit = {}; (S.cat ? S.cat.hitos : []).forEach((x, i) => { hit[x[0]] = i; });
+  orden.sort((a, b) => P[a].mejor - P[b].mejor || (hit[P[a].e0] || 0) - (hit[P[b].e0] || 0) || String(P[a].red).localeCompare(P[b].red));
+  const nAct = orden.reduce((t, k) => t + P[k].ord.length, 0), auto = orden.length === 1 || nAct <= 6, GX = S.gx || (S.gx = {});
+  const nm = g => g.ord.length + (g.ord.length === 1 ? ' actividad' : ' actividades');
+  return '<div class="peq mut" style="margin:10px 2px 6px;font-weight:800">' + nAct + (nAct === 1 ? ' actividad' : ' actividades') + ' en ' + orden.length + (orden.length === 1 ? ' lugar' : ' lugares') + ' · toca el lugar donde la hiciste</div>' + orden.map(k => { const g = P[k], ab = GX[k] === undefined ? auto : !!GX[k];
+    const cab = '<button type="button" class="plg' + (ab ? ' on' : '') + '" data-a="gx" data-v="' + esc(k) + '" data-ab="' + (ab ? 1 : 0) + '"><span class="fl">' + (ab ? '▼' : '▶') + '</span><span class="tx">' + esc(nomHito(g.e0) + (g.red ? ' · ' + redNom(g.red) : '')) + '</span><span class="nn">' + nm(g) + '</span></button>';
+    if (!ab) return cab;
+    const cuerpo = g.ord.slice(0, 30).map(ak => { const a = g.A[ak];
+      return '<div class="ag"><b>' + esc(a.d) + '</b><small>' + undTxt(a.u) + '</small>' + a.op.slice(0, 24).map(e => '<button type="button" class="agb" data-a="actGG" data-v="' + esc(e.slice(0, 3).join('|') + '|' + e[4]) + '"' + (e[7] ? ' data-r="' + esc(e[7]) + '"' : '') + '>' + esc((e[7] || esMant(e[0]) ? '' : e[1] + ' · ') + e[3]) + (estDe(e[4]) ? '<small>' + esc(estDe(e[4])) + '</small>' : '') + '</button>').join('') +
+        (a.op.length > 24 ? '<div class="peq mut" style="margin-top:6px">Y ' + (a.op.length - 24) + ' más: escribe más letras.</div>' : '') + '</div>'; }).join('') +
+      (g.ord.length > 30 ? '<div class="peq mut">Y ' + (g.ord.length - 30) + ' actividades más: escribe más letras.</div>' : '');
+    return cab + '<div class="plc">' + cuerpo + '</div>'; }).join('') + fuera + '<div style="height:6px"></div>';
 }
 function vInicio() {
   const reg = todosDia(), por = {}; reg.forEach(x => { por[x.hito] = (por[x.hito] || 0) + 1; });
@@ -674,6 +683,7 @@ document.addEventListener('click', async ev => {
     S.hito = hh; S.f = nuevoForm(); S.f.uf = uf || (rd ? S.ufg : '') || ''; if (esRed(hh)) { S.f.red = rd || 'CAPEX'; if (!rd) S.f.redTipo = 'CAPEX'; } S.f.pq = String(pi); S.f.atajo = true; S.qg = ''; S.q = '';
     const x = actsPq().find(y => y[0] === c); if (!x) { toast('No se encontró la actividad.'); render(); return; } S.f.act = { c: x[0], d: x[1], u: x[2] };
     ir(ix(S.f.uf ? 'costado' : 'uf')); return; } // una red no trae UF: si no hay una elegida en el filtro, se pregunta
+  if (a === 'gx') { const GX = S.gx || (S.gx = {}); const abierto = GX[v] === undefined ? (b.dataset.ab === '1') : !!GX[v]; GX[v] = !abierto; render(); return; }
   if (a === 'fuera') { S.fuera = String(S.qg || '').trim(); render(); window.scrollTo(0, 0); return; }
   if (a === 'hito') { S.hito = v; if (S.fuera) { S.f = nuevoForm(); S.f.fuera = S.fuera; S.fuera = ''; S.qg = ''; if (esMant(v)) S.f.uf = 'UF0'; S.q = ''; } render(); window.scrollTo(0, 0); return; }
   if (a === 'volver') { S.hito = ''; render(); window.scrollTo(0, 0); return; }
