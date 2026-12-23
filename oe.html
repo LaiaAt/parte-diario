@@ -142,13 +142,26 @@ const esMant = h => h === 'MANT';
 const redLista0 = r => !!(S.cat && S.cat.redes && S.cat.redes.some(x => x[0] === r));
 // Centros de costo creados por la oficina en el Dashboard: se suman a la lista de su hito y UF (en su paquete o en «Nuevos centros de costo»)
 S.idx = null; S.ccx = lsGet('oe_ccx') || []; S.ufg = lsGet('oe_ufg') || ''; S.hg = lsGet('oe_hg') || '';
-function conNuevos(L, h, uf) {
-  const X = (S.ccx || []).filter(x => x[4] === h && (!x[3] || x[3] === uf)); if (!X.length) return L;
+// Prefijo del código (ej. ABC-T-2.21 → ABC-T-): si un centro creado no trae su red escrita, se deduce de los códigos que ya tiene cada red
+const prefCod = c => { const m = /^[A-Z]+(?:-[A-Z]+)*-/.exec(String(c || '').toUpperCase()); return m ? m[0] : ''; };
+let PREF_RED = null;
+function prefRed() {
+  if (PREF_RED || !S.cat) return PREF_RED || {};
+  const m = {}, RR = (S.cat.redes || []).map(x => x[0]);
+  RR.forEach(r => { ((S.cat.sub && S.cat.sub[r]) || []).forEach(p => p[1].forEach(a => { const k = prefCod(a[0]); if (!k) return; if (m[k] === undefined) m[k] = r; else if (m[k] !== r) m[k] = null; })); });
+  return (PREF_RED = m);
+}
+const redDeCc = x => String(x[6] || '').trim() || (esRed(x[4]) ? (prefRed()[prefCod(x[0])] || '') : ''); // x = [código, actividad, und, UF, hito, paquete, red]
+// Suma a una lista (paquetes → actividades) los centros creados por la oficina que aún no estén: van a su paquete si existe, o a «Nuevos centros de costo»
+function conNuevosSel(L, X) {
+  if (!X.length) return L;
   const usados = new Set([].concat(...L.map(p => p[1].map(a => String(a[0]).toUpperCase()))));
-  const R = L.map(p => [p[0], p[1].concat(X.filter(x => !usados.has(x[0]) && String(x[5]).toUpperCase() === String(p[0]).toUpperCase()).map(x => [x[0], x[1], x[2]]))]);
-  const resto = X.filter(x => !usados.has(x[0]) && !L.some(p => String(p[0]).toUpperCase() === String(x[5]).toUpperCase())).map(x => [x[0], x[1], x[2]]);
+  const R = L.map(p => [p[0], p[1].concat(X.filter(x => !usados.has(String(x[0]).toUpperCase()) && String(x[5]).toUpperCase() === String(p[0]).toUpperCase()).map(x => [x[0], x[1], x[2]]))]);
+  const resto = X.filter(x => !usados.has(String(x[0]).toUpperCase()) && !L.some(p => String(p[0]).toUpperCase() === String(x[5]).toUpperCase())).map(x => [x[0], x[1], x[2]]);
   return resto.length ? R.concat([['Nuevos centros de costo', resto]]) : R;
 }
+// Hitos normales y mantenimiento: los creados de ese hito y UF (o sin UF)
+function conNuevos(L, h, uf) { return conNuevosSel(L, (S.ccx || []).filter(x => x[4] === h && !esRed(h) && (!x[3] || x[3] === uf))); }
 // Centros de costo inactivos (los marca la oficina en el Dashboard): ya no se ofrecen. Se guardan en el celular para que también valga sin señal.
 S.inact = (lsGet('oe_inact') || []).reduce((o, c) => { o[String(c).toUpperCase()] = 1; return o; }, {});
 const sinInact = L => { if (!Object.keys(S.inact).length) return L; return L.map(p => [p[0], p[1].filter(a => !S.inact[String(a[0]).toUpperCase()])]).filter(p => p[1].length); };
@@ -156,10 +169,13 @@ function pqs(f, h) { return sinInact(pqs0(f, h)); }
 function pqs0(f, h) {
   f = f || S.f; h = h || S.hito; if (!S.cat) return [];
   if (esMant(h)) return conNuevos((S.cat.sub && S.cat.sub.UF0) || [], h, 'UF0');
-  if (esRed(h) && f.red && f.red !== 'CAPEX') return (S.cat.sub && S.cat.sub[f.red]) || [];
+  // Una red o subcuenta (ETB…): su catálogo más los centros que la oficina creó para esa red (la UF no filtra: en la red se elige aparte)
+  if (esRed(h) && f.red && f.red !== 'CAPEX') return conNuevosSel((S.cat.sub && S.cat.sub[f.red]) || [], (S.ccx || []).filter(x => x[4] === h && redDeCc(x) === f.red));
   // En redes húmedas el CAPEX es ODT (estructuras), ODL (drenaje longitudinal) y sumideros; el resto de la red (ACU, ALP, ETB, MOV, ENE…) es subcuenta
   if (esRed(h) && f.red === 'CAPEX') { const t = f.capex || 'SUM', fl = (hh, ok) => paquetesDe(hh, f.uf).map(p => [p[0], p[1].filter(ok)]).filter(p => p[1].length);
-    return t === 'ODT' ? fl('2.10', x => /^\dDT\d/.test(String(x[0]))) : t === 'ODL' ? fl('2.01', x => /^\dDL\d/.test(String(x[0]))) : fl(h, x => /^SUMIDERO/i.test(String(x[1]))); }
+    const base = t === 'ODT' ? fl('2.10', x => /^\dDT\d/.test(String(x[0]))) : t === 'ODL' ? fl('2.01', x => /^\dDL\d/.test(String(x[0]))) : fl(h, x => /^SUMIDERO/i.test(String(x[1])));
+    // los creados por la oficina para la obra del proyecto (CAPEX) van en el tipo que dice su código: 1DT… transversal, 1DL… longitudinal, el resto sumideros
+    return conNuevosSel(base, (S.ccx || []).filter(x => x[4] === h && (!x[3] || x[3] === f.uf) && (redDeCc(x) === 'CAPEX' || (!redDeCc(x) && h === '2.11')) && capexDe(x[0]) === t)); }
   return conNuevos(paquetesDe(h, f.uf), h, f.uf);
 }
 // Actividades del paquete elegido; con «Otro paquete» (pq = 'O') se muestran todas las del hito/red
