@@ -325,7 +325,7 @@ function vBusG() {
   const pt = g => { const n = sinTil(g.d); return n.indexOf(fr) === 0 ? 0 : n.includes(fr) ? 1 : 2; };
   orden.sort((a, b) => pt(G[a]) - pt(G[b]) || G[a].d.length - G[b].d.length || G[a].d.localeCompare(G[b].d));
   const fuera = '<button type="button" class="act otro" style="margin-top:10px" data-a="fuera">➕ Reportar una actividad fuera de estos resultados<small>No está o no está donde la hiciste: eliges el hito, la red, la UF y todo lo demás</small></button>';
-  if (!orden.length) return '<div class="peq mut" style="margin:8px 2px 10px">No hay actividades con «' + esc(q) + '»' + (S.ufg ? ' en la ' + esc(S.ufg) : '') + (S.hg ? ' en ' + esc(nomHito(S.hg)) : '') + '. Cambia los filtros o repórtala aparte.</div>' + fuera + '<div style="height:6px"></div>';
+  if (!orden.length) return ''; // sin resultados no se muestra nada: se entiende que no hay
   return '<div class="peq mut" style="margin:10px 2px 6px;font-weight:800">Toca dónde hiciste la actividad</div>' + orden.slice(0, 15).map(k => { const g = G[k];
     return '<div class="ag"><b>' + esc(g.d) + '</b><small>' + undTxt(g.u) + '</small>' + g.op.slice(0, 24).map(e => '<button type="button" class="agb" data-a="actGG" data-v="' + esc(e.slice(0, 3).join('|') + '|' + e[4]) + '"' + (e[7] ? ' data-r="' + esc(e[7]) + '"' : '') + '>' + esc(nomHito(e[0]) + (e[7] ? ' · ' + redNom(e[7]) : esMant(e[0]) ? '' : ' · ' + e[1]) + ' · ' + e[3]) + (estDe(e[4]) ? '<small>' + esc(estDe(e[4])) + '</small>' : '') + '</button>').join('') +
       (g.op.length > 24 ? '<div class="peq mut" style="margin-top:6px">Y ' + (g.op.length - 24) + ' lugares más: escribe más letras o elige el hito abajo.</div>' : '') + '</div>'; }).join('') +
@@ -333,9 +333,8 @@ function vBusG() {
 }
 function vInicio() {
   const reg = todosDia(), por = {}; reg.forEach(x => { por[x.hito] = (por[x.hito] || 0) + 1; });
-  // «Reportar fuera de los resultados»: lo escrito en el buscador queda como nombre de la actividad y se elige el hito; sigue el formulario completo
-  const FU = '<div class="card" style="margin:8px 0;border:2.5px solid #0a7a32"><b>➕ Reportar fuera de los resultados</b><div style="margin:4px 0;font-size:1.05rem">«' + esc(S.fuera || '') + '»</div><div class="peq mut">Elige el hito abajo. Después eliges la red, la UF, el costado, las abscisas y el paquete, como siempre.</div><button type="button" class="btn chico sec" style="margin-top:8px" data-a="fueraNo">Cancelar</button></div>';
-  let h = '<div class="ini">' + vDia() + (S.fuera ? FU : '<input type="search" id="buscarG" class="bus" placeholder="🔍 Buscar actividad…" value="' + esc(S.qg || '') + '" autocomplete="off">' + vUfG() + vBusG()) + '<h2 class="preg">' + (S.fuera ? '¿En qué hito vas a reportarla?' : '¿En qué hito trabajaste?') + '</h2><div class="hs">';
+  // «Reportar fuera de los resultados»: se quedan el buscador con lo escrito y los hitos; lo escrito será el nombre de la actividad. Al escribir de nuevo vuelven los resultados.
+  let h = '<div class="ini">' + vDia() + '<input type="search" id="buscarG" class="bus" placeholder="🔍 Buscar actividad…" value="' + esc(S.qg || '') + '" autocomplete="off">' + (S.fuera ? '' : vUfG() + vBusG()) + '<h2 class="preg">' + (S.fuera ? '¿En qué hito vas a reportarla?' : '¿En qué hito trabajaste?') + '</h2><div class="hs">';
   (S.cat ? S.cat.hitos : []).forEach(x => { const n = por[x[0]] || 0; h += '<button type="button" class="bg" data-a="hito" data-v="' + x[0] + '"><span class="bg-i">' + (ICO[x[0]] || '📍') + '</span><b>' + esc(x[1]) + '</b><small>' + (n ? n + (n === 1 ? ' registro' : ' registros') : '&nbsp;') + '</small>' + (n ? '<i class="n">' + n + '</i>' : '') + '</button>'; });
   h += '</div>';
   h += '</div>';
@@ -675,9 +674,8 @@ document.addEventListener('click', async ev => {
     S.hito = hh; S.f = nuevoForm(); S.f.uf = uf || (rd ? S.ufg : '') || ''; if (esRed(hh)) { S.f.red = rd || 'CAPEX'; if (!rd) S.f.redTipo = 'CAPEX'; } S.f.pq = String(pi); S.f.atajo = true; S.qg = ''; S.q = '';
     const x = actsPq().find(y => y[0] === c); if (!x) { toast('No se encontró la actividad.'); render(); return; } S.f.act = { c: x[0], d: x[1], u: x[2] };
     ir(ix(S.f.uf ? 'costado' : 'uf')); return; } // una red no trae UF: si no hay una elegida en el filtro, se pregunta
-  if (a === 'fuera') { S.fuera = String(S.qg || '').trim(); S.qg = ''; render(); window.scrollTo(0, 0); return; }
-  if (a === 'fueraNo') { S.qg = S.fuera || ''; S.fuera = ''; render(); return; }
-  if (a === 'hito') { S.hito = v; if (S.fuera) { S.f = nuevoForm(); S.f.fuera = S.fuera; S.fuera = ''; if (esMant(v)) S.f.uf = 'UF0'; S.q = ''; } render(); window.scrollTo(0, 0); return; }
+  if (a === 'fuera') { S.fuera = String(S.qg || '').trim(); render(); window.scrollTo(0, 0); return; }
+  if (a === 'hito') { S.hito = v; if (S.fuera) { S.f = nuevoForm(); S.f.fuera = S.fuera; S.fuera = ''; S.qg = ''; if (esMant(v)) S.f.uf = 'UF0'; S.q = ''; } render(); window.scrollTo(0, 0); return; }
   if (a === 'volver') { S.hito = ''; render(); window.scrollTo(0, 0); return; }
   if (a === 'nuevo') { S.f = nuevoForm(); if (esMant(S.hito)) S.f.uf = 'UF0'; S.q = ''; render(); window.scrollTo(0, 0); return; }
   if (a === 'redTipo') { S.f.redTipo = v; S.f.msg = ''; if (v === 'CAPEX') { if (S.f.red !== 'CAPEX') { S.f.pq = ''; S.f.act = null; S.f.otra = false; } S.f.red = 'CAPEX'; ir(ix('red') + 1); } else render(); return; }
@@ -713,7 +711,7 @@ document.addEventListener('click', async ev => {
 document.addEventListener('input', ev => {
   const t = ev.target;
   if (t.id === 'hitoG') { S.hg = t.value; lsSet('oe_hg', t.value); render(); return; }
-  if (t.id === 'buscarG') { S.qg = t.value; render(); const n = $('#buscarG'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } return; }
+  if (t.id === 'buscarG') { S.qg = t.value; S.fuera = ''; render(); const n = $('#buscarG'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } return; }
   if (t.id === 'buscar') { S.q = t.value; render(); const n = $('#buscar'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } return; }
   const k = t.dataset && t.dataset.f; if (!k || !S.f) return;
   if (k === 'aI' || k === 'aF') { let v = t.value.replace(',', '.').replace(/[^\d.]/g, ''); const i = v.indexOf('.'); if (i >= 0) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '').slice(0, 2); t.value = v; }
