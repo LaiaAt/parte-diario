@@ -5415,7 +5415,7 @@ async function pintarOeAvance(c) {
         const filt = [OEAVF.top ? 'Cargado por: ' + (nomTop((A0.find(x => x.llave === OEAVF.top && x.topografo) || {}).topografo, OEAVF.top) || OEAVF.top) : '', V.length < L.length ? 'Actividades marcadas: ' + V.map(x => x.capa).sort().join(', ') : ''].filter(Boolean).join(' · ');
         oeXlsAgr(V, filt, 'Del ' + fmtF($('desde').value) + ' al ' + fmtF($('hasta').value)); banner('✔ Excel descargado.', 'ok'); return; }
       const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, A = {}, rows = []; let i = 0;
-      const cols = ['Fecha', 'Actividad', 'Código en el TXT', 'Cargado por', 'Archivo TXT', 'Abscisa inicial', 'Abscisa final', 'Longitud (m)', 'Área en planta (m²)', 'Puntos', 'Cota mínima (m)', 'Cota máxima (m)', 'Cota promedio (m)'], filasP = [];
+      const cols = ['Fecha', 'Actividad', 'Código en el TXT', 'Cargado por', 'Archivo TXT', 'Abscisa inicial', 'Abscisa final', 'Longitud (m)', 'Área en planta (m²)', 'Puntos'], filasP = [];
       for (const x of V.slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || a.capa.localeCompare(b.capa))) {
         i++; btn.textContent = '⏳ ' + i + ' de ' + V.length + '…';
         if (x.tipo === 'pts' && oePts(x.capa)) { // actividad de puntos: sin área, solo sus coordenadas
@@ -5424,10 +5424,10 @@ async function pintarOeAvance(c) {
         const ac = A[x.capa] = A[x.capa] || { n: 0, a2: 0, a3: 0, p: 0, T: [] }; ac.n++;
         let Z = null; try { const porD = oePtsTxt(await oeTxtDe(x)), P = porD && porD[x.cod]; if (P) Z = supZonas(P).filter(z => z.Z.length >= 3); } catch (e2) {}
         if (Z && Z.length) Z.forEach((z, j) => { // una fila por zona: es lo que se certifica por tramo
-          const t = oeTramoDe(z.Z.map(p => tmInv(p[0], p[1]))), zs = z.Z.map(p => p[2]); ac.a2 += z.a2; ac.a3 += z.a3; ac.p += z.Z.length; if (t) ac.T.push(t);
-          rows.push([x.fecha, x.capa, x.cod, nomTop(x.topografo, x.llave), x.archivo, t ? oeK(t.i) : '', t ? oeK(t.f) : '', t ? r2(t.f - t.i) : '', r2(z.a2), z.Z.length, r3(Math.min.apply(null, zs)), r3(Math.max.apply(null, zs)), r3(zs.reduce((s2, v) => s2 + v, 0) / zs.length)]); });
+          const t = oeTramoDe(z.Z.map(p => tmInv(p[0], p[1]))); ac.a2 += z.a2; ac.a3 += z.a3; ac.p += z.Z.length; if (t) ac.T.push(t);
+          rows.push([x.fecha, x.capa, x.cod, nomTop(x.topografo, x.llave), x.archivo, t ? oeK(t.i) : '', t ? oeK(t.f) : '', t ? r2(t.f - t.i) : '', r2(z.a2), z.Z.length]); });
         else { const T = oeTramo(x); ac.a2 += x.area || 0; ac.p += x.n || 0; T.forEach(t => ac.T.push(t));
-          rows.push([x.fecha, x.capa, x.cod, nomTop(x.topografo, x.llave), x.archivo, T.length ? oeK(T[0].i) : '', T.length ? oeK(T[T.length - 1].f) : '', '', r2(x.area || 0), x.n, oeR(x.zmin), oeR(x.zmax), oeR(x.zprom)]); }
+          rows.push([x.fecha, x.capa, x.cod, nomTop(x.topografo, x.llave), x.archivo, T.length ? oeK(T[0].i) : '', T.length ? oeK(T[T.length - 1].f) : '', '', r2(x.area || 0), x.n]); }
       }
       const res = Object.keys(A).sort().map(k => { const a = A[k], T = oeUnir(a.T); return [k, a.n, T.map(t => oeK(t.i) + ' a ' + oeK(t.f) + (t.eje ? ' (' + t.eje + ')' : '')).join(' · '), r2(T.reduce((s2, t) => s2 + t.f - t.i, 0)), r2(a.a2), a.p]; });
       const fs = V.map(x => x.fecha).sort(), hres = ['Actividad', 'Levantamientos', 'Tramos', 'Longitud de tramos (m)', 'Área en planta (m²)', 'Puntos'];
@@ -5436,9 +5436,9 @@ async function pintarOeAvance(c) {
       const extras = [];
       if (filasP.length) extras.push({ nombre: 'Puntos', cols: ['Actividad', 'Punto N.º', 'N.º en el TXT', 'X Este (m)', 'Y Norte (m)', 'Cota (m)', 'Abscisa', 'Fecha del levantamiento', 'Archivo TXT'], rows: filasP });
       if (OEUNIR) { btn.textContent = '⏳ Superficie por TXT…'; const g = await oeSupGrupos(V);
-        extras.push({ nombre: 'Superficie por TXT', cols: ['Fecha', 'Archivo TXT', 'Cargado por', 'Códigos unidos', 'Abscisa inicial', 'Abscisa final', 'Área en planta (m²)', 'Puntos', 'Cota mínima (m)', 'Cota máxima (m)'],
-          rows: g.txts.map(t => { const Z = supZonas(t.pts), tr = oeTramoDe(t.pts.map(p => tmInv(p[0], p[1]))), zs = t.pts.map(p => p[2]); const x = V.find(v => v.fecha === t.fecha && v.llave === t.llave && v.archivo === t.archivo) || {};
-            return [t.fecha, t.archivo, nomTop(x.topografo, t.llave), Array.from(new Set(t.pts.map(p => p[4]))).sort().join(', '), tr ? oeK(tr.i) : '', tr ? oeK(tr.f) : '', r2(Z.reduce((s2, z) => s2 + z.a2, 0)), t.pts.length, r3(Math.min.apply(null, zs)), r3(Math.max.apply(null, zs))]; }) }); }
+        extras.push({ nombre: 'Superficie por TXT', cols: ['Fecha', 'Archivo TXT', 'Cargado por', 'Códigos unidos', 'Abscisa inicial', 'Abscisa final', 'Área en planta (m²)', 'Puntos'],
+          rows: g.txts.map(t => { const Z = supZonas(t.pts), tr = oeTramoDe(t.pts.map(p => tmInv(p[0], p[1]))); const x = V.find(v => v.fecha === t.fecha && v.llave === t.llave && v.archivo === t.archivo) || {};
+            return [t.fecha, t.archivo, nomTop(x.topografo, t.llave), Array.from(new Set(t.pts.map(p => p[4]))).sort().join(', '), tr ? oeK(tr.i) : '', tr ? oeK(tr.f) : '', r2(Z.reduce((s2, z) => s2 + z.a2, 0)), t.pts.length]; }) }); }
       excelHoja('Levantamientos', cols, rows, 'Cantidades_OE_' + fs[0] + (fs[fs.length - 1] !== fs[0] ? '_a_' + fs[fs.length - 1] : '') + '.xlsx', extras, { numerar: true, pre: pre });
       banner('✔ Excel descargado.', 'ok');
     } catch (e3) { banner('No se pudo armar el Excel.'); } finally { dxfOcupado = false; btn.innerHTML = t0; }
